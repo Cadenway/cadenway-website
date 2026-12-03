@@ -4,6 +4,7 @@ description: "Use to audit cadenway-website accessibility: headings, landmarks, 
 tools: Skill, Read, Grep, Glob, Bash
 model: sonnet
 effort: high
+color: yellow
 ---
 
 ## Assignment and execution boundaries
