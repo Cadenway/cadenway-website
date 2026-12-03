@@ -4,6 +4,7 @@ description: "Use to build the newsletter and contact forms of cadenway-website 
 tools: Skill, Read, Grep, Glob, Edit, Write, Bash
 model: sonnet
 effort: high
+color: pink
 ---
 
 ## Assignment and execution boundaries

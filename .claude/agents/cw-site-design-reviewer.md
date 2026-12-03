@@ -4,6 +4,7 @@ description: "Use to compare cadenway-website pages with Vitrine.dc.html, Vitrin
 tools: Skill, Read, Grep, Glob, Bash
 model: sonnet
 effort: high
+color: yellow
 ---
 
 ## Assignment and execution boundaries

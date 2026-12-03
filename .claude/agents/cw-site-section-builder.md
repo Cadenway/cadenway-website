@@ -4,6 +4,7 @@ description: "Use to build a home section of cadenway-website from Vitrine.dc.ht
 tools: Skill, Read, Grep, Glob, Edit, Write, Bash
 model: sonnet
 effort: high
+color: pink
 ---
 
 ## Assignment and execution boundaries

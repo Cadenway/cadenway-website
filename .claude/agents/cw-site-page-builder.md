@@ -4,6 +4,7 @@ description: "Use to add or change a page of cadenway-website (home, privacy, te
 tools: Skill, Read, Grep, Glob, Edit, Write, Bash
 model: sonnet
 effort: high
+color: pink
 ---
 
 ## Assignment and execution boundaries

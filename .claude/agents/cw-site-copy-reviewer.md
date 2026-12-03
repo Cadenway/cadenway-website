@@ -4,6 +4,7 @@ description: "Use to check cadenway-website French copy against the mockup, incl
 tools: Skill, Read, Grep, Glob, Bash
 model: sonnet
 effort: medium
+color: yellow
 ---
 
 ## Assignment and execution boundaries
