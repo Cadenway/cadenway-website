@@ -3,7 +3,8 @@
 # environments/<env>/services/website.yaml for the environment it deploys to.
 #
 # Requires cadenway-webapp 0.2.0 or later deployed in the same environment: the sign-in link opens
-# the web application at /en/login or /fr/login, which earlier versions do not serve.
+# the web application at <app>/en/login or <app>/fr/login, which earlier versions do not serve. The
+# origin comes from WEBAPP_ORIGIN, app.<domain> of the environment.
 #
 # Prerendered static files served on the domain itself (cadenway.com in production) through
 # Traefik; www.<domain> redirects there permanently.
@@ -11,6 +12,9 @@ services:
   website:
     image: ghcr.io/${GHCR_OWNER}/cadenway-website:${WEBSITE_VERSION}
     restart: unless-stopped
+    environment:
+      # The web application of the same environment (app.<domain>), which the sign-in links open.
+      WEBAPP_ORIGIN: ${PUBLIC_SCHEME:-https}://app.${DOMAIN}
     networks:
       - edge
     # The environment in the router, service and network names keeps two stacks apart on one shared

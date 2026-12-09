@@ -17,7 +17,7 @@ const fileOf = ({ prefix }, path) =>
   `${browser}${prefix.slice(1)}${prefix ? '/' : ''}${path.slice(1)}${path === '/' ? '' : '/'}index.html`;
 
 test('nginx permanently redirects the former /aide address to /help', () => {
-  const config = read('deploy/nginx.conf');
+  const config = read('deploy/nginx.conf.template');
   for (const location of ['/aide', '/aide/']) {
     const block = new RegExp(`location = ${location} \\{([^}]*)\\}`).exec(config)?.[1] ?? '';
     assert.match(block, /return 301 \/help;/, `${location} must return 301 to /help`);
@@ -26,15 +26,50 @@ test('nginx permanently redirects the former /aide address to /help', () => {
 });
 
 test('nginx sends /fr to /fr/ and does not redirect any address to a locale', () => {
-  const config = read('deploy/nginx.conf');
+  const config = read('deploy/nginx.conf.template');
   const block = /location = \/fr \{([^}]*)\}/.exec(config)?.[1] ?? '';
   assert.match(block, /return 301 \/fr\/;/);
   assert.match(block, /absolute_redirect off;/);
   assert.doesNotMatch(config, /return 30[12] \$/, 'no locale negotiation: English is the root');
 });
 
+test('nginx swaps the local web application origin for WEBAPP_ORIGIN in every HTML page', () => {
+  const config = read('deploy/nginx.conf.template');
+  const search = /sub_filter '([^']+)' '\$\{WEBAPP_ORIGIN\}';/.exec(config)?.[1];
+  assert.ok(search, 'sub_filter must replace a fixed origin by ${WEBAPP_ORIGIN}');
+  assert.match(config, /sub_filter_once off;/, 'every occurrence must be replaced');
+  assert.doesNotMatch(config, /sub_filter_types/, 'only text/html, the default, is rewritten');
+
+  const html = read('src/index.html');
+  assert.ok(
+    html.includes(`<meta name="cw-webapp-origin" content="${search}" />`),
+    'index.html must carry the origin the server looks for',
+  );
+
+  const dockerfile = read('Dockerfile');
+  assert.match(dockerfile, /ENV WEBAPP_ORIGIN=http:\/\/app\.cadenway\.localhost/);
+  assert.match(
+    dockerfile,
+    /COPY deploy\/nginx\.conf\.template \/etc\/nginx\/templates\/default\.conf\.template/,
+  );
+
+  const compose = read('deploy/compose.yaml');
+  assert.match(compose, /WEBAPP_ORIGIN: \$\{PUBLIC_SCHEME:-https\}:\/\/app\.\$\{DOMAIN\}/);
+});
+
+test('the locale builds take their base href from the sub path, never from a build option', () => {
+  const build = JSON.parse(read('angular.json')).projects['cadenway-website'].architect.build;
+  assert.equal(build.options.baseHref, undefined);
+  for (const [name, configuration] of Object.entries(build.configurations)) {
+    assert.equal(
+      configuration.baseHref !== undefined,
+      name === 'fr-dev-server',
+      `only the dev server configuration sets a base href (${name})`,
+    );
+  }
+});
 test('the French build is revalidated while the English root build stays immutable', () => {
-  const config = read('deploy/nginx.conf');
+  const config = read('deploy/nginx.conf.template');
   const french = config.indexOf('location ~* ^/fr/.+\\.(?:js|css)$ {');
   const english = config.indexOf('location ~* \\.(?:js|css)$ {');
   assert.ok(french >= 0, 'the French JS and CSS need their own location');
@@ -57,6 +92,17 @@ for (const locale of locales) {
         html.includes(`<link rel="canonical" href="${canonical}">`),
         `canonical must be ${canonical}`,
       );
+      assert.ok(
+        html.includes(`<base href="${locale.prefix}/">`),
+        `the base href must be ${locale.prefix}/ (the sub path alone)`,
+      );
+      if (['/', '/help'].includes(path)) {
+        assert.ok(
+          html.includes('href="http://app.cadenway.localhost/'),
+          'the sign-in link carries the origin nginx replaces',
+        );
+      }
+      assert.ok(!html.includes('app.cadenway.com'), 'no production origin is built in');
       assert.doesNotMatch(html, /ngskiphydration/i, 'the page must hydrate, not skip hydration');
       const other = locale === locales[0] ? locales[1] : locales[0];
       const languageLink =

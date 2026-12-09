@@ -16,13 +16,28 @@ holds the mockup's French wording, word for word. `ng build` produces both local
 `dist/cadenway-website/browser/` (English) and `dist/cadenway-website/browser/fr/`. The page
 metadata service sets the canonical address and the `hreflang` alternates of each locale, and
 `public/sitemap.xml` lists every address of both locales with its alternates. The static server
-(`deploy/nginx.conf`) serves each prerendered file as is: it negotiates no locale, so the English
+(`deploy/nginx.conf.template`) serves each prerendered file as is: it negotiates no locale, so the English
 addresses the web application links to (`/help`, `/privacy`, `/terms`) answer directly. The image
 build drops the sitemap and robots copies that the French build leaves below `/fr/`. The French
 JavaScript and CSS keep their file names when only the catalog changes, so the server revalidates
 them (`no-cache`) instead of caching them as immutable like the English root build. Every page
 footer carries a language link to the same page in the other locale, named in its own language
-(`Français`, `English`) with `lang` and `hreflang`.
+(`Français`, `English`) with `lang` and `hreflang`. The base href of each build is its sub path
+alone (`/`, `/fr/`): only the `fr-dev-server` configuration sets `baseHref`, because `ng serve` has
+no sub path to apply, while a build that also set it would prefix the sub path twice (`/fr/fr/`).
+
+## Web application origin
+
+The sign-in links open the web application of the same environment, so the origin cannot be fixed
+at build time: one image serves local, staging and production. The build carries a local
+placeholder origin (`http://app.cadenway.localhost`, the `cw-webapp-origin` meta tag of
+`src/index.html`) and the `WebappLinks` service builds every link from that tag. At start-up the
+image renders `deploy/nginx.conf.template` with the `WEBAPP_ORIGIN` environment variable
+(nginx-unprivileged runs `envsubst` on `/etc/nginx/templates`), and `sub_filter` with
+`sub_filter_once off` replaces the placeholder in every HTML response. The prerendered HTML is
+therefore correct without JavaScript, and hydration finds the same address. `deploy/compose.yaml`
+sets `WEBAPP_ORIGIN` to `${PUBLIC_SCHEME:-https}://app.${DOMAIN}`, the host the webapp is served
+on in each environment; the image defaults to the local stack.
 
 ## Deployment requirements
 
@@ -31,6 +46,7 @@ footer carries a language link to the same page in the other locale, named in it
   localized routes that webapp 0.2.0 introduced; webapp 0.1.0, which staging and production pinned
   when this was written, has no such addresses (nor had the former `/connexion` link). Promote the
   website to an environment only after its `WEBAPP_VERSION` is at least 0.2.0.
+- `WEBAPP_ORIGIN` must name the webapp of that same environment (set by `deploy/compose.yaml`).
 - The webapp links back to `<siteUrl>/privacy`, `/terms` and `/help`, so `siteUrl` must be set in
   the webapp's `config.json` (cadenway-webapp `deploy/compose.yaml`).
 

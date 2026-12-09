@@ -7,18 +7,21 @@ import { HomePage } from './home-page.component';
 
 describe('HomePage', () => {
   it.each([
-    ['en-US', 'https://app.cadenway.com/en/login'],
-    ['fr', 'https://app.cadenway.com/fr/login'],
-  ])('builds the sign-in call to action as <app>/<locale>/login in %s', async (localeId, href) => {
-    TestBed.configureTestingModule({
-      providers: [provideRouter([]), { provide: LOCALE_ID, useValue: localeId }],
-    });
-    const fixture: ComponentFixture<HomePage> = TestBed.createComponent(HomePage);
-    await fixture.whenStable();
+    ['en-US', 'http://app.cadenway.localhost/en/login'],
+    ['fr', 'http://app.cadenway.localhost/fr/login'],
+  ])(
+    'builds the sign-in call to action as <app origin>/<locale>/login in %s',
+    async (localeId, href) => {
+      TestBed.configureTestingModule({
+        providers: [provideRouter([]), { provide: LOCALE_ID, useValue: localeId }],
+      });
+      const fixture: ComponentFixture<HomePage> = TestBed.createComponent(HomePage);
+      await fixture.whenStable();
 
-    const cta: Element | null = (fixture.nativeElement as HTMLElement).querySelector(
-      'main a[href^="https://app.cadenway.com"]',
-    );
-    expect(cta?.getAttribute('href')).toBe(href);
-  });
+      const cta: Element | null = (fixture.nativeElement as HTMLElement).querySelector(
+        'main a[href*="/login"]',
+      );
+      expect(cta?.getAttribute('href')).toBe(href);
+    },
+  );
 });

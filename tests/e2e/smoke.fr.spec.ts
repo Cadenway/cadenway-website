@@ -9,6 +9,10 @@ const catalog = JSON.parse(
 ) as { translations: Record<string, string> };
 const fr = (id: string): string => catalog.translations[id] ?? `missing ${id}`;
 
+// The web application origin of the site under test: a local stack by default, the environment's
+// value (WEBAPP_ORIGIN of the container) when E2E_BASE_URL points at one.
+const webappOrigin = process.env['E2E_WEBAPP_ORIGIN'] ?? 'http://app.cadenway.localhost';
+
 test('the French landing page serves the French catalog and links within /fr/', async ({
   page,
 }) => {
@@ -29,7 +33,7 @@ test('the French landing page serves the French catalog and links within /fr/', 
   );
   await expect(page.getByRole('link', { name: fr('home.sign-in') })).toHaveAttribute(
     'href',
-    'https://app.cadenway.com/fr/login',
+    `${webappOrigin}/fr/login`,
   );
 
   await page

@@ -1,8 +1,8 @@
-import { Component, inject, LOCALE_ID } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 import { PageMetadata } from '@core/seo';
-import { webappSignInAddress } from '@core/webapp';
+import { WebappLinks } from '@core/webapp';
 import { PublicFooter } from '@features/legal';
 
 /**
@@ -27,7 +27,7 @@ export class HomePage {
    * @type {string}
    * @readonly
    */
-  protected readonly signInAddress: string = webappSignInAddress(inject(LOCALE_ID));
+  protected readonly signInAddress: string = inject(WebappLinks).signInAddress();
   // #endregion
 
   // #region Constructor

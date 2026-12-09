@@ -4,6 +4,13 @@ server {
   root /usr/share/nginx/html;
   index index.html;
 
+  # The pages link visitors to the web application of the same environment. The build knows only the
+  # origin of a local stack (WEBAPP_ORIGIN_DEFAULT); the image renders this file at start-up with
+  # the WEBAPP_ORIGIN environment variable (nginx-unprivileged runs envsubst on /etc/nginx/templates)
+  # and swaps that origin in every HTML page, so the prerendered HTML is right without JavaScript.
+  sub_filter 'http://app.cadenway.localhost' '${WEBAPP_ORIGIN}';
+  sub_filter_once off;
+
   # Probed by the container healthcheck.
   location = /health/ready {
     access_log off;

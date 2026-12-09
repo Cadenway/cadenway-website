@@ -1,5 +1,9 @@
 import { expect, test } from '@playwright/test';
 
+// The web application origin of the site under test: a local stack by default, the environment's
+// value (WEBAPP_ORIGIN of the container) when E2E_BASE_URL points at one.
+const webappOrigin = process.env['E2E_WEBAPP_ORIGIN'] ?? 'http://app.cadenway.localhost';
+
 test('the English landing page links to the help page and updates the metadata', async ({
   page,
 }) => {
@@ -20,7 +24,7 @@ test('the English landing page links to the help page and updates the metadata',
   );
   await expect(page.getByRole('link', { name: 'Sign in' })).toHaveAttribute(
     'href',
-    'https://app.cadenway.com/en/login',
+    `${webappOrigin}/en/login`,
   );
 
   await page

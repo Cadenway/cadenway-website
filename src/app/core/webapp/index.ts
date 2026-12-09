@@ -1,1 +1,1 @@
-export { webappSignInAddress } from './utils/webapp-address/webapp-address.utils';
+export { WEBAPP_ORIGIN_DEFAULT, WebappLinks } from './services/webapp-links/webapp-links.service';

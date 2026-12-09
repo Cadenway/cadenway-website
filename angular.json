@@ -94,6 +94,9 @@
               "localize": ["en"]
             },
             "fr": {
+              "localize": ["fr"]
+            },
+            "fr-dev-server": {
               "localize": ["fr"],
               "baseHref": "/fr/"
             }
@@ -110,7 +113,7 @@
               "buildTarget": "cadenway-website:build:development,en"
             },
             "fr": {
-              "buildTarget": "cadenway-website:build:development,fr"
+              "buildTarget": "cadenway-website:build:development,fr-dev-server"
             }
           },
           "defaultConfiguration": "development",
