@@ -1,6 +1,6 @@
 ---
 name: cw-copy-review
-description: Check French copy.
+description: Check English source copy and the French catalog.
 ---
 
 Delegate the user's arguments to **cw-site-copy-reviewer** if delegation is available and authorized.

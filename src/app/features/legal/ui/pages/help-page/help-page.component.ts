@@ -2,10 +2,8 @@ import { Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 import { PageMetadata } from '@core/seo';
-import {
-  PublicFooter,
-  type PublicFooterLabels,
-} from '../../components/public-footer/public-footer.component';
+import { WebappLinks } from '@core/webapp';
+import { PublicFooter } from '../../components/public-footer/public-footer.component';
 
 /**
  * Component HelpPage
@@ -21,19 +19,15 @@ import {
 export class HelpPage {
   // #region Properties
   /**
-   * Property footerLabels
+   * Property signInAddress
    *
    * @description
-   * Text of the footer links, in the language of the page.
+   * Sign-in screen of the web application, in the language of the page.
    *
-   * @type {PublicFooterLabels}
+   * @type {string}
    * @readonly
    */
-  protected readonly footerLabels: PublicFooterLabels = {
-    privacy: 'Confidentialité',
-    terms: 'Conditions',
-    help: 'Aide',
-  };
+  protected readonly signInAddress: string = inject(WebappLinks).signInAddress();
   // #endregion
 
   // #region Constructor
@@ -47,8 +41,8 @@ export class HelpPage {
    */
   public constructor() {
     inject(PageMetadata).apply(
-      'Aide — Cadenway',
-      'Questions fréquentes sur votre organisation Cadenway.',
+      $localize`:@@legal.help.meta-title:Help — Cadenway`,
+      $localize`:@@legal.help.meta-description:Frequently asked questions about your Cadenway organization.`,
       '/help',
     );
   }

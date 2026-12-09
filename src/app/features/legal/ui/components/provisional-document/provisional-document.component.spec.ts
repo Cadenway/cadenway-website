@@ -70,7 +70,7 @@ describe('ProvisionalDocument', () => {
     );
   });
 
-  it('links the footer to the three public pages', async () => {
+  it('links the footer to the three public pages and the French version of the page', async () => {
     TestBed.configureTestingModule({ imports: [PrivacyPage], providers: [provideRouter([])] });
     const fixture: ComponentFixture<PrivacyPage> = TestBed.createComponent(PrivacyPage);
     await fixture.whenStable();
@@ -78,6 +78,6 @@ describe('ProvisionalDocument', () => {
     const links: string[] = Array.from(
       (fixture.nativeElement as HTMLElement).querySelectorAll('footer a'),
     ).map((link) => link.getAttribute('href') ?? '');
-    expect(links).toEqual(['/privacy', '/terms', '/help']);
+    expect(links).toEqual(['/privacy', '/terms', '/help', '/fr/privacy']);
   });
 });

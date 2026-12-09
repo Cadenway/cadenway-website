@@ -1,6 +1,6 @@
 ---
 name: cw-site-copy-reviewer
-description: "Use to check cadenway-website French copy against the mockup, including legal pages and FAQ. Read-only."
+description: "Use to check cadenway-website English source copy and the French catalog (src/locale/messages.fr.json) against the mockup, including legal pages and FAQ. Read-only."
 tools: Skill, Read, Grep, Glob, Bash
 model: sonnet
 effort: medium
@@ -26,7 +26,9 @@ Copy fidelity.
 
 ## What to check
 
-1. Strings match the mockup word for word; typographic punctuation respected.
+1. Source copy is English: templates use `i18n` attributes and code uses `$localize`, each message with a stable `@@feature.area.key` id. No French text in sources, specs or URL paths.
+2. `src/locale/messages.fr.json` holds the mockup's French word for word (`docs/maquette/source/` artboards such as `Vitrine.dc.html` and `Legal.dc.html`); typographic punctuation respected. Text the mockup lacks, such as the provisional-page sentence, is natural French and reported as not from the mockup.
+3. The English source says what the mockup says; every extracted message has a French text with the same placeholders. Ask the parent for `pnpm i18n:check`, which writes.
 
 ## Review method
 

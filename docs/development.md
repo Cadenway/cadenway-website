@@ -39,6 +39,13 @@ Requirements: Node.js LTS and pnpm (versions in `package.json`), and Docker.
 
 Start with the [checks by change](../AGENTS.md#commands-and-quality-gates).
 
+## Locales
+
+`pnpm start` serves the English build on port 4300 and `pnpm serve:fr` the French build below `/fr/` on
+port 4301. After changing copy, run `pnpm i18n:extract` and add the French text to
+`src/locale/messages.fr.json`; `pnpm i18n:check` fails on a stale source catalog or a missing or
+mismatched French message. The e2e suite runs both locales (`*.fr.spec.ts` for French).
+
 ## Full local quality gate
 
 Use [`/cw-quality`](../.claude/commands/cw-quality.md) in Claude Code or

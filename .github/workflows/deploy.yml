@@ -110,6 +110,17 @@ jobs:
           owner: ${{ github.repository_owner }}
           repositories: cadenway-ops
           permission-contents: write
+      # The gate script comes from the workflow's own commit, never from the released tag, so a
+      # rollback to a version that predates it is gated too.
+      - &gate-checkout
+        name: Check out the deploy gate
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          sparse-checkout: .github/workflows/deploy-webapp-gate.mjs
+          sparse-checkout-cone-mode: false
+          path: gate
+          persist-credentials: false
       - &ops-checkout
         name: Check out cadenway-ops
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -146,6 +157,9 @@ jobs:
           for attempt in 1 2 3 4 5; do
             git fetch --quiet origin main
             git reset --quiet --hard origin/main
+            # The release may need a minimum webapp in this environment (its own compose.yaml says so).
+            # Checked on the snapshot of ops about to be committed, after each fetch, and never retried.
+            node ../gate/.github/workflows/deploy-webapp-gate.mjs "environments/$ENVIRONMENT/versions.env" ../service/deploy/compose.yaml || exit 1
             write
             if git diff --quiet; then
               echo "$ENVIRONMENT already runs $service $VERSION"
@@ -179,6 +193,7 @@ jobs:
     steps:
       - *service-checkout
       - *app-token
+      - *gate-checkout
       - *ops-checkout
       - name: Write the production definition and version
         env:

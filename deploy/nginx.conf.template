@@ -1,0 +1,59 @@
+server {
+  listen 8080;
+  server_name _;
+  root /usr/share/nginx/html;
+  index index.html;
+
+  # The pages link visitors to the web application of the same environment. The build knows only the
+  # origin of a local stack (WEBAPP_ORIGIN_DEFAULT); the image renders this file at start-up with
+  # the WEBAPP_ORIGIN environment variable (nginx-unprivileged runs envsubst on /etc/nginx/templates)
+  # and swaps that origin in every HTML page, so the prerendered HTML is right without JavaScript.
+  sub_filter 'http://app.cadenway.localhost' '${WEBAPP_ORIGIN}';
+  sub_filter_once off;
+
+  # Probed by the container healthcheck.
+  location = /health/ready {
+    access_log off;
+    default_type text/plain;
+    return 200 'ok';
+  }
+
+  # The help page used to live at /aide. The redirect is relative: behind Traefik the container port
+  # 8080 must not leak into the Location header.
+  location = /aide {
+    absolute_redirect off;
+    return 301 /help;
+  }
+  location = /aide/ {
+    absolute_redirect off;
+    return 301 /help;
+  }
+
+  # English is the source locale and is served at the root of the site; French is a second build below
+  # /fr/. Both are prerendered files, so no address is redirected to a locale and the English paths the
+  # web application links to (/help, /privacy, /terms) answer directly.
+  location = /fr {
+    absolute_redirect off;
+    return 301 /fr/;
+  }
+
+  # A French file keeps its name when only the translation catalog changes (the name hashes the
+  # untranslated build), so a year-long immutable cache would serve stale text: the French build is
+  # revalidated by ETag. This block must stay before the generic one, the first matching regex wins.
+  location ~* ^/fr/.+\.(?:js|css)$ {
+    add_header Cache-Control 'no-cache';
+    try_files $uri =404;
+  }
+
+  # Build files of the English root build carry a content hash in their name and never change.
+  location ~* \.(?:js|css)$ {
+    add_header Cache-Control 'public, max-age=31536000, immutable';
+    try_files $uri =404;
+  }
+
+  # Every page is a prerendered file of one locale build: an unknown path is a 404, never the home page.
+  location / {
+    add_header Cache-Control 'no-cache';
+    try_files $uri $uri/index.html =404;
+  }
+}

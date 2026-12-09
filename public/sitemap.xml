@@ -1,15 +1,51 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
   <url>
     <loc>https://cadenway.com/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://cadenway.com/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://cadenway.com/fr/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://cadenway.com/"/>
   </url>
   <url>
     <loc>https://cadenway.com/help</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://cadenway.com/help"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://cadenway.com/fr/help"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://cadenway.com/help"/>
   </url>
   <url>
     <loc>https://cadenway.com/privacy</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://cadenway.com/privacy"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://cadenway.com/fr/privacy"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://cadenway.com/privacy"/>
   </url>
   <url>
     <loc>https://cadenway.com/terms</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://cadenway.com/terms"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://cadenway.com/fr/terms"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://cadenway.com/terms"/>
+  </url>
+  <url>
+    <loc>https://cadenway.com/fr/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://cadenway.com/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://cadenway.com/fr/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://cadenway.com/"/>
+  </url>
+  <url>
+    <loc>https://cadenway.com/fr/help</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://cadenway.com/help"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://cadenway.com/fr/help"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://cadenway.com/help"/>
+  </url>
+  <url>
+    <loc>https://cadenway.com/fr/privacy</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://cadenway.com/privacy"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://cadenway.com/fr/privacy"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://cadenway.com/privacy"/>
+  </url>
+  <url>
+    <loc>https://cadenway.com/fr/terms</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://cadenway.com/terms"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://cadenway.com/fr/terms"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://cadenway.com/terms"/>
   </url>
 </urlset>

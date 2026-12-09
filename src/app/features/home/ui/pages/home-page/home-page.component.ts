@@ -2,7 +2,8 @@ import { Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 import { PageMetadata } from '@core/seo';
-import { PublicFooter, type PublicFooterLabels } from '@features/legal';
+import { WebappLinks } from '@core/webapp';
+import { PublicFooter } from '@features/legal';
 
 /**
  * Component HomePage
@@ -18,19 +19,15 @@ import { PublicFooter, type PublicFooterLabels } from '@features/legal';
 export class HomePage {
   // #region Properties
   /**
-   * Property footerLabels
+   * Property signInAddress
    *
    * @description
-   * Text of the footer links, in the language of the page.
+   * Sign-in screen of the web application, in the language of the page.
    *
-   * @type {PublicFooterLabels}
+   * @type {string}
    * @readonly
    */
-  protected readonly footerLabels: PublicFooterLabels = {
-    privacy: 'Confidentialité',
-    terms: 'Conditions',
-    help: 'Aide',
-  };
+  protected readonly signInAddress: string = inject(WebappLinks).signInAddress();
   // #endregion
 
   // #region Constructor
@@ -44,8 +41,8 @@ export class HomePage {
    */
   public constructor() {
     inject(PageMetadata).apply(
-      'Cadenway — gestion de projet pour les équipes',
-      'Vos projets avancent. Votre équipe aussi.',
+      $localize`:@@home.meta-title:Cadenway — project management for teams`,
+      $localize`:@@home.meta-description:Your projects move forward. So does your team.`,
       '/',
     );
   }
