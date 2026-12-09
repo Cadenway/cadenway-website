@@ -110,6 +110,17 @@ jobs:
           owner: ${{ github.repository_owner }}
           repositories: cadenway-ops
           permission-contents: write
+      # The gate script comes from the workflow's own commit, never from the released tag, so a
+      # rollback to a version that predates it is gated too.
+      - &gate-checkout
+        name: Check out the deploy gate
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          sparse-checkout: .github/workflows/deploy-webapp-gate.mjs
+          sparse-checkout-cone-mode: false
+          path: gate
+          persist-credentials: false
       - &ops-checkout
         name: Check out cadenway-ops
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -128,6 +139,9 @@ jobs:
           service=${REPOSITORY#cadenway-}
           variable=$(tr '[:lower:]-' '[:upper:]_' <<<"$service")_VERSION
           cd ops
+          # This site links to the web application of the environment (/<locale>/login, webapp 0.2.0 or
+          # later): stop before writing if that environment runs an older one.
+          node ../gate/.github/workflows/deploy-webapp-gate.mjs "environments/$ENVIRONMENT/versions.env"
           git config user.name 'cadenway-deploy[bot]'
           git config user.email '355911880+cadenway-deploy[bot]@users.noreply.github.com'
 
@@ -179,6 +193,7 @@ jobs:
     steps:
       - *service-checkout
       - *app-token
+      - *gate-checkout
       - *ops-checkout
       - name: Write the production definition and version
         env:

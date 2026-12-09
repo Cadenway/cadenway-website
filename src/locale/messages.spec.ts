@@ -112,7 +112,7 @@ describe('French message catalog', () => {
     };
     const french: Catalog = {
       locale: 'fr',
-      translations: { 'a.two': ' ', 'a.three': 'Trois', 'a.gone': 'Parti' },
+      translations: { 'a.two': ' ', 'a.three': 'Three', 'a.gone': 'Gone' },
     };
 
     expect(findCatalogProblems(source, french)).toEqual([

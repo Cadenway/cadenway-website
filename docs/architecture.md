@@ -44,8 +44,15 @@ on in each environment; the image defaults to the local stack.
 - **Requires cadenway-webapp 0.2.0 or later deployed in the same environment.** The sign-in call to
   action opens the web application at `<app>/<locale>/login` (`/en/login`, `/fr/login`), the
   localized routes that webapp 0.2.0 introduced; webapp 0.1.0, which staging and production pinned
-  when this was written, has no such addresses (nor had the former `/connexion` link). Promote the
-  website to an environment only after its `WEBAPP_VERSION` is at least 0.2.0.
+  when this was written, has no such addresses (nor had the former `/connexion` link). The deploy workflow enforces it:
+  before writing the website version into cadenway-ops, each job (staging, then production) reads
+  `environments/<env>/versions.env` of the ops checkout it already uses and runs
+  `.github/workflows/deploy-webapp-gate.mjs`, which fails the deployment with an error naming the
+  environment's version when `WEBAPP_VERSION` is missing or older than 0.2.0 (semver comparison; it
+  prints versions only). The script is taken from the workflow's own commit, so a rollback is gated
+  too, and `tests/deploy/webapp-gate.test.mjs` (`pnpm test:deploy`) covers the comparison, the
+  command and the workflow wiring. Raise the minimum in the script when a later webapp route is
+  needed.
 - `WEBAPP_ORIGIN` must name the webapp of that same environment (set by `deploy/compose.yaml`).
 - The webapp links back to `<siteUrl>/privacy`, `/terms` and `/help`, so `siteUrl` must be set in
   the webapp's `config.json` (cadenway-webapp `deploy/compose.yaml`).
