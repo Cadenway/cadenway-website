@@ -7,6 +7,11 @@ import { expect, test } from '@playwright/test';
 const catalog = JSON.parse(
   readFileSync(resolve(__dirname, '../../src/locale/messages.fr.json'), 'utf8'),
 ) as { translations: Record<string, string> };
+// The language link names the other language in its own language: the platform's display names.
+const selfName = (code: string): string => {
+  const name = new Intl.DisplayNames([code], { type: 'language' }).of(code) ?? code;
+  return name.charAt(0).toLocaleUpperCase(code) + name.slice(1);
+};
 const fr = (id: string): string => catalog.translations[id] ?? `missing ${id}`;
 
 // The web application origin of the site under test: a local stack by default, the environment's
@@ -86,9 +91,7 @@ test('the footer links to the equivalent English page, named in English', async 
     ['./terms', '/terms'],
   ]) {
     await page.goto(path);
-    const link = page
-      .getByRole('contentinfo')
-      .getByRole('link', { name: fr('legal.footer.language') });
+    const link = page.getByRole('contentinfo').getByRole('link', { name: selfName('en') });
     await expect(link).toHaveAttribute('href', href);
     await expect(link).toHaveAttribute('lang', 'en');
     await expect(link).toHaveAttribute('hreflang', 'en');

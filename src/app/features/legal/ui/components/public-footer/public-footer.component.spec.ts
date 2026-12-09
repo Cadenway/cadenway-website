@@ -8,6 +8,23 @@ import { PublicFooter } from './public-footer.component';
 
 describe('PublicFooter language link', () => {
   it.each([
+    ['en-US', 'fr'],
+    ['fr', 'en'],
+  ])('in %s names the %s language in that language, capitalized', async (localeId, language) => {
+    TestBed.configureTestingModule({
+      providers: [provideRouter([]), { provide: LOCALE_ID, useValue: localeId }],
+    });
+    const fixture: ComponentFixture<PublicFooter> = TestBed.createComponent(PublicFooter);
+    await fixture.whenStable();
+
+    const name: string =
+      new Intl.DisplayNames([language], { type: 'language' }).of(language) ?? language;
+    expect((fixture.nativeElement as HTMLElement).querySelector('a[hreflang]')?.textContent).toBe(
+      name.charAt(0).toLocaleUpperCase(language) + name.slice(1),
+    );
+  });
+
+  it.each([
     ['en-US', '/', 'fr', '/fr/'],
     ['en-US', '/help', 'fr', '/fr/help'],
     ['fr', '/', 'en', '/'],

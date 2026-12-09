@@ -54,7 +54,10 @@ test('nginx swaps the local web application origin for WEBAPP_ORIGIN in every HT
   );
 
   const compose = read('deploy/compose.yaml');
-  assert.match(compose, /WEBAPP_ORIGIN: \$\{PUBLIC_SCHEME:-https\}:\/\/app\.\$\{DOMAIN\}/);
+  assert.match(
+    compose,
+    /WEBAPP_ORIGIN: \$\{PUBLIC_SCHEME:-https\}:\/\/app\.\$\{DOMAIN\}\$\{TRAEFIK_HTTP_PORT:\+:\$\{TRAEFIK_HTTP_PORT\}\}/,
+  );
 });
 
 test('the locale builds take their base href from the sub path, never from a build option', () => {

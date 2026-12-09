@@ -139,9 +139,6 @@ jobs:
           service=${REPOSITORY#cadenway-}
           variable=$(tr '[:lower:]-' '[:upper:]_' <<<"$service")_VERSION
           cd ops
-          # This site links to the web application of the environment (/<locale>/login, webapp 0.2.0 or
-          # later): stop before writing if that environment runs an older one.
-          node ../gate/.github/workflows/deploy-webapp-gate.mjs "environments/$ENVIRONMENT/versions.env"
           git config user.name 'cadenway-deploy[bot]'
           git config user.email '355911880+cadenway-deploy[bot]@users.noreply.github.com'
 
@@ -160,6 +157,9 @@ jobs:
           for attempt in 1 2 3 4 5; do
             git fetch --quiet origin main
             git reset --quiet --hard origin/main
+            # The release may need a minimum webapp in this environment (its own compose.yaml says so).
+            # Checked on the snapshot of ops about to be committed, after each fetch, and never retried.
+            node ../gate/.github/workflows/deploy-webapp-gate.mjs "environments/$ENVIRONMENT/versions.env" ../service/deploy/compose.yaml || exit 1
             write
             if git diff --quiet; then
               echo "$ENVIRONMENT already runs $service $VERSION"

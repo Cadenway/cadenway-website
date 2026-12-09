@@ -1,5 +1,11 @@
 import { expect, test } from '@playwright/test';
 
+// Each language names itself, as the language link does: the platform's own display names.
+const selfName = (code: string): string => {
+  const name = new Intl.DisplayNames([code], { type: 'language' }).of(code) ?? code;
+  return name.charAt(0).toLocaleUpperCase(code) + name.slice(1);
+};
+
 // The web application origin of the site under test: a local stack by default, the environment's
 // value (WEBAPP_ORIGIN of the container) when E2E_BASE_URL points at one.
 const webappOrigin = process.env['E2E_WEBAPP_ORIGIN'] ?? 'http://app.cadenway.localhost';
@@ -74,7 +80,7 @@ test('the footer links to the equivalent French page, named in French', async ({
     ['./privacy', '/fr/privacy'],
   ]) {
     await page.goto(path);
-    const link = page.getByRole('contentinfo').getByRole('link', { name: 'Français' });
+    const link = page.getByRole('contentinfo').getByRole('link', { name: selfName('fr') });
     await expect(link).toHaveAttribute('href', href);
     await expect(link).toHaveAttribute('lang', 'fr');
     await expect(link).toHaveAttribute('hreflang', 'fr');
@@ -92,11 +98,17 @@ test.describe('against a site serving both locales', () => {
     await page.goto('./aide');
     await expect(page).toHaveURL(/\/help$/);
 
-    await page.getByRole('contentinfo').getByRole('link', { name: 'Français' }).click();
+    await page
+      .getByRole('contentinfo')
+      .getByRole('link', { name: selfName('fr') })
+      .click();
     await expect(page).toHaveURL(/\/fr\/help$/);
     await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
 
-    await page.getByRole('contentinfo').getByRole('link', { name: 'English' }).click();
+    await page
+      .getByRole('contentinfo')
+      .getByRole('link', { name: selfName('en') })
+      .click();
     await expect(page).toHaveURL(/\/help$/);
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   });

@@ -3,18 +3,24 @@ import { spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
 
 import {
   compareVersions,
-  MINIMUM_WEBAPP_VERSION,
+  declaredWebappMinimum,
   readWebappVersion,
   webappProblem,
 } from '../../.github/workflows/deploy-webapp-gate.mjs';
 
-const gate = new URL('../../.github/workflows/deploy-webapp-gate.mjs', import.meta.url);
+const gate = fileURLToPath(
+  new URL('../../.github/workflows/deploy-webapp-gate.mjs', import.meta.url),
+);
 const read = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
+const versions = (line) => `GHCR_OWNER=x\n${line}\nWEBSITE_VERSION=1.0.0\n`;
+const compose = (declaration) => `# Header\n${declaration}\nservices:\n  website:\n    image: x\n`;
+const requiring = compose('# cadenway.requires-webapp: 0.2.0');
+const silent = compose('# nothing declared');
 
 test('versions compare as semver, a prerelease being older than its release', () => {
   assert.ok(compareVersions('0.1.0', '0.2.0') < 0);
@@ -27,56 +33,92 @@ test('versions compare as semver, a prerelease being older than its release', ()
   assert.throws(() => compareVersions('latest', '0.2.0'), /not a version/);
 });
 
-test('the gate passes from the minimum webapp version and fails below it', () => {
-  const env = (line) => `GHCR_OWNER=x\n${line}\nWEBSITE_VERSION=1.0.0\n`;
-  assert.equal(MINIMUM_WEBAPP_VERSION, '0.2.0');
-  assert.equal(webappProblem(env('WEBAPP_VERSION=0.2.0')), null);
-  assert.equal(webappProblem(env('WEBAPP_VERSION=0.3.1')), null);
-  assert.equal(webappProblem(env('WEBAPP_VERSION=1.0.0')), null);
-  assert.match(webappProblem(env('WEBAPP_VERSION=0.1.0')), /runs cadenway-webapp 0\.1\.0.*0\.2\.0/);
-  assert.match(webappProblem(env('WEBAPP_VERSION=0.2.0-rc.1')), /runs cadenway-webapp/);
-  assert.match(webappProblem(env('WEBAPP_VERSION=')), /no WEBAPP_VERSION/);
-  assert.match(webappProblem('WEBSITE_VERSION=1.0.0\n'), /no WEBAPP_VERSION/);
-  assert.match(webappProblem(env('WEBAPP_VERSION=main')), /not a version/);
+test('a release declares its webapp floor in its compose file, and none means no requirement', () => {
+  assert.equal(declaredWebappMinimum(requiring), '0.2.0');
+  assert.equal(declaredWebappMinimum(compose('#cadenway.requires-webapp:   1.4.0  ')), '1.4.0');
+  assert.equal(declaredWebappMinimum(silent), null);
   assert.equal(readWebappVersion('A=1\r\nWEBAPP_VERSION=0.2.0\r\n'), '0.2.0');
 });
 
-test('the command exits 1 with an error annotation below the minimum, and 0 otherwise', () => {
+test('a release without a declaration passes whatever the webapp version', () => {
+  for (const line of ['WEBAPP_VERSION=0.1.0', 'WEBAPP_VERSION=', 'WEBAPP_VERSION=main', 'A=1']) {
+    assert.equal(webappProblem(versions(line), silent), null, line);
+  }
+});
+
+test('a release with a declaration passes from its floor and fails below it', () => {
+  for (const line of ['WEBAPP_VERSION=0.2.0', 'WEBAPP_VERSION=0.3.1', 'WEBAPP_VERSION=1.0.0']) {
+    assert.equal(webappProblem(versions(line), requiring), null, line);
+  }
+  assert.match(
+    webappProblem(versions('WEBAPP_VERSION=0.1.0'), requiring),
+    /runs cadenway-webapp 0\.1\.0.*needs 0\.2\.0/,
+  );
+  assert.match(
+    webappProblem(versions('WEBAPP_VERSION=0.2.0-rc.1'), requiring),
+    /runs cadenway-webapp/,
+  );
+  assert.match(webappProblem(versions('WEBAPP_VERSION='), requiring), /no WEBAPP_VERSION/);
+  assert.match(webappProblem('WEBSITE_VERSION=1.0.0\n', requiring), /no WEBAPP_VERSION/);
+  assert.match(webappProblem(versions('WEBAPP_VERSION=main'), requiring), /not a version/);
+  // The floor is the release's own: a later release may raise it.
+  const later = compose('# cadenway.requires-webapp: 0.3.0');
+  assert.match(webappProblem(versions('WEBAPP_VERSION=0.2.0'), later), /needs 0\.3\.0/);
+  assert.match(
+    webappProblem(versions('WEBAPP_VERSION=0.2.0'), compose('# cadenway.requires-webapp: x')),
+    /not a version/,
+  );
+});
+
+test('the command exits 1 with an error annotation below the floor, and 0 otherwise', () => {
   const directory = mkdtempSync(join(tmpdir(), 'webapp-gate-'));
   try {
-    const run = (content) => {
-      const file = join(directory, 'versions.env');
-      writeFileSync(file, content);
-      return spawnSync(process.execPath, [fileURLToPath(gate), file], {
-        encoding: 'utf8',
-      });
+    const run = (environment, release) => {
+      writeFileSync(join(directory, 'versions.env'), environment);
+      writeFileSync(join(directory, 'compose.yaml'), release);
+      return spawnSync(
+        process.execPath,
+        [gate, join(directory, 'versions.env'), join(directory, 'compose.yaml')],
+        { encoding: 'utf8' },
+      );
     };
-    const old = run('WEBAPP_VERSION=0.1.0\nSECRET_LIKE=hunter2\n');
+    const old = run('WEBAPP_VERSION=0.1.0\nSECRET_LIKE=hunter2\n', requiring);
     assert.equal(old.status, 1);
     assert.match(old.stderr, /^::error::the environment runs cadenway-webapp 0\.1\.0/);
     assert.ok(!old.stdout.includes('hunter2') && !old.stderr.includes('hunter2'), 'no other line');
-    const current = run('WEBAPP_VERSION=0.2.0\n');
-    assert.equal(current.status, 0);
+    assert.equal(run('WEBAPP_VERSION=0.2.0\n', requiring).status, 0);
+    assert.equal(run('WEBAPP_VERSION=0.1.0\n', silent).status, 0, 'a release that needs nothing');
+    assert.equal(spawnSync(process.execPath, [gate], { encoding: 'utf8' }).status, 2);
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }
 });
 
-test('both deploy jobs run the gate on their environment before writing the version', () => {
+test('the real release declares 0.2.0, the floor its sign-in links need', () => {
+  assert.equal(declaredWebappMinimum(read('deploy/compose.yaml')), '0.2.0');
+});
+
+test('both deploy jobs run the gate inside the retry loop, on the snapshot about to be written', () => {
   const workflow = read('.github/workflows/deploy.yml');
   assert.match(
     workflow,
     /ref: \$\{\{ github\.sha \}\}\n\s+sparse-checkout: \.github\/workflows\/deploy-webapp-gate\.mjs/,
   );
-  const run = /run: &write-version \|\n([\s\S]*?)\n {2}production:/.exec(workflow)?.[1] ?? '';
-  const gateAt = run.indexOf('deploy-webapp-gate.mjs "environments/$ENVIRONMENT/versions.env"');
-  const writeAt = run.indexOf('write()');
-  assert.ok(gateAt > 0 && gateAt < writeAt, 'the gate runs before anything is written');
-  assert.match(workflow, /ENVIRONMENT: staging/);
-  assert.match(workflow, /ENVIRONMENT: prod\n/);
   assert.equal(
     workflow.match(/\*gate-checkout/g)?.length,
     1,
     'production reuses the checkout step',
   );
+  const run = /run: &write-version \|\n([\s\S]*?)\n {2}production:/.exec(workflow)?.[1] ?? '';
+  const loop = run.indexOf('for attempt in');
+  const fetched = run.indexOf('git reset --quiet --hard origin/main', loop);
+  const gateAt = run.indexOf(
+    'deploy-webapp-gate.mjs "environments/$ENVIRONMENT/versions.env" ../service/deploy/compose.yaml || exit 1',
+  );
+  const writeAt = run.indexOf('\n            write\n');
+  assert.ok(loop > 0 && fetched > loop, 'the loop fetches and resets ops');
+  assert.ok(gateAt > fetched && gateAt < writeAt, 'the gate sits between the reset and write');
+  assert.equal(run.match(/deploy-webapp-gate\.mjs/g)?.length, 1, 'one gate, none outside the loop');
+  assert.match(workflow, /ENVIRONMENT: staging/);
+  assert.match(workflow, /ENVIRONMENT: prod\n/);
 });

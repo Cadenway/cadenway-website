@@ -1,11 +1,12 @@
-// Gate of the deploy workflow: the sign-in links of this site open <app>/<locale>/login, routes that
-// exist since cadenway-webapp 0.2.0, so the website may only be written into an environment whose
-// webapp is at least that version. Usage: node deploy-webapp-gate.mjs <versions.env>
-// It reads the one WEBAPP_VERSION line of the file and prints versions only.
+// Gate of the deploy workflow: a website release may need a minimum cadenway-webapp in the same
+// environment (its sign-in links open <app>/<locale>/login, routes of webapp 0.2.0 and later). The
+// release declares that floor in its own deploy/compose.yaml with a line
+// `# cadenway.requires-webapp: 0.2.0`; a release without the line has no requirement, so a rollback
+// to an older tag is judged by what that tag needs. Usage:
+//   node deploy-webapp-gate.mjs <versions.env> <compose.yaml of the release>
+// It reads the WEBAPP_VERSION line of the first file and prints versions only.
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
-
-export const MINIMUM_WEBAPP_VERSION = '0.2.0';
 
 const SEMVER = /^(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?$/;
 
@@ -85,36 +86,60 @@ export function readWebappVersion(text) {
 }
 
 /**
- * Checks the webapp version of an environment against the minimum.
+ * Reads the webapp floor a release declares in its deploy/compose.yaml.
  *
- * @param {string} text Content of the environment's versions.env.
- * @param {string} [minimum] Oldest webapp version the website works with.
- * @returns {string | null} Why the website may not be deployed, or null when it may.
+ * @param {string} text Content of the release's compose file.
+ * @returns {string | null} The declared version, or null when the release declares none.
  */
-export function webappProblem(text, minimum = MINIMUM_WEBAPP_VERSION) {
-  const version = readWebappVersion(text);
+export function declaredWebappMinimum(text) {
+  const line = text.split(/\r?\n/).find((entry) => /^#\s*cadenway\.requires-webapp:/.test(entry));
+  return line === undefined ? null : line.slice(line.indexOf(':') + 1).trim();
+}
+
+/**
+ * Checks the webapp version of an environment against what the release declares.
+ *
+ * @param {string} versionsText Content of the environment's versions.env.
+ * @param {string} composeText Content of the release's deploy/compose.yaml.
+ * @returns {string | null} Why the release may not be deployed, or null when it may.
+ */
+export function webappProblem(versionsText, composeText) {
+  const minimum = declaredWebappMinimum(composeText);
+  if (minimum === null) {
+    return null;
+  }
+  if (parse(minimum) === null) {
+    return `deploy/compose.yaml declares cadenway.requires-webapp: ${minimum}, which is not a version`;
+  }
+  const version = readWebappVersion(versionsText);
   if (version === null || version === '') {
-    return 'versions.env has no WEBAPP_VERSION: deploy cadenway-webapp first';
+    return `versions.env has no WEBAPP_VERSION: deploy cadenway-webapp ${minimum} there first`;
   }
   if (parse(version) === null) {
     return `WEBAPP_VERSION=${version} is not a version`;
   }
   if (compareVersions(version, minimum) < 0) {
-    return `the environment runs cadenway-webapp ${version}, the website needs ${minimum} or later (its sign-in links open /<locale>/login): deploy cadenway-webapp ${minimum} there first`;
+    return `the environment runs cadenway-webapp ${version}, this website release needs ${minimum} or later (its sign-in links open /<locale>/login): deploy cadenway-webapp ${minimum} there first`;
   }
   return null;
 }
 
 if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const file = process.argv[2];
-  if (file === undefined) {
-    console.error('::error::usage: deploy-webapp-gate.mjs <versions.env>');
+  const [versionsFile, composeFile] = process.argv.slice(2);
+  if (versionsFile === undefined || composeFile === undefined) {
+    console.error('::error::usage: deploy-webapp-gate.mjs <versions.env> <compose.yaml>');
     process.exit(2);
   }
-  const problem = webappProblem(readFileSync(file, 'utf8'));
+  const compose = readFileSync(composeFile, 'utf8');
+  const problem = webappProblem(readFileSync(versionsFile, 'utf8'), compose);
   if (problem !== null) {
     console.error(`::error::${problem}`);
     process.exit(1);
   }
-  console.log(`${file}: cadenway-webapp is at least ${MINIMUM_WEBAPP_VERSION}`);
+  const minimum = declaredWebappMinimum(compose);
+  console.log(
+    minimum === null
+      ? 'this release declares no cadenway-webapp requirement'
+      : `${versionsFile}: cadenway-webapp is at least ${minimum}`,
+  );
 }

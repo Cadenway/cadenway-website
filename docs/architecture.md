@@ -22,7 +22,8 @@ build drops the sitemap and robots copies that the French build leaves below `/f
 JavaScript and CSS keep their file names when only the catalog changes, so the server revalidates
 them (`no-cache`) instead of caching them as immutable like the English root build. Every page
 footer carries a language link to the same page in the other locale, named in its own language
-(`Français`, `English`) with `lang` and `hreflang`. The base href of each build is its sub path
+with `lang` and `hreflang` (`Français` in English, `English` in French). The name comes from the
+platform (`Intl.DisplayNames`), not from a catalog or a literal. The base href of each build is its sub path
 alone (`/`, `/fr/`): only the `fr-dev-server` configuration sets `baseHref`, because `ng serve` has
 no sub path to apply, while a build that also set it would prefix the sub path twice (`/fr/fr/`).
 
@@ -37,23 +38,29 @@ image renders `deploy/nginx.conf.template` with the `WEBAPP_ORIGIN` environment 
 `sub_filter_once off` replaces the placeholder in every HTML response. The prerendered HTML is
 therefore correct without JavaScript, and hydration finds the same address. `deploy/compose.yaml`
 sets `WEBAPP_ORIGIN` to `${PUBLIC_SCHEME:-https}://app.${DOMAIN}`, the host the webapp is served
-on in each environment; the image defaults to the local stack.
+on in each environment, followed by `:${TRAEFIK_HTTP_PORT}` when a local stack runs Traefik on a
+port other than 80 (empty in staging and production); the image defaults to the local stack.
 
 ## Deployment requirements
 
 - **Requires cadenway-webapp 0.2.0 or later deployed in the same environment.** The sign-in call to
   action opens the web application at `<app>/<locale>/login` (`/en/login`, `/fr/login`), the
   localized routes that webapp 0.2.0 introduced; webapp 0.1.0, which staging and production pinned
-  when this was written, has no such addresses (nor had the former `/connexion` link). The deploy workflow enforces it:
-  before writing the website version into cadenway-ops, each job (staging, then production) reads
-  `environments/<env>/versions.env` of the ops checkout it already uses and runs
-  `.github/workflows/deploy-webapp-gate.mjs`, which fails the deployment with an error naming the
-  environment's version when `WEBAPP_VERSION` is missing or older than 0.2.0 (semver comparison; it
-  prints versions only). The script is taken from the workflow's own commit, so a rollback is gated
-  too, and `tests/deploy/webapp-gate.test.mjs` (`pnpm test:deploy`) covers the comparison, the
-  command and the workflow wiring. Raise the minimum in the script when a later webapp route is
-  needed.
-- `WEBAPP_ORIGIN` must name the webapp of that same environment (set by `deploy/compose.yaml`).
+  when this was written, has no such addresses (nor had the former `/connexion` link).
+- **The deploy workflow enforces the floor a release declares.** `deploy/compose.yaml` of the
+  release carries the line `# cadenway.requires-webapp: 0.2.0`. In each job (staging, then
+  production), inside the retry loop, after every fetch and reset of cadenway-ops and right before
+  the version is written, `.github/workflows/deploy-webapp-gate.mjs` compares `WEBAPP_VERSION` of
+  `environments/<env>/versions.env` in that exact snapshot with the line read from the release's
+  compose file, and fails the deployment (no retry) when it is older, missing or not a version. A
+  release without the line has no requirement, so a rollback to an older tag, such as one that
+  predates the localized links, passes. The script is taken from the workflow's own commit, never
+  from the tag, and prints versions only. `tests/deploy/webapp-gate.test.mjs` (`pnpm test:deploy`)
+  covers the comparison, both kinds of release, the command and the position of the gate in the
+  workflow. A later release that needs a newer webapp raises the number in its own compose file.
+- **Promote and confirm the webapp first.** The gate reads the desired state in cadenway-ops (the
+  pinned `WEBAPP_VERSION`), the only thing the workflow can see, not the version a host runs. Promote
+  cadenway-webapp in the environment and confirm its rollout before deploying the website there.- `WEBAPP_ORIGIN` must name the webapp of that same environment (set by `deploy/compose.yaml`).
 - The webapp links back to `<siteUrl>/privacy`, `/terms` and `/help`, so `siteUrl` must be set in
   the webapp's `config.json` (cadenway-webapp `deploy/compose.yaml`).
 
