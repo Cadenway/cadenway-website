@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.3.0](https://github.com/Cadenway/cadenway-website/compare/v0.2.0...v0.3.0) (2026-12-09)
+
+
+### Features
+
+* **i18n:** build the site in English and French ([#27](https://github.com/Cadenway/cadenway-website/issues/27)) ([bf08f2b](https://github.com/Cadenway/cadenway-website/commit/bf08f2b5c640c93ff61d95d49fc2ef53864269d6))
+* **legal:** publish provisional privacy and terms pages ([#25](https://github.com/Cadenway/cadenway-website/issues/25)) ([697e22d](https://github.com/Cadenway/cadenway-website/commit/697e22d6a497d54792da7d046edd9ee5df129f47))
+
 ## [0.2.0](https://github.com/Cadenway/cadenway-website/compare/v0.1.1...v0.2.0) (2026-12-03)
 
 
