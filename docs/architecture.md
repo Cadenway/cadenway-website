@@ -18,7 +18,21 @@ metadata service sets the canonical address and the `hreflang` alternates of eac
 `public/sitemap.xml` lists every address of both locales with its alternates. The static server
 (`deploy/nginx.conf`) serves each prerendered file as is: it negotiates no locale, so the English
 addresses the web application links to (`/help`, `/privacy`, `/terms`) answer directly. The image
-build drops the sitemap and robots copies that the French build leaves below `/fr/`.
+build drops the sitemap and robots copies that the French build leaves below `/fr/`. The French
+JavaScript and CSS keep their file names when only the catalog changes, so the server revalidates
+them (`no-cache`) instead of caching them as immutable like the English root build. Every page
+footer carries a language link to the same page in the other locale, named in its own language
+(`Français`, `English`) with `lang` and `hreflang`.
+
+## Deployment requirements
+
+- **Requires cadenway-webapp 0.2.0 or later deployed in the same environment.** The sign-in call to
+  action opens the web application at `<app>/<locale>/login` (`/en/login`, `/fr/login`), the
+  localized routes that webapp 0.2.0 introduced; webapp 0.1.0, which staging and production pinned
+  when this was written, has no such addresses (nor had the former `/connexion` link). Promote the
+  website to an environment only after its `WEBAPP_VERSION` is at least 0.2.0.
+- The webapp links back to `<siteUrl>/privacy`, `/terms` and `/help`, so `siteUrl` must be set in
+  the webapp's `config.json` (cadenway-webapp `deploy/compose.yaml`).
 
 ## Purpose and target structure
 

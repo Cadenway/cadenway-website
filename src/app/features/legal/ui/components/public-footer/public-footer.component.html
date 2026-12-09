@@ -15,5 +15,13 @@
     <a class="underline-offset-4 hover:underline" routerLink="/help" i18n="@@legal.footer.help"
       >Help</a
     >
+    <a
+      class="ml-auto underline-offset-4 hover:underline"
+      [attr.lang]="otherLocale"
+      [attr.hreflang]="otherLocale"
+      [href]="otherLocaleHref()"
+      i18n="@@legal.footer.language"
+      >Français</a
+    >
   </nav>
 </footer>

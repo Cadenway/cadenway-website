@@ -33,6 +33,18 @@ test('nginx sends /fr to /fr/ and does not redirect any address to a locale', ()
   assert.doesNotMatch(config, /return 30[12] \$/, 'no locale negotiation: English is the root');
 });
 
+test('the French build is revalidated while the English root build stays immutable', () => {
+  const config = read('deploy/nginx.conf');
+  const french = config.indexOf('location ~* ^/fr/.+\\.(?:js|css)$ {');
+  const english = config.indexOf('location ~* \\.(?:js|css)$ {');
+  assert.ok(french >= 0, 'the French JS and CSS need their own location');
+  assert.ok(english > french, 'the French location must come first: the first matching regex wins');
+  const frenchBlock = /\{([^}]*)\}/.exec(config.slice(french))?.[1] ?? '';
+  const englishBlock = /\{([^}]*)\}/.exec(config.slice(english))?.[1] ?? '';
+  assert.match(frenchBlock, /add_header Cache-Control 'no-cache';/);
+  assert.doesNotMatch(frenchBlock, /immutable/);
+  assert.match(englishBlock, /add_header Cache-Control 'public, max-age=31536000, immutable';/);
+});
 for (const locale of locales) {
   for (const path of paths) {
     test(`${locale.code} prerenders ${path} with its canonical address and alternates`, () => {
@@ -45,6 +57,15 @@ for (const locale of locales) {
         html.includes(`<link rel="canonical" href="${canonical}">`),
         `canonical must be ${canonical}`,
       );
+      assert.doesNotMatch(html, /ngskiphydration/i, 'the page must hydrate, not skip hydration');
+      const other = locale === locales[0] ? locales[1] : locales[0];
+      const languageLink =
+        new RegExp(`<a[^>]*hreflang="${other.code}"[^>]*>`).exec(html)?.[0] ?? '';
+      assert.ok(
+        languageLink.includes(`href="${other.prefix}${path === '/' && other.prefix ? '/' : path}"`),
+        `the language link must lead to ${other.prefix}${path} (found ${languageLink})`,
+      );
+      assert.ok(languageLink.includes(`lang="${other.code}"`));
       for (const [hreflang, target] of [
         ['en', addressOf(locales[0], path)],
         ['fr', addressOf(locales[1], path)],

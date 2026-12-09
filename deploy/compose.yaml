@@ -2,6 +2,9 @@
 # On each release the deploy workflow checks it and copies it into cadenway-ops, as
 # environments/<env>/services/website.yaml for the environment it deploys to.
 #
+# Requires cadenway-webapp 0.2.0 or later deployed in the same environment: the sign-in link opens
+# the web application at /en/login or /fr/login, which earlier versions do not serve.
+#
 # Prerendered static files served on the domain itself (cadenway.com in production) through
 # Traefik; www.<domain> redirects there permanently.
 services:

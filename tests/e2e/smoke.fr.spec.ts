@@ -74,3 +74,19 @@ for (const { path, footerId } of [
     await expect(page).toHaveURL(/\/fr\/help$/);
   });
 }
+
+test('the footer links to the equivalent English page, named in English', async ({ page }) => {
+  for (const [path, href] of [
+    ['./', '/'],
+    ['./help', '/help'],
+    ['./terms', '/terms'],
+  ]) {
+    await page.goto(path);
+    const link = page
+      .getByRole('contentinfo')
+      .getByRole('link', { name: fr('legal.footer.language') });
+    await expect(link).toHaveAttribute('href', href);
+    await expect(link).toHaveAttribute('lang', 'en');
+    await expect(link).toHaveAttribute('hreflang', 'en');
+  }
+});

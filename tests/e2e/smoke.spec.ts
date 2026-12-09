@@ -62,3 +62,38 @@ for (const { path, link, title } of [
     await expect(page).toHaveURL(/\/help$/);
   });
 }
+
+test('the footer links to the equivalent French page, named in French', async ({ page }) => {
+  for (const [path, href] of [
+    ['./', '/fr/'],
+    ['./help', '/fr/help'],
+    ['./privacy', '/fr/privacy'],
+  ]) {
+    await page.goto(path);
+    const link = page.getByRole('contentinfo').getByRole('link', { name: 'Français' });
+    await expect(link).toHaveAttribute('href', href);
+    await expect(link).toHaveAttribute('lang', 'fr');
+    await expect(link).toHaveAttribute('hreflang', 'fr');
+  }
+});
+
+// The English and French builds are separate dev servers; only a site that serves both (the image,
+// the ops stack: E2E_BASE_URL) can follow the link and the former /aide address.
+test.describe('against a site serving both locales', () => {
+  test.skip(process.env['E2E_BASE_URL'] === undefined, 'needs E2E_BASE_URL');
+
+  test('the former /aide address reaches /help, and the language links switch locale', async ({
+    page,
+  }) => {
+    await page.goto('./aide');
+    await expect(page).toHaveURL(/\/help$/);
+
+    await page.getByRole('contentinfo').getByRole('link', { name: 'Français' }).click();
+    await expect(page).toHaveURL(/\/fr\/help$/);
+    await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
+
+    await page.getByRole('contentinfo').getByRole('link', { name: 'English' }).click();
+    await expect(page).toHaveURL(/\/help$/);
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  });
+});

@@ -1,4 +1,12 @@
-import { DOCUMENT, inject, LOCALE_ID, Service } from '@angular/core';
+import {
+  DOCUMENT,
+  inject,
+  LOCALE_ID,
+  Service,
+  signal,
+  type Signal,
+  type WritableSignal,
+} from '@angular/core';
 import { Meta, Title } from '@angular/platform-browser';
 
 import {
@@ -61,7 +69,30 @@ export class PageMetadata {
    * @type {string}
    * @readonly
    */
-  private readonly locale: string = this.languageOf(inject(LOCALE_ID));
+  public readonly locale: string = this.languageOf(inject(LOCALE_ID));
+
+  /**
+   * Property activePath
+   *
+   * @description
+   * Writable state behind `path`: the source-locale path of the page that applied its metadata last.
+   *
+   * @type {WritableSignal<string>}
+   * @readonly
+   */
+  private readonly activePath: WritableSignal<string> = signal<string>('/');
+
+  /**
+   * Property path
+   *
+   * @description
+   * Path, without a locale segment, of the page that applied its metadata last, so that a
+   * language link can point at the same page in another locale.
+   *
+   * @type {Signal<string>}
+   * @readonly
+   */
+  public readonly path: Signal<string> = this.activePath.asReadonly();
   // #endregion
 
   // #region Methods
@@ -78,6 +109,7 @@ export class PageMetadata {
    *   segment (`/help`).
    */
   public apply(title: string, description: string, path: string): void {
+    this.activePath.set(path);
     const canonical: string = this.addressOf(this.locale, path);
     this.title.setTitle(title);
     this.meta.updateTag({ name: 'description', content: description });
@@ -86,6 +118,21 @@ export class PageMetadata {
     this.meta.updateTag({ property: 'og:url', content: canonical });
     this.setLink('link[rel="canonical"]', { rel: 'canonical', href: canonical });
     this.setAlternates(path);
+  }
+
+  /**
+   * Method pathIn
+   *
+   * @description
+   * Public path of a page in a locale: the source locale at the root of the site, every other
+   * locale below its segment (`/fr/help`, and `/fr/` for the home page).
+   *
+   * @param {string} locale - Site locale of the path.
+   * @param {string} path - Path of the page without a locale segment.
+   * @returns {string} The absolute path on the site.
+   */
+  public pathIn(locale: string, path: string): string {
+    return locale === DEFAULT_SITE_LOCALE ? path : `/${locale}${path}`;
   }
 
   /**
@@ -114,8 +161,7 @@ export class PageMetadata {
    * @returns {string} The absolute address.
    */
   private addressOf(locale: string, path: string): string {
-    const prefix: string = locale === DEFAULT_SITE_LOCALE ? '' : `/${locale}`;
-    return new URL(`${prefix}${path}`, SITE_ORIGIN).href;
+    return new URL(this.pathIn(locale, path), SITE_ORIGIN).href;
   }
 
   /**
