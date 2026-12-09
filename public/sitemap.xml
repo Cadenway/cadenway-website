@@ -4,6 +4,12 @@
     <loc>https://cadenway.com/</loc>
   </url>
   <url>
-    <loc>https://cadenway.com/aide</loc>
+    <loc>https://cadenway.com/help</loc>
+  </url>
+  <url>
+    <loc>https://cadenway.com/privacy</loc>
+  </url>
+  <url>
+    <loc>https://cadenway.com/terms</loc>
   </url>
 </urlset>

@@ -6,14 +6,20 @@ Own the privacy, terms and help pages, including the contact form.
 
 ## Routes
 
-- `/aide` publishes organization support guidance. Privacy and terms require approved text before
-  their public routes open.
+- `/help` publishes organization support guidance.
+- `/privacy` and `/terms` are provisional pages: a title, one sentence saying the document is being
+  written and a link to `/help`. They carry no legal wording, so approved text replaces them
+  before launch. The paths are English because the web application links to them.
 
 ## Public entry points
 
 | Entry point    | Consumers |
 | -------------- | --------- |
 | `legal.routes` | app       |
+| `.`            | home      |
+
+`.` exports `PublicFooter`, the footer linking `/privacy`, `/terms` and `/help`, and its
+`PublicFooterLabels`.
 
 ## Dependencies
 

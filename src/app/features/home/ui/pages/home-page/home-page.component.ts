@@ -2,6 +2,7 @@ import { Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 import { PageMetadata } from '@core/seo';
+import { PublicFooter, type PublicFooterLabels } from '@features/legal';
 
 /**
  * Component HomePage
@@ -11,10 +12,27 @@ import { PageMetadata } from '@core/seo';
  */
 @Component({
   selector: 'cw-home-page',
-  imports: [RouterLink],
+  imports: [RouterLink, PublicFooter],
   templateUrl: './home-page.component.html',
 })
 export class HomePage {
+  // #region Properties
+  /**
+   * Property footerLabels
+   *
+   * @description
+   * Text of the footer links, in the language of the page.
+   *
+   * @type {PublicFooterLabels}
+   * @readonly
+   */
+  protected readonly footerLabels: PublicFooterLabels = {
+    privacy: 'Confidentialité',
+    terms: 'Conditions',
+    help: 'Aide',
+  };
+  // #endregion
+
   // #region Constructor
   /**
    * Constructor

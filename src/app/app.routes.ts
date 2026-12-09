@@ -15,7 +15,7 @@ export const APP_ROUTES: Routes = [
     loadChildren: () => import('@features/home/home.routes').then((entry) => entry.HOME_ROUTES),
   },
   {
-    path: 'aide',
+    path: '',
     loadChildren: () => import('@features/legal/legal.routes').then((entry) => entry.LEGAL_ROUTES),
   },
 ];

@@ -6,7 +6,7 @@ Own the public home page, its sections and newsletter form.
 
 ## Routes
 
-- `/` displays the public landing page and links to the webapp's sign-in and the public help page.
+- `/` displays the public landing page and links to the webapp's sign-in, the public help page and the privacy and terms pages in its footer.
 
 ## Public entry points
 
