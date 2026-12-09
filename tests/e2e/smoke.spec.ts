@@ -45,7 +45,7 @@ for (const { path, link, title, heading } of [
       `https://cadenway.com${path}`,
     );
 
-    await page.getByRole('link', { name: 'Contact us' }).click();
+    await page.getByRole('main').getByRole('link', { name: 'Help' }).click();
     await expect(page).toHaveURL(/\/help$/);
   });
 }

@@ -8,7 +8,7 @@ import { PublicFooter, type PublicFooterLabels } from '../public-footer/public-f
  *
  * @description
  * Placeholder shown for a legal document whose text is not published yet: the document title, one
- * sentence saying it is being written, and a link to the help page, the public contact point. It
+ * sentence saying it is being written, and a link to the help page, since no public contact channel exists yet. It
  * holds no legal wording of its own.
  */
 @Component({

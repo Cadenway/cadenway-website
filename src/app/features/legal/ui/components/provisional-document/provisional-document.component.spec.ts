@@ -63,7 +63,7 @@ describe('ProvisionalDocument', () => {
     expect(host.querySelectorAll('h1')).toHaveLength(1);
     expect(host.querySelector('h1')?.textContent).toBe(heading);
     expect(host.textContent).toContain('This document is being written');
-    expect(host.querySelector('main a[href="/help"]')?.textContent).toBe('Contact us');
+    expect(host.querySelector('main a[href="/help"]')?.textContent).toBe('Help');
     expect(TestBed.inject(Title).getTitle()).toBe(`${heading} — Cadenway`);
     expect(document.head.querySelector('link[rel="canonical"]')?.getAttribute('href')).toBe(
       `https://cadenway.com${path}`,
