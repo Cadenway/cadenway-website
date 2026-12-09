@@ -44,6 +44,7 @@ jobs:
       - run: pnpm test:architecture
       - run: pnpm test
       - run: pnpm build
+      - run: pnpm test:deploy
 
   image:
     name: Docker image
