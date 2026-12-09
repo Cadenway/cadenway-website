@@ -1,5 +1,5 @@
 ---
-description: "Check French copy."
+description: "Check English source copy and the French catalog."
 argument-hint: "[pages]"
 ---
 

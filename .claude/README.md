@@ -49,7 +49,7 @@ check that writes files. No agent delegates further.
 | `cw-site-a11y-auditor` | Accessibility of the public site. | sonnet | high | Read-only |
 | `cw-site-design-reviewer` | Fidelity to the Vitrine artboard. | sonnet | high | Read-only |
 | `cw-site-performance-reviewer` | Weight and loading of the public pages. | sonnet | high | Read-only |
-| `cw-site-copy-reviewer` | French copy against the mockup. | sonnet | medium | Read-only |
+| `cw-site-copy-reviewer` | English source copy and the French catalog against the mockup. | sonnet | medium | Read-only |
 | `cw-site-github-maintainer` | Workflows, templates and community files in .github/. | sonnet | medium | Assigned writes |
 
 ## Commands
@@ -64,7 +64,7 @@ check that writes files. No agent delegates further.
 | `/cw-a11y` | Audit accessibility. | `cw-site-a11y-auditor` |
 | `/cw-design-review` | Compare with the mockup. | `cw-site-design-reviewer` |
 | `/cw-perf-review` | Review page weight. | `cw-site-performance-reviewer` |
-| `/cw-copy-review` | Check French copy. | `cw-site-copy-reviewer` |
+| `/cw-copy-review` | Check English source copy and the French catalog. | `cw-site-copy-reviewer` |
 | `/cw-github` | Change workflows, templates or community files in .github/. | `cw-site-github-maintainer` |
 | [`/cw-quality`](commands/cw-quality.md) | Run the full local gate or check a selected Angular spec glob. | runs the commands itself |
 
