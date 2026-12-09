@@ -14,3 +14,6 @@ docs/maquette/
 # Agent tooling: .codex mirrors .claude byte for byte, so neither is reformatted.
 .claude/
 .codex/
+
+# Extracted by ng extract-i18n; pnpm i18n:check compares it byte for byte.
+src/locale/messages.json

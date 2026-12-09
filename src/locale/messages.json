@@ -1,0 +1,30 @@
+{
+  "locale": "en",
+  "translations": {
+    "home.nav.label": "Main navigation",
+    "home.nav.help": "Help",
+    "home.hero.first-line": "Your projects move forward.",
+    "home.hero.second-line": "So does your team.",
+    "home.sign-in": "Sign in",
+    "home.meta-title": "Cadenway — project management for teams",
+    "home.meta-description": "Your projects move forward. So does your team.",
+    "legal.provisional.notice": " This document is being written and will be published before launch. ",
+    "legal.provisional.help-link": "Help",
+    "legal.footer.privacy": "Privacy",
+    "legal.footer.terms": "Terms",
+    "legal.footer.help": "Help",
+    "legal.help.sign-in": "Sign in",
+    "legal.help.title": "Help",
+    "legal.help.faq-title": " Frequently asked questions ",
+    "legal.help.join-question": "How do I join an organization?",
+    "legal.help.join-answer": " You join an organization by invitation: ask one of its administrators for one. ",
+    "legal.help.support-question": "How do I contact support?",
+    "legal.help.support-answer": " For a question specific to an organization (invitation, role, billing), contact its owners or administrators instead. ",
+    "legal.help.meta-title": "Help — Cadenway",
+    "legal.help.meta-description": "Frequently asked questions about your Cadenway organization.",
+    "legal.privacy.title": "Privacy policy",
+    "legal.privacy.description": "The Cadenway privacy policy is being written and will be published before launch.",
+    "legal.terms.title": "Terms of use",
+    "legal.terms.description": "The Cadenway terms of use are being written and will be published before launch."
+  }
+}

@@ -4,8 +4,21 @@
 
 ## Status
 
-The Angular bootstrap prerenders the home and help routes. Privacy, terms and the public forms
-are still pending.
+The Angular build prerenders the home, help, privacy and terms routes in English (served at the root of the
+site) and in French (below `/fr/`). Privacy and terms are provisional pages until their text is
+approved; the public forms are still pending.
+
+## Locales
+
+English is the source copy, written with `$localize` or `i18n` attributes and `@@feature.area.key`
+ids. `src/locale/messages.json` is extracted with `pnpm i18n:extract`; `src/locale/messages.fr.json`
+holds the mockup's French wording, word for word. `ng build` produces both locales in
+`dist/cadenway-website/browser/` (English) and `dist/cadenway-website/browser/fr/`. The page
+metadata service sets the canonical address and the `hreflang` alternates of each locale, and
+`public/sitemap.xml` lists every address of both locales with its alternates. The static server
+(`deploy/nginx.conf`) serves each prerendered file as is: it negotiates no locale, so the English
+addresses the web application links to (`/help`, `/privacy`, `/terms`) answer directly. The image
+build drops the sitemap and robots copies that the French build leaves below `/fr/`.
 
 ## Purpose and target structure
 

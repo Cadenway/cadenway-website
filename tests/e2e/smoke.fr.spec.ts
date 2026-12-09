@@ -1,0 +1,76 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+
+import { expect, test } from '@playwright/test';
+
+// The French wording is read from the catalog that holds it, so no French text lives in the specs.
+const catalog = JSON.parse(
+  readFileSync(resolve(__dirname, '../../src/locale/messages.fr.json'), 'utf8'),
+) as { translations: Record<string, string> };
+const fr = (id: string): string => catalog.translations[id] ?? `missing ${id}`;
+
+test('the French landing page serves the French catalog and links within /fr/', async ({
+  page,
+}) => {
+  await page.goto('./');
+
+  await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
+  await expect(page).toHaveTitle(fr('home.meta-title'));
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+    `${fr('home.hero.first-line')} ${fr('home.hero.second-line')}`,
+  );
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+    'href',
+    'https://cadenway.com/fr/',
+  );
+  await expect(page.locator('link[rel="alternate"][hreflang="en"]')).toHaveAttribute(
+    'href',
+    'https://cadenway.com/',
+  );
+  await expect(page.getByRole('link', { name: fr('home.sign-in') })).toHaveAttribute(
+    'href',
+    'https://app.cadenway.com/fr/login',
+  );
+
+  await page
+    .getByRole('navigation', { name: fr('home.nav.label') })
+    .getByRole('link', { name: fr('home.nav.help') })
+    .click();
+
+  await expect(page).toHaveURL(/\/fr\/help$/);
+  await expect(page).toHaveTitle(fr('legal.help.meta-title'));
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(fr('legal.help.title'));
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+    'href',
+    'https://cadenway.com/fr/help',
+  );
+});
+
+for (const { path, footerId } of [
+  { path: 'privacy', footerId: 'legal.footer.privacy' },
+  { path: 'terms', footerId: 'legal.footer.terms' },
+]) {
+  test(`the French footer reaches the provisional /fr/${path} page`, async ({ page }) => {
+    const title = fr(`legal.${path}.title`);
+    await page.goto('./');
+    await page
+      .getByRole('contentinfo')
+      .getByRole('link', { name: fr(footerId) })
+      .click();
+
+    await expect(page).toHaveURL(new RegExp(`/fr/${path}$`));
+    await expect(page).toHaveTitle(`${title} — Cadenway`);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(title);
+    await expect(page.getByText(fr('legal.provisional.notice'))).toBeVisible();
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+      'href',
+      `https://cadenway.com/fr/${path}`,
+    );
+
+    await page
+      .getByRole('main')
+      .getByRole('link', { name: fr('legal.provisional.help-link') })
+      .click();
+    await expect(page).toHaveURL(/\/fr\/help$/);
+  });
+}

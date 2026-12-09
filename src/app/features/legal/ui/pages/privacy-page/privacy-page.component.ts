@@ -13,9 +13,22 @@ import { ProvisionalDocument } from '../../components/provisional-document/provi
 @Component({
   selector: 'cw-privacy-page',
   imports: [ProvisionalDocument],
-  template: '<cw-provisional-document title="Privacy policy" />',
+  template: '<cw-provisional-document [title]="title" />',
 })
 export class PrivacyPage {
+  // #region Properties
+  /**
+   * Property title
+   *
+   * @description
+   * Title of the document in the language of the build.
+   *
+   * @type {string}
+   * @readonly
+   */
+  protected readonly title: string = $localize`:@@legal.privacy.title:Privacy policy`;
+  // #endregion
+
   // #region Constructor
   /**
    * Constructor
@@ -27,8 +40,8 @@ export class PrivacyPage {
    */
   public constructor() {
     inject(PageMetadata).apply(
-      'Privacy policy — Cadenway',
-      'The Cadenway privacy policy is being written and will be published before launch.',
+      `${this.title} — Cadenway`,
+      $localize`:@@legal.privacy.description:The Cadenway privacy policy is being written and will be published before launch.`,
       '/privacy',
     );
   }

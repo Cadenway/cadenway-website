@@ -1,11 +1,20 @@
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { fileURLToPath } from 'node:url';
 
 const root = new URL('../../', import.meta.url);
 const read = (path) => readFileSync(new URL(path, root), 'utf8');
 const browser = 'dist/cadenway-website/browser/';
+const origin = 'https://cadenway.com';
+// Paths of the source locale; French serves each below /fr/ (the home page at /fr/).
+const paths = ['/', '/help', '/privacy', '/terms'];
+const locales = [
+  { code: 'en', prefix: '', home: '/' },
+  { code: 'fr', prefix: '/fr', home: '/fr/' },
+];
+const addressOf = ({ prefix }, path) => `${origin}${prefix}${path}`;
+const fileOf = ({ prefix }, path) =>
+  `${browser}${prefix.slice(1)}${prefix ? '/' : ''}${path.slice(1)}${path === '/' ? '' : '/'}index.html`;
 
 test('nginx permanently redirects the former /aide address to /help', () => {
   const config = read('deploy/nginx.conf');
@@ -16,14 +25,50 @@ test('nginx permanently redirects the former /aide address to /help', () => {
   }
 });
 
-test('the build prerenders the public pages and keeps /help canonical', () => {
-  for (const path of ['help', 'privacy', 'terms']) {
-    const file = new URL(`${browser}${path}/index.html`, root);
-    assert.ok(existsSync(file), `${fileURLToPath(file)} must be prerendered`);
-    assert.match(
-      readFileSync(file, 'utf8'),
-      new RegExp(`<link rel="canonical" href="https://cadenway.com/${path}">`),
-    );
+test('nginx sends /fr to /fr/ and does not redirect any address to a locale', () => {
+  const config = read('deploy/nginx.conf');
+  const block = /location = \/fr \{([^}]*)\}/.exec(config)?.[1] ?? '';
+  assert.match(block, /return 301 \/fr\/;/);
+  assert.match(block, /absolute_redirect off;/);
+  assert.doesNotMatch(config, /return 30[12] \$/, 'no locale negotiation: English is the root');
+});
+
+for (const locale of locales) {
+  for (const path of paths) {
+    test(`${locale.code} prerenders ${path} with its canonical address and alternates`, () => {
+      const file = new URL(fileOf(locale, path), root);
+      assert.ok(existsSync(file), `${fileOf(locale, path)} must be prerendered`);
+      const html = readFileSync(file, 'utf8');
+      assert.match(html, new RegExp(`<html lang="${locale.code}"`));
+      const canonical = addressOf(locale, path);
+      assert.ok(
+        html.includes(`<link rel="canonical" href="${canonical}">`),
+        `canonical must be ${canonical}`,
+      );
+      for (const [hreflang, target] of [
+        ['en', addressOf(locales[0], path)],
+        ['fr', addressOf(locales[1], path)],
+        ['x-default', addressOf(locales[0], path)],
+      ]) {
+        assert.ok(
+          html.includes(`<link rel="alternate" hreflang="${hreflang}" href="${target}">`),
+          `${hreflang} alternate must be ${target}`,
+        );
+      }
+    });
   }
-  assert.ok(!existsSync(new URL(`${browser}aide`, root)), '/aide must not be prerendered');
+}
+
+test('the sitemap lists every prerendered address once, with both locales as alternates', () => {
+  const sitemap = read('public/sitemap.xml');
+  const listed = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1]).sort();
+  const expected = locales.flatMap((locale) => paths.map((path) => addressOf(locale, path))).sort();
+  assert.deepEqual(listed, expected);
+  assert.equal([...sitemap.matchAll(/hreflang="x-default"/g)].length, expected.length);
+});
+
+test('the former /aide address is not prerendered in any locale', () => {
+  for (const path of ['aide', 'fr/aide']) {
+    assert.ok(!existsSync(new URL(`${browser}${path}`, root)), `/${path} must not be prerendered`);
+  }
 });

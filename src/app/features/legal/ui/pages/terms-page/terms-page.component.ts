@@ -13,9 +13,22 @@ import { ProvisionalDocument } from '../../components/provisional-document/provi
 @Component({
   selector: 'cw-terms-page',
   imports: [ProvisionalDocument],
-  template: '<cw-provisional-document title="Terms of use" />',
+  template: '<cw-provisional-document [title]="title" />',
 })
 export class TermsPage {
+  // #region Properties
+  /**
+   * Property title
+   *
+   * @description
+   * Title of the document in the language of the build.
+   *
+   * @type {string}
+   * @readonly
+   */
+  protected readonly title: string = $localize`:@@legal.terms.title:Terms of use`;
+  // #endregion
+
   // #region Constructor
   /**
    * Constructor
@@ -27,8 +40,8 @@ export class TermsPage {
    */
   public constructor() {
     inject(PageMetadata).apply(
-      'Terms of use — Cadenway',
-      'The Cadenway terms of use are being written and will be published before launch.',
+      `${this.title} — Cadenway`,
+      $localize`:@@legal.terms.description:The Cadenway terms of use are being written and will be published before launch.`,
       '/terms',
     );
   }

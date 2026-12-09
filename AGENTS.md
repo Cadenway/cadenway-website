@@ -28,8 +28,12 @@ here and "5 membres, 2 Go" in the app.
 
 - Everything written in the repository is **English**: code, comments, docs, agent prompts, rules,
   skills, commit messages, branch names, PR titles and descriptions.
-- User-facing copy is **French**, word for word from the mockup; keep it out of logic so a later
-  `@angular/localize` extraction is mechanical.
+- User-facing copy is **English source copy** written with `$localize` or an `i18n` attribute and a
+  stable `@@feature.area.key` id, with no French text in the sources (URL paths are English too).
+  The mockup's French wording, word for word, lives only in `src/locale/messages.fr.json`. English
+  is the source locale and is served at the root of the site; French is a second prerendered build
+  below `/fr/`. `pnpm i18n:extract` refreshes `src/locale/messages.json` and `pnpm i18n:check`
+  fails when it is stale or the French catalog is incomplete.
 - Follow the user's language in the conversation only. No emojis.
 - Never invent facts about the product, the contracts, the mockup or the tooling: cite the file or
   the document. When something does not exist yet, say so and say which step of the start-up plan

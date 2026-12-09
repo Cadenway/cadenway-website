@@ -3,8 +3,17 @@
     class="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-6 py-6 text-sm text-muted-foreground"
     aria-label="Cadenway"
   >
-    <a class="underline-offset-4 hover:underline" routerLink="/privacy">{{ labels().privacy }}</a>
-    <a class="underline-offset-4 hover:underline" routerLink="/terms">{{ labels().terms }}</a>
-    <a class="underline-offset-4 hover:underline" routerLink="/help">{{ labels().help }}</a>
+    <a
+      class="underline-offset-4 hover:underline"
+      routerLink="/privacy"
+      i18n="@@legal.footer.privacy"
+      >Privacy</a
+    >
+    <a class="underline-offset-4 hover:underline" routerLink="/terms" i18n="@@legal.footer.terms"
+      >Terms</a
+    >
+    <a class="underline-offset-4 hover:underline" routerLink="/help" i18n="@@legal.footer.help"
+      >Help</a
+    >
   </nav>
 </footer>
