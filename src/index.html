@@ -5,6 +5,16 @@
     <title>Cadenway</title>
     <base href="/" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- The Latin Inter face of @cadenway/tokens sets every heading above the fold: fetch it with the
+         page instead of after the stylesheet. The build keeps media names unhashed (outputHashing
+         "bundles") so this address is stable, and it resolves below the base of each locale. -->
+    <link
+      rel="preload"
+      href="media/inter-latin-opsz-normal.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
     <meta name="cw-webapp-origin" content="http://app.cadenway.localhost" />
   </head>
   <body>

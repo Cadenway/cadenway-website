@@ -113,3 +113,30 @@ test.describe('against a site serving both locales', () => {
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   });
 });
+
+test('the page preloads the Inter face its headings use, fetched once', async ({ page }) => {
+  const fetched: string[] = [];
+  page.on('request', (request) => {
+    if (request.url().endsWith('.woff2')) fetched.push(request.url());
+  });
+  await page.goto('./help');
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+  });
+
+  const href = await page
+    .locator('link[rel="preload"][as="font"]')
+    .evaluate((link: HTMLLinkElement) => link.href);
+  expect(new URL(href).pathname).toBe('/media/inter-latin-opsz-normal.woff2');
+  expect(
+    await page.evaluate(() =>
+      Array.from(document.fonts).some(
+        (face) =>
+          face.family.replaceAll('"', '') === 'Inter' &&
+          face.style === 'normal' &&
+          face.status === 'loaded',
+      ),
+    ),
+  ).toBe(true);
+  expect(fetched.filter((url) => url === href)).toHaveLength(1);
+});
