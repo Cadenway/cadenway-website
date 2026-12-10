@@ -1,8 +1,6 @@
 {
   "locale": "en",
   "translations": {
-    "home.nav.label": "Main navigation",
-    "home.nav.help": "Help",
     "home.hero.first-line": "Your projects move forward.",
     "home.hero.second-line": "So does your team.",
     "home.sign-in": "Sign in",
@@ -10,10 +8,6 @@
     "home.meta-description": "Your projects move forward. So does your team.",
     "legal.provisional.notice": " This document is being written and will be published before launch. ",
     "legal.provisional.help-link": "Help",
-    "legal.footer.privacy": "Privacy",
-    "legal.footer.terms": "Terms",
-    "legal.footer.help": "Help",
-    "legal.help.sign-in": "Sign in",
     "legal.help.title": "Help",
     "legal.help.faq-title": " Frequently asked questions ",
     "legal.help.join-question": "How do I join an organization?",
@@ -25,6 +19,25 @@
     "legal.privacy.title": "Privacy policy",
     "legal.privacy.description": "The Cadenway privacy policy is being written and will be published before launch.",
     "legal.terms.title": "Terms of use",
-    "legal.terms.description": "The Cadenway terms of use are being written and will be published before launch."
+    "legal.terms.description": "The Cadenway terms of use are being written and will be published before launch.",
+    "site.footer.tagline": " Project management for teams that ship. ",
+    "site.footer.product": "Product",
+    "site.footer.resources": "Resources",
+    "site.footer.help": "Help",
+    "site.footer.company": "Company",
+    "site.footer.sign-in": "Sign in",
+    "site.footer.sign-up": "Create an account",
+    "site.footer.privacy": "Privacy",
+    "site.footer.terms": "Terms",
+    "site.footer.copyright": "© {$INTERPOLATION} Cadenway.",
+    "site.header.home": "Cadenway, home",
+    "site.header.sections": "Sections",
+    "site.header.sign-in": "Sign in",
+    "site.header.get-started": "Get started",
+    "site.header.theme-to-light": "Switch to light theme",
+    "site.header.theme-to-dark": "Switch to dark theme",
+    "site.header.open-menu": "Open menu",
+    "site.header.close-menu": "Close menu",
+    "site.shell.skip-to-content": "Skip to content"
   }
 }

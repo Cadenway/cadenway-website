@@ -6,7 +6,9 @@ Own the public home page, its sections and newsletter form.
 
 ## Routes
 
-- `/` displays the public landing page and links to the webapp's sign-in, the public help page and the privacy and terms pages in its footer, in the language of the build.
+- `/` displays the public landing page inside the public site shell (`layouts/site-shell`), whose
+  header links to the webapp's sign-in and sign-up and whose footer links to the help, privacy and
+  terms pages, in the language of the build.
 
 ## Public entry points
 

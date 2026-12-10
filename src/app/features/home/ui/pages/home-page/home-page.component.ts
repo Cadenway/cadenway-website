@@ -1,19 +1,17 @@
 import { Component, inject } from '@angular/core';
-import { RouterLink } from '@angular/router';
 
 import { PageMetadata } from '@core/seo';
 import { WebappLinks } from '@core/webapp';
-import { PublicFooter } from '@features/legal';
 
 /**
  * Component HomePage
  *
  * @description
- * Gives anonymous visitors a public entry to the application and the help page.
+ * Gives anonymous visitors a public entry to the application; the site shell around it carries the
+ * navigation.
  */
 @Component({
   selector: 'cw-home-page',
-  imports: [RouterLink, PublicFooter],
   templateUrl: './home-page.component.html',
 })
 export class HomePage {

@@ -19,6 +19,11 @@
 @import '@cadenway/tokens/tokens.css';
 @import '@cadenway/tokens/theme.css';
 
+@source '../node_modules/@cadenway/ui/fesm2022/cadenway-ui-core.mjs';
+@source '../node_modules/@cadenway/ui/fesm2022/cadenway-ui-components-button.mjs';
+@source '../node_modules/@cadenway/ui/fesm2022/cadenway-ui-components-spinner.mjs';
+@source '../node_modules/@cadenway/ui/fesm2022/cadenway-ui-components-logo.mjs';
+
 body {
   background: var(--canvas);
   color: var(--foreground);

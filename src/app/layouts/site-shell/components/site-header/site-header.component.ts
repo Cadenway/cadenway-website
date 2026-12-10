@@ -1,0 +1,370 @@
+import {
+  afterNextRender,
+  Component,
+  computed,
+  DestroyRef,
+  DOCUMENT,
+  ElementRef,
+  inject,
+  Injector,
+  signal,
+  type Signal,
+  viewChild,
+  type WritableSignal,
+} from '@angular/core';
+import { type Event as RouterEvent, NavigationEnd, Router, RouterLink } from '@angular/router';
+import { CwButton } from '@cadenway/ui/components/button';
+import { CwLogo } from '@cadenway/ui/components/logo';
+import { NgIcon, provideIcons } from '@ng-icons/core';
+import {
+  phosphorListBold,
+  phosphorMoonBold,
+  phosphorSunBold,
+  phosphorXBold,
+} from '@ng-icons/phosphor-icons/bold';
+import { filter, type Subscription } from 'rxjs';
+
+import { BrowserEnvironment } from '@core/browser';
+import { SiteTheme } from '@core/theme';
+import { WebappLinks } from '@core/webapp';
+import {
+  SITE_SECTIONS,
+  type SiteSection,
+} from '../../constants/site-sections/site-sections.constants';
+
+/**
+ * Component SiteHeader
+ *
+ * @description
+ * Sticky header of every public page: the logo back to the home page, the anchor navigation to the
+ * home sections (`SITE_SECTIONS`, hidden while empty), the theme toggle, and the Sign in and Get
+ * started links to the web application in the language of the page.
+ *
+ * Behavior after hydration, in the browser only:
+ * - the header turns opaque once the page scrolls;
+ * - on the home page, the link of the section in the middle of the viewport carries
+ *   `aria-current="location"` (scroll-spy), observed again after each navigation;
+ * - the theme toggle names the theme it switches to, once `SiteTheme` knows the applied one.
+ *
+ * Below 768 px a menu button (`aria-expanded`, `aria-controls`) opens the same links in a panel.
+ * While it is open the page does not scroll; Escape closes it and returns the focus to the button,
+ * following a link closes it, and widening the window past the breakpoint closes it.
+ */
+@Component({
+  selector: 'cw-site-header',
+  imports: [RouterLink, CwButton, CwLogo, NgIcon],
+  providers: [provideIcons({ phosphorListBold, phosphorMoonBold, phosphorSunBold, phosphorXBold })],
+  host: { '(document:keydown.escape)': 'closeMenu(true)' },
+  templateUrl: './site-header.component.html',
+})
+export class SiteHeader {
+  // #region Properties
+  /**
+   * Property sections
+   *
+   * @description
+   * Home sections of the anchor navigation.
+   *
+   * @type {readonly SiteSection[]}
+   * @readonly
+   */
+  protected readonly sections: readonly SiteSection[] = SITE_SECTIONS;
+
+  /**
+   * Property signInAddress
+   *
+   * @description
+   * Sign-in screen of the web application, in the language of the page.
+   *
+   * @type {string}
+   * @readonly
+   */
+  protected readonly signInAddress: string;
+
+  /**
+   * Property signUpAddress
+   *
+   * @description
+   * Sign-up screen of the web application, in the language of the page.
+   *
+   * @type {string}
+   * @readonly
+   */
+  protected readonly signUpAddress: string;
+
+  /**
+   * Property theme
+   *
+   * @description
+   * Theme of the site, switched by the toggle.
+   *
+   * @type {SiteTheme}
+   * @readonly
+   */
+  private readonly theme: SiteTheme = inject(SiteTheme);
+
+  /**
+   * Property themeLabel
+   *
+   * @description
+   * Accessible name of the theme toggle: the theme it switches to.
+   *
+   * @type {Signal<string>}
+   * @readonly
+   */
+  protected readonly themeLabel: Signal<string> = computed(() =>
+    this.theme.theme() === 'dark'
+      ? $localize`:@@site.header.theme-to-light:Switch to light theme`
+      : $localize`:@@site.header.theme-to-dark:Switch to dark theme`,
+  );
+
+  /**
+   * Property openMenuLabel
+   *
+   * @description
+   * Accessible name of the menu button while the menu is closed.
+   *
+   * @type {string}
+   * @readonly
+   */
+  protected readonly openMenuLabel: string = $localize`:@@site.header.open-menu:Open menu`;
+
+  /**
+   * Property closeMenuLabel
+   *
+   * @description
+   * Accessible name of the menu button while the menu is open.
+   *
+   * @type {string}
+   * @readonly
+   */
+  protected readonly closeMenuLabel: string = $localize`:@@site.header.close-menu:Close menu`;
+
+  /**
+   * Property menuOpen
+   *
+   * @description
+   * Whether the narrow-screen menu is open.
+   *
+   * @type {WritableSignal<boolean>}
+   * @readonly
+   */
+  protected readonly menuOpen: WritableSignal<boolean> = signal(false);
+
+  /**
+   * Property scrolled
+   *
+   * @description
+   * Whether the page is scrolled past the top, which makes the header opaque.
+   *
+   * @type {WritableSignal<boolean>}
+   * @readonly
+   */
+  protected readonly scrolled: WritableSignal<boolean> = signal(false);
+
+  /**
+   * Property activeSection
+   *
+   * @description
+   * Id of the home section in the middle of the viewport, or null.
+   *
+   * @type {WritableSignal<string | null>}
+   * @readonly
+   */
+  protected readonly activeSection: WritableSignal<string | null> = signal<string | null>(null);
+
+  /**
+   * Property menuButton
+   *
+   * @description
+   * The menu button, which takes the focus back when Escape closes the menu.
+   *
+   * @type {Signal<ElementRef<HTMLButtonElement> | undefined>}
+   * @readonly
+   */
+  private readonly menuButton: Signal<ElementRef<HTMLButtonElement> | undefined> = viewChild<
+    string,
+    ElementRef<HTMLButtonElement>
+  >('menuButton', { read: ElementRef });
+
+  /**
+   * Property browser
+   *
+   * @description
+   * Gate to the window, inactive during prerender.
+   *
+   * @type {BrowserEnvironment}
+   * @readonly
+   */
+  private readonly browser: BrowserEnvironment = inject(BrowserEnvironment);
+
+  /**
+   * Property document
+   *
+   * @description
+   * Document whose root element is locked while the menu is open.
+   *
+   * @type {Document}
+   * @readonly
+   */
+  private readonly document: Document = inject(DOCUMENT);
+
+  /**
+   * Property injector
+   *
+   * @description
+   * Injector that schedules the scroll-spy after each navigation's render.
+   *
+   * @type {Injector}
+   * @readonly
+   */
+  private readonly injector: Injector = inject(Injector);
+
+  /**
+   * Property spy
+   *
+   * @description
+   * Observer of the home sections, replaced after each navigation.
+   *
+   * @type {IntersectionObserver | null}
+   */
+  private spy: IntersectionObserver | null = null;
+  // #endregion
+
+  // #region Constructor
+  /**
+   * Constructor
+   *
+   * @description
+   * Computes the web application links and wires the browser-only behaviors after the first render.
+   *
+   * @constructor
+   */
+  public constructor() {
+    const links: WebappLinks = inject(WebappLinks);
+    this.signInAddress = links.signInAddress();
+    this.signUpAddress = links.signUpAddress();
+    const destroyRef: DestroyRef = inject(DestroyRef);
+    const router: Router = inject(Router);
+
+    afterNextRender(() => {
+      const view: Window | null = this.browser.window;
+      if (!view) return;
+      this.theme.sync();
+      const onScroll: () => void = (): void => {
+        this.scrolled.set(this.browser.scrollY() > 8);
+      };
+      onScroll();
+      view.addEventListener('scroll', onScroll, { passive: true });
+      const wide: MediaQueryList | null = this.browser.mediaQuery('(min-width: 768px)');
+      const onWide: () => void = (): void => {
+        if (wide?.matches) this.closeMenu(false);
+      };
+      wide?.addEventListener('change', onWide);
+      this.observeSections();
+      const navigation: Subscription = router.events
+        .pipe(
+          filter((event: RouterEvent): event is NavigationEnd => event instanceof NavigationEnd),
+        )
+        .subscribe(() => {
+          this.closeMenu(false);
+          afterNextRender(
+            () => {
+              this.observeSections();
+            },
+            { injector: this.injector },
+          );
+        });
+      destroyRef.onDestroy(() => {
+        view.removeEventListener('scroll', onScroll);
+        wide?.removeEventListener('change', onWide);
+        navigation.unsubscribe();
+        this.spy?.disconnect();
+        this.lockScroll(false);
+      });
+    });
+  }
+  // #endregion
+
+  // #region Methods
+  /**
+   * Method toggleTheme
+   *
+   * @description
+   * Switches the site between light and dark.
+   */
+  protected toggleTheme(): void {
+    this.theme.toggle();
+  }
+
+  /**
+   * Method toggleMenu
+   *
+   * @description
+   * Opens or closes the narrow-screen menu.
+   */
+  protected toggleMenu(): void {
+    if (this.menuOpen()) {
+      this.closeMenu(false);
+      return;
+    }
+    this.menuOpen.set(true);
+    this.lockScroll(true);
+  }
+
+  /**
+   * Method closeMenu
+   *
+   * @description
+   * Closes the narrow-screen menu when it is open and releases the page scroll.
+   *
+   * @param {boolean} restoreFocus - Whether to give the focus back to the menu button (Escape).
+   */
+  protected closeMenu(restoreFocus: boolean): void {
+    if (!this.menuOpen()) return;
+    this.menuOpen.set(false);
+    this.lockScroll(false);
+    if (restoreFocus) this.menuButton()?.nativeElement.focus();
+  }
+
+  /**
+   * Method lockScroll
+   *
+   * @description
+   * Stops or restores the scrolling of the page behind the open menu.
+   *
+   * @param {boolean} locked - Whether the page must stay still.
+   */
+  private lockScroll(locked: boolean): void {
+    if (!this.browser.isBrowser) return;
+    this.document.documentElement.style.overflow = locked ? 'hidden' : '';
+  }
+
+  /**
+   * Method observeSections
+   *
+   * @description
+   * Observes the home sections present on the page and marks the one crossing the middle of the
+   * viewport as current. On a page without them, no link is current.
+   */
+  private observeSections(): void {
+    this.spy?.disconnect();
+    this.activeSection.set(null);
+    if (!this.browser.isBrowser || typeof IntersectionObserver === 'undefined') return;
+    const elements: HTMLElement[] = this.sections
+      .map((section: SiteSection) => this.document.getElementById(section.id))
+      .filter((element: HTMLElement | null): element is HTMLElement => element !== null);
+    if (elements.length === 0) return;
+    const spy: IntersectionObserver = new IntersectionObserver(
+      (entries: IntersectionObserverEntry[]) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) this.activeSection.set(entry.target.id);
+        }
+      },
+      { rootMargin: '-45% 0px -50% 0px' },
+    );
+    for (const element of elements) spy.observe(element);
+    this.spy = spy;
+  }
+  // #endregion
+}

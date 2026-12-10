@@ -1,0 +1,107 @@
+<footer class="border-t border-border">
+  <div class="mx-auto grid max-w-6xl grid-cols-2 gap-8 px-6 py-14 md:grid-cols-[1.6fr_1fr_1fr_1fr]">
+    <div class="col-span-2 flex flex-col gap-4 md:col-span-1">
+      <cw-logo variant="lockup" [size]="24" />
+      <p class="max-w-xs text-sm leading-6 text-muted-foreground" i18n="@@site.footer.tagline">
+        Project management for teams that ship.
+      </p>
+    </div>
+
+    @if (productSections.length > 0) {
+      <nav
+        class="flex flex-col gap-2.5"
+        i18n-aria-label="@@site.footer.product"
+        aria-label="Product"
+      >
+        <p class="text-sm font-medium" i18n="@@site.footer.product">Product</p>
+        @for (section of productSections; track section.id) {
+          <a
+            routerLink="/"
+            [fragment]="section.id"
+            class="w-fit rounded-sm text-sm whitespace-nowrap text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+            >{{ section.footerLabel }}</a
+          >
+        }
+      </nav>
+    }
+
+    <nav
+      class="flex flex-col gap-2.5"
+      i18n-aria-label="@@site.footer.resources"
+      aria-label="Resources"
+    >
+      <p class="text-sm font-medium" i18n="@@site.footer.resources">Resources</p>
+      @for (section of resourceSections; track section.id) {
+        <a
+          routerLink="/"
+          [fragment]="section.id"
+          class="w-fit rounded-sm text-sm whitespace-nowrap text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+          >{{ section.footerLabel }}</a
+        >
+      }
+      <a
+        routerLink="/help"
+        class="w-fit rounded-sm text-sm whitespace-nowrap text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+        i18n="@@site.footer.help"
+        >Help</a
+      >
+    </nav>
+
+    <nav class="flex flex-col gap-2.5" i18n-aria-label="@@site.footer.company" aria-label="Company">
+      <p class="text-sm font-medium" i18n="@@site.footer.company">Company</p>
+      <a
+        [href]="signInAddress"
+        class="w-fit rounded-sm text-sm whitespace-nowrap text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+        i18n="@@site.footer.sign-in"
+        >Sign in</a
+      >
+      <a
+        [href]="signUpAddress"
+        class="w-fit rounded-sm text-sm whitespace-nowrap text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+        i18n="@@site.footer.sign-up"
+        >Create an account</a
+      >
+      <a
+        routerLink="/privacy"
+        class="w-fit rounded-sm text-sm whitespace-nowrap text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+        i18n="@@site.footer.privacy"
+        >Privacy</a
+      >
+      <a
+        routerLink="/terms"
+        class="w-fit rounded-sm text-sm whitespace-nowrap text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+        i18n="@@site.footer.terms"
+        >Terms</a
+      >
+    </nav>
+  </div>
+
+  <div class="border-t border-border">
+    <div
+      class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-6 py-5 text-xs text-muted-foreground"
+    >
+      <span i18n="@@site.footer.copyright">© {{ year }} Cadenway.</span>
+      <span class="flex items-center gap-4">
+        <a
+          routerLink="/privacy"
+          class="rounded-sm hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+          i18n="@@site.footer.privacy"
+          >Privacy</a
+        >
+        <a
+          routerLink="/terms"
+          class="rounded-sm hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+          i18n="@@site.footer.terms"
+          >Terms</a
+        >
+        <a
+          [href]="otherLocaleHref()"
+          class="rounded-sm hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+          [attr.lang]="otherLocale"
+          [attr.hreflang]="otherLocale"
+          >{{ otherLanguage }}</a
+        >
+      </span>
+    </div>
+  </div>
+</footer>

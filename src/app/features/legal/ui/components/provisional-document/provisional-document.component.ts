@@ -1,8 +1,6 @@
 import { Component, input, type InputSignal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
-import { PublicFooter } from '../public-footer/public-footer.component';
-
 /**
  * Component ProvisionalDocument
  *
@@ -13,7 +11,7 @@ import { PublicFooter } from '../public-footer/public-footer.component';
  */
 @Component({
   selector: 'cw-provisional-document',
-  imports: [RouterLink, PublicFooter],
+  imports: [RouterLink],
   templateUrl: './provisional-document.component.html',
 })
 export class ProvisionalDocument {

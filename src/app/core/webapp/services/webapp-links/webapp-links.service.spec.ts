@@ -50,4 +50,13 @@ describe('WebappLinks', () => {
     TestBed.resetTestingModule();
     expect(signInIn('en', '  ')).toBe('http://app.cadenway.localhost/en/login');
   });
+
+  it.each([
+    ['en-US', 'https://app.cadenway.com/en/signup'],
+    ['fr', 'https://app.cadenway.com/fr/signup'],
+    ['de', 'https://app.cadenway.com/en/signup'],
+  ])('builds <origin>/<locale>/signup for %s', (localeId, expected) => {
+    signInIn(localeId, 'https://app.cadenway.com');
+    expect(TestBed.inject(WebappLinks).signUpAddress()).toBe(expected);
+  });
 });

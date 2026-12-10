@@ -68,9 +68,37 @@ export class WebappLinks {
    * @returns {string} The absolute sign-in address, `<origin>/<locale>/login`.
    */
   public signInAddress(): string {
+    return this.address('login');
+  }
+
+  /**
+   * Method signUpAddress
+   *
+   * @description
+   * Address of the web application's sign-up screen in the language of the page, where a visitor
+   * creates an account. The route exists since cadenway-webapp 0.2.0, the floor this release
+   * already declares.
+   *
+   * @returns {string} The absolute sign-up address, `<origin>/<locale>/signup`.
+   */
+  public signUpAddress(): string {
+    return this.address('signup');
+  }
+
+  /**
+   * Method address
+   *
+   * @description
+   * Builds an address of the web application below the locale segment of the page's language,
+   * English when the application is not built in that language.
+   *
+   * @param {string} path - Path below the locale segment, without a leading slash.
+   * @returns {string} The absolute address, `<origin>/<locale>/<path>`.
+   */
+  private address(path: string): string {
     const language: string = this.localeId.split('-')[0] ?? 'en';
     const segment: string = WEBAPP_LOCALES.includes(language) ? language : 'en';
-    return `${this.origin()}/${segment}/login`;
+    return `${this.origin()}/${segment}/${path}`;
   }
 
   /**

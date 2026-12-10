@@ -1,0 +1,120 @@
+<header
+  class="sticky top-0 z-40 border-b transition-[background-color,border-color,box-shadow] duration-300 motion-reduce:transition-none"
+  [class]="
+    scrolled() || menuOpen()
+      ? 'border-border bg-canvas/85 shadow-[0_8px_24px_-16px_var(--shadow-ambient)] backdrop-blur-md'
+      : 'border-transparent bg-transparent'
+  "
+>
+  <div class="mx-auto flex h-16 max-w-6xl items-center gap-6 px-6">
+    <a
+      routerLink="/"
+      class="flex shrink-0 items-center rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-canvas focus-visible:outline-none"
+      i18n-aria-label="@@site.header.home"
+      aria-label="Cadenway, home"
+    >
+      <cw-logo variant="lockup" [size]="24" decorative />
+    </a>
+
+    @if (sections.length > 0) {
+      <nav
+        class="hidden items-center gap-1 md:flex"
+        i18n-aria-label="@@site.header.sections"
+        aria-label="Sections"
+      >
+        @for (section of sections; track section.id) {
+          <a
+            routerLink="/"
+            [fragment]="section.id"
+            class="inline-flex h-8 items-center rounded-md px-3 text-sm whitespace-nowrap transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+            [class]="
+              activeSection() === section.id
+                ? 'font-medium text-primary'
+                : 'text-muted-foreground hover:bg-muted hover:text-foreground'
+            "
+            [attr.aria-current]="activeSection() === section.id ? 'location' : null"
+            >{{ section.label }}</a
+          >
+        }
+      </nav>
+    }
+
+    <div class="ml-auto flex items-center gap-2">
+      <button
+        cwButton
+        variant="ghost"
+        size="icon"
+        class="text-muted-foreground"
+        [attr.aria-label]="themeLabel()"
+        (click)="toggleTheme()"
+      >
+        <ng-icon name="phosphorMoonBold" class="dark:hidden!" aria-hidden="true" />
+        <ng-icon name="phosphorSunBold" class="hidden! dark:inline-block!" aria-hidden="true" />
+      </button>
+      <a
+        cwButton
+        variant="ghost"
+        class="hidden! sm:inline-flex!"
+        [href]="signInAddress"
+        i18n="@@site.header.sign-in"
+        >Sign in</a
+      >
+      <a
+        cwButton
+        class="hidden! sm:inline-flex!"
+        [href]="signUpAddress"
+        i18n="@@site.header.get-started"
+        >Get started</a
+      >
+      <button
+        #menuButton
+        cwButton
+        variant="ghost"
+        size="icon"
+        class="md:hidden!"
+        aria-controls="site-mobile-menu"
+        [attr.aria-expanded]="menuOpen()"
+        [attr.aria-label]="menuOpen() ? closeMenuLabel : openMenuLabel"
+        (click)="toggleMenu()"
+      >
+        <ng-icon
+          [name]="menuOpen() ? 'phosphorXBold' : 'phosphorListBold'"
+          size="1.25rem"
+          aria-hidden="true"
+        />
+      </button>
+    </div>
+  </div>
+
+  <div
+    id="site-mobile-menu"
+    class="flex flex-col gap-1 border-t border-border bg-canvas px-6 py-3 md:hidden!"
+    [hidden]="!menuOpen()"
+  >
+    @if (sections.length > 0) {
+      <nav
+        class="flex flex-col gap-1"
+        i18n-aria-label="@@site.header.sections"
+        aria-label="Sections"
+      >
+        @for (section of sections; track section.id) {
+          <a
+            routerLink="/"
+            [fragment]="section.id"
+            class="flex h-9 items-center rounded-md px-3 text-sm transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+            [class.text-primary]="activeSection() === section.id"
+            [attr.aria-current]="activeSection() === section.id ? 'location' : null"
+            (click)="closeMenu(false)"
+            >{{ section.label }}</a
+          >
+        }
+      </nav>
+    }
+    <div class="mt-2 grid grid-cols-2 gap-2">
+      <a cwButton variant="outline" size="lg" [href]="signInAddress" i18n="@@site.header.sign-in"
+        >Sign in</a
+      >
+      <a cwButton size="lg" [href]="signUpAddress" i18n="@@site.header.get-started">Get started</a>
+    </div>
+  </div>
+</header>
