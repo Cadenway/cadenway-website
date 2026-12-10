@@ -3,6 +3,8 @@ import { resolve } from 'node:path';
 
 import { expect, test } from '@playwright/test';
 
+import { expectPagesToHydrate } from './hydration';
+
 // The French wording is read from the catalog that holds it, so no French text lives in the specs.
 const catalog = JSON.parse(
   readFileSync(resolve(__dirname, '../../src/locale/messages.fr.json'), 'utf8'),
@@ -123,4 +125,8 @@ test('the French page preloads the Inter face of its own build, fetched once', a
     ),
   ).toBe(true);
   expect(fetched.filter((url) => url === href)).toHaveLength(1);
+});
+
+test('every French page hydrates its prerendered HTML without a mismatch', async ({ page }) => {
+  await expectPagesToHydrate(page, ['./', './help', './privacy', './terms']);
 });

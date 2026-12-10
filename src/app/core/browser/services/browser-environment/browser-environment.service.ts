@@ -1,0 +1,130 @@
+import { DOCUMENT, inject, PLATFORM_ID, Service } from '@angular/core';
+import { isPlatformBrowser } from '@angular/common';
+
+/**
+ * Service BrowserEnvironment
+ *
+ * @description
+ * The one gate between the site and the browser globals (`window`, `matchMedia`, `localStorage`,
+ * scroll position). Every page is prerendered, so code that reads them runs in the browser only:
+ * during prerender each member answers a neutral value (no window, no stored item, no reduced
+ * motion, scroll at the top) instead of touching a global that does not exist. A browser that
+ * refuses storage (private mode, blocked cookies) answers like an empty storage instead of throwing.
+ *
+ * Read these values from `afterNextRender` or an event handler, never while rendering: the
+ * prerendered HTML and the first browser render must agree for hydration.
+ */
+@Service()
+export class BrowserEnvironment {
+  // #region Properties
+  /**
+   * Property document
+   *
+   * @description
+   * The browser or prerender document, whose `defaultView` is the window in a browser.
+   *
+   * @type {Document}
+   * @readonly
+   */
+  private readonly document: Document = inject(DOCUMENT);
+
+  /**
+   * Property isBrowser
+   *
+   * @description
+   * Whether this code runs in a browser, false while the build prerenders a page.
+   *
+   * @type {boolean}
+   * @readonly
+   */
+  public readonly isBrowser: boolean = isPlatformBrowser(inject(PLATFORM_ID));
+
+  /**
+   * Property window
+   *
+   * @description
+   * The browser window, or null while the build prerenders a page.
+   *
+   * @type {Window | null}
+   * @readonly
+   */
+  public readonly window: Window | null = this.isBrowser ? this.document.defaultView : null;
+  // #endregion
+
+  // #region Methods
+  /**
+   * Method matches
+   *
+   * @description
+   * Evaluates a media query in the browser.
+   *
+   * @param {string} query - The media query, such as `(min-width: 768px)`.
+   * @returns {boolean} Whether the query matches; false during prerender or without `matchMedia`.
+   */
+  public matches(query: string): boolean {
+    const view: Window | null = this.window;
+    return view !== null && 'matchMedia' in view && view.matchMedia(query).matches;
+  }
+
+  /**
+   * Method prefersReducedMotion
+   *
+   * @description
+   * Whether the visitor asked the system to reduce motion. Animated parts then show their final
+   * state instead of playing.
+   *
+   * @returns {boolean} True when `prefers-reduced-motion: reduce` matches.
+   */
+  public prefersReducedMotion(): boolean {
+    return this.matches('(prefers-reduced-motion: reduce)');
+  }
+
+  /**
+   * Method scrollY
+   *
+   * @description
+   * Vertical scroll position of the page.
+   *
+   * @returns {number} The offset in CSS pixels; 0 during prerender.
+   */
+  public scrollY(): number {
+    return this.window?.scrollY ?? 0;
+  }
+
+  /**
+   * Method readItem
+   *
+   * @description
+   * Reads an item of the local storage.
+   *
+   * @param {string} key - Storage key.
+   * @returns {string | null} The stored value, or null when absent, during prerender or when the
+   *   browser refuses storage.
+   */
+  public readItem(key: string): string | null {
+    try {
+      return this.window?.localStorage.getItem(key) ?? null;
+    } catch {
+      return null;
+    }
+  }
+
+  /**
+   * Method writeItem
+   *
+   * @description
+   * Writes an item of the local storage. Does nothing during prerender, and ignores a browser that
+   * refuses storage or is out of quota: the value then lasts for the page only.
+   *
+   * @param {string} key - Storage key.
+   * @param {string} value - Value to store.
+   */
+  public writeItem(key: string, value: string): void {
+    try {
+      this.window?.localStorage.setItem(key, value);
+    } catch {
+      return;
+    }
+  }
+  // #endregion
+}

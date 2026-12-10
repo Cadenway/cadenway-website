@@ -1,5 +1,7 @@
 import { expect, test } from '@playwright/test';
 
+import { expectPagesToHydrate } from './hydration';
+
 // Each language names itself, as the language link does: the platform's own display names.
 const selfName = (code: string): string => {
   const name = new Intl.DisplayNames([code], { type: 'language' }).of(code) ?? code;
@@ -139,4 +141,8 @@ test('the page preloads the Inter face its headings use, fetched once', async ({
     ),
   ).toBe(true);
   expect(fetched.filter((url) => url === href)).toHaveLength(1);
+});
+
+test('every page hydrates its prerendered HTML without a mismatch', async ({ page }) => {
+  await expectPagesToHydrate(page, ['./', './help', './privacy', './terms']);
 });
