@@ -1,18 +1,49 @@
 import { expect, type Page, type Route } from '@playwright/test';
 
 /**
+ * Interface Prerendered
+ *
+ * @description
+ * Nodes taken from the HTML the server sent, before any script ran, kept on `window`.
+ */
+interface Prerendered {
+  // #region Properties
+  /**
+   * Property prerenderedHeading
+   *
+   * @description
+   * The page's `h1` as prerendered.
+   *
+   * @type {Element | null | undefined}
+   */
+  prerenderedHeading?: Element | null;
+
+  /**
+   * Property prerenderedLink
+   *
+   * @description
+   * The footer link the check follows, as prerendered.
+   *
+   * @type {Element | null | undefined}
+   */
+  prerenderedLink?: Element | null;
+  // #endregion
+}
+
+/**
  * Function expectPagesToHydrate
  *
  * @description
  * Visits each path and checks that Angular reuses the prerendered DOM instead of rendering it again.
  * Script requests are held while the document loads, so no application code can run before the
- * test takes the `h1` the server sent: a route that serves no prerendered heading fails there. The
- * scripts are then released and, once the page is idle, the `h1` on screen must still be that node
- * (a client-side render after a hydration failure replaces it) and the application must be running:
- * a click on a footer link to another page changes the URL without loading a new document.
- * Development builds also report each hydration on the console; a production build
- * (`E2E_BASE_URL`) stays silent, so that count is checked only in development. Any console error,
- * `NG0xxx` message or uncaught error fails the check.
+ * test takes the `h1` and the footer link it will follow from the HTML the server sent: a route that
+ * serves no prerendered heading fails there. The scripts are then released and, once the page is
+ * idle, both must still be those nodes (a client-side render, of the page or of a component that
+ * skips hydration, replaces them) and the application must be running: a click on that footer link
+ * to another page changes the URL without loading a new document. Development builds also report
+ * each hydration on the console, with the number of components that skipped it, which must be zero;
+ * a production build (`E2E_BASE_URL`) stays silent, so that report is checked only in development.
+ * Any console error, `NG0xxx` message or uncaught error fails the check.
  *
  * @param {Page} page - The Playwright page, already pointed at a locale build.
  * @param {readonly string[]} paths - Paths below the locale base, such as `./help`.
@@ -20,9 +51,12 @@ import { expect, type Page, type Route } from '@playwright/test';
  */
 export async function expectPagesToHydrate(page: Page, paths: readonly string[]): Promise<void> {
   const errors: string[] = [];
-  const hydrated: string[] = [];
+  const skipped: number[] = [];
   page.on('console', (message) => {
-    if (/Angular hydrated \d+ component/u.test(message.text())) hydrated.push(page.url());
+    const report = /Angular hydrated \d+ component.*?(\d+) component\(s\) were skipped/u.exec(
+      message.text(),
+    );
+    if (report !== null) skipped.push(Number(report[1]));
     if (message.type() === 'error' || /NG0\d{3}/u.test(message.text())) errors.push(message.text());
   });
   page.on('pageerror', (error) => errors.push(error.message));
@@ -38,34 +72,37 @@ export async function expectPagesToHydrate(page: Page, paths: readonly string[])
     };
     await page.route('**/*.js', hold);
 
+    const target = path.endsWith('help') ? 'privacy' : 'help';
+    const link = `footer a[href$="/${target}"]:not([hreflang])`;
     await page.goto(path, { waitUntil: 'commit' });
     await page.locator('h1').waitFor({ state: 'attached' });
-    await page.evaluate(() => {
-      const store = window as unknown as { prerenderedHeading?: Element | null };
+    await page.locator(link).first().waitFor({ state: 'attached' });
+    await page.evaluate((selector: string) => {
+      const store = window as unknown as Prerendered;
       store.prerenderedHeading = document.querySelector('h1');
-    });
+      store.prerenderedLink = document.querySelector(selector);
+    }, link);
     release();
     await page.waitForLoadState('networkidle');
     await page.unroute('**/*.js', hold);
 
     expect(
-      await page.evaluate(() => {
-        const store = window as unknown as { prerenderedHeading?: Element | null };
+      await page.evaluate((selector: string) => {
+        const store = window as unknown as Prerendered;
         const heading: Element | null = document.querySelector('h1');
-        return heading !== null && heading === store.prerenderedHeading;
-      }),
-      `${path} keeps its prerendered heading`,
-    ).toBe(true);
+        const footerLink: Element | null = document.querySelector(selector);
+        return {
+          heading: heading !== null && heading === store.prerenderedHeading,
+          link: footerLink !== null && footerLink === store.prerenderedLink,
+        };
+      }, link),
+      `${path} keeps its prerendered heading and footer link`,
+    ).toEqual({ heading: true, link: true });
 
-    const target = path.endsWith('help') ? 'privacy' : 'help';
     await page.evaluate(() => {
       (window as unknown as { sameDocument?: boolean }).sameDocument = true;
     });
-    await page
-      .getByRole('contentinfo')
-      .locator(`a[href$="/${target}"]:not([hreflang])`)
-      .first()
-      .click();
+    await page.locator(link).first().click();
     await expect(page).toHaveURL(new RegExp(`/${target}$`, 'u'));
     expect(
       await page.evaluate(() => (window as unknown as { sameDocument?: boolean }).sameDocument),
@@ -73,6 +110,10 @@ export async function expectPagesToHydrate(page: Page, paths: readonly string[])
     ).toBe(true);
   }
 
-  if (process.env['E2E_BASE_URL'] === undefined) expect(hydrated).toHaveLength(paths.length);
+  if (process.env['E2E_BASE_URL'] === undefined) {
+    expect(skipped, 'one hydration report per page, no component skipped').toEqual(
+      paths.map(() => 0),
+    );
+  }
   expect(errors).toEqual([]);
 }
