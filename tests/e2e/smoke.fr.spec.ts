@@ -97,3 +97,13 @@ test('the footer links to the equivalent English page, named in English', async 
     await expect(link).toHaveAttribute('hreflang', 'en');
   }
 });
+
+test('the French page preloads the font of its own build', async ({ page, request }) => {
+  await page.goto('./');
+
+  const href = await page
+    .locator('link[rel="preload"][as="font"]')
+    .evaluate((link: HTMLLinkElement) => link.href);
+  expect(new URL(href).pathname).toBe('/fr/media/inter-latin-opsz-normal.woff2');
+  expect((await request.get(href)).status()).toBe(200);
+});

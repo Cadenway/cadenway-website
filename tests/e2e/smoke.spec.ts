@@ -113,3 +113,19 @@ test.describe('against a site serving both locales', () => {
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   });
 });
+
+test('the page preloads the Inter face its stylesheet uses', async ({ page, request }) => {
+  await page.goto('./help');
+
+  const preload = page.locator('link[rel="preload"][as="font"]');
+  await expect(preload).toHaveCount(1);
+  const href = await preload.evaluate((link: HTMLLinkElement) => link.href);
+  const response = await request.get(href);
+  expect(response.status()).toBe(200);
+  const interDeclared = await page.evaluate(() =>
+    Array.from(document.fonts).some(
+      (face) => face.family.replaceAll('"', '') === 'Inter' && face.status !== 'error',
+    ),
+  );
+  expect(interDeclared).toBe(true);
+});
