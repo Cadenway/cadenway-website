@@ -37,10 +37,12 @@ interface Prerendered {
  * Visits each path and checks that Angular reuses the prerendered DOM instead of rendering it again.
  * Every script request, whatever its address, is held while the document loads, so no application code can run before the
  * test takes the `h1` and the footer link it will follow from the HTML the server sent: a route that
- * serves no prerendered heading fails there. The scripts are then released and, once the page is
- * idle, both must still be those nodes (a client-side render, of the page or of a component that
- * skips hydration, replaces them) and the application must be running: a click on that footer link
- * to another page changes the URL without loading a new document. Development builds also report
+ * serves no prerendered heading fails there. The scripts are then released, and the check waits
+ * for Angular to finish its initial hydration: once the application is stable it consumes the early
+ * event contract the prerendered page registers (`window._ejsas`), so every entry there is cleared.
+ * Both nodes must then still be in the document (a client-side render, of the page or of a
+ * component that skips hydration, replaces them), and a click on the captured footer link itself,
+ * not on whatever link matches later, must reach the other page without loading a new document. Development builds also report
  * each hydration on the console, with the number of components that skipped it, which must be zero;
  * a production build (`E2E_BASE_URL`) stays silent, so that report is checked only in development.
  * Any console error, `NG0xxx` message or uncaught error fails the check.
@@ -83,7 +85,14 @@ export async function expectPagesToHydrate(page: Page, paths: readonly string[])
       store.prerenderedLink = document.querySelector(selector);
     }, link);
     release();
-    await page.waitForLoadState('networkidle');
+    await page.waitForFunction(() => {
+      const contracts = (window as unknown as { _ejsas?: Record<string, unknown> })._ejsas;
+      return (
+        contracts !== undefined &&
+        Object.keys(contracts).length > 0 &&
+        Object.values(contracts).every((contract) => contract === undefined)
+      );
+    });
     await page.unroute('**/*', hold);
 
     expect(
@@ -102,7 +111,10 @@ export async function expectPagesToHydrate(page: Page, paths: readonly string[])
     await page.evaluate(() => {
       (window as unknown as { sameDocument?: boolean }).sameDocument = true;
     });
-    await page.locator(link).first().click();
+    await page.evaluate(() => {
+      const store = window as unknown as Prerendered;
+      if (store.prerenderedLink instanceof HTMLElement) store.prerenderedLink.click();
+    });
     await expect(page).toHaveURL(new RegExp(`/${target}$`, 'u'));
     expect(
       await page.evaluate(() => (window as unknown as { sameDocument?: boolean }).sameDocument),
