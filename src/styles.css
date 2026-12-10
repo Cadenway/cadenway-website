@@ -23,3 +23,37 @@ body {
   background: var(--canvas);
   color: var(--foreground);
 }
+
+/*
+ * Site motion. Content is visible by default: the prerendered page, a browser without scroll-driven
+ * animations and a visitor who asked to reduce motion all see every section at rest. Only a browser
+ * that supports `animation-timeline: view()`, with motion allowed, plays the reveals, and no reveal
+ * starts from a transparent state, so a timeline that never advances still leaves the text legible.
+ * No script observes the scroll for this (the mockup's IntersectionObserver is not reproduced).
+ *
+ * `site-reveal` reveals an element as it enters the viewport; `site-reveal-stagger` does the same for
+ * each direct child of the element, the children of a grid entering one after the other.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+@keyframes site-reveal {
+  from {
+    opacity: 0.35;
+    translate: 0 1.5rem;
+  }
+}
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .site-reveal,
+    .site-reveal-stagger > * {
+      animation: site-reveal linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 70%;
+    }
+  }
+}

@@ -17,6 +17,9 @@ export const appConfig: ApplicationConfig = {
     provideBrowserGlobalErrorListeners(),
     provideRouter(APP_ROUTES),
     // The browser takes over the prerendered HTML instead of rendering it again, i18n blocks included.
+    // Since Angular 22 this includes incremental hydration and event replay: a section keeps its
+    // prerendered HTML until its `@defer` hydrate trigger fires (features/home/FEATURE.md,
+    // "Sections"), and a click before hydration is replayed instead of lost.
     provideClientHydration(withI18nSupport()),
   ],
 };

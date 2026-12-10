@@ -18,6 +18,30 @@ Own the public home page, its sections and newsletter form.
 
 None yet.
 
+## Sections
+
+The page follows the order of the `cw-website-sections` skill. Every section obeys these rules:
+
+- **Prerendered content.** All text, headings and links of a section are in the prerendered HTML of
+  both locales: a visitor or a crawler without JavaScript reads the whole page. No section renders
+  its copy in the browser only.
+- **Hydration by need.** The application uses incremental hydration
+  (`provideClientHydration()`, on by default since Angular 22). An interactive part of a section (a demo, an accordion, a menu)
+  sits in a `@defer` block with `hydrate on viewport`, `hydrate on interaction` or
+  `hydrate on idle`, chosen by what wakes it; a purely static part uses `hydrate never`. The
+  `@defer` block holds content that is prerendered, never a placeholder in place of the copy.
+- **Browser-only work.** A section touches `window`, `matchMedia`, `localStorage`, the scroll
+  position or a timer only through `BrowserEnvironment` and `BrowserTimers` (`@core/browser`), from
+  `afterNextRender` or an event handler. Prerender starts no timer and the first browser render
+  matches the prerendered HTML (no `NG0500` hydration mismatch).
+- **Motion.** A section is legible at rest: scroll reveals use the `site-reveal` and
+  `site-reveal-stagger` classes of `styles.css`, which play only where
+  `animation-timeline: view()` is supported and motion is allowed, and never start from a
+  transparent state. A demo starts in the browser after hydration, once in view, and shows its
+  final state under `prefers-reduced-motion: reduce`. The hero heading is the largest contentful
+  paint and has no entrance animation.
+- **One `h2`** per section, i18n ids `@@home.<section>.<key>`.
+
 ## Invariants
 
 The page is statically prerendered. Newsletter submission uses a public API route.
