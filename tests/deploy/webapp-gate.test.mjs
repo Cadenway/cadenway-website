@@ -98,18 +98,19 @@ test('the real release declares 0.2.0, the floor its sign-in links need', () => 
   assert.equal(declaredWebappMinimum(read('deploy/compose.yaml')), '0.2.0');
 });
 
-test('both deploy jobs run the gate inside the retry loop, on the snapshot about to be written', () => {
+test('the deploy job runs the gate inside the retry loop, on the snapshot about to be written', () => {
   const workflow = read('.github/workflows/deploy.yml');
   assert.match(
     workflow,
     /ref: \$\{\{ github\.sha \}\}\n\s+sparse-checkout: \.github\/workflows\/deploy-webapp-gate\.mjs/,
   );
   assert.equal(
-    workflow.match(/\*gate-checkout/g)?.length,
+    workflow.match(/sparse-checkout: \.github\/workflows\/deploy-webapp-gate\.mjs/g)?.length,
     1,
-    'production reuses the checkout step',
+    'the single deploy job checks the gate out once',
   );
-  const run = /run: &write-version \|\n([\s\S]*?)\n {2}production:/.exec(workflow)?.[1] ?? '';
+  const run =
+    /name: Write the definition and version\n[\s\S]*?run: \|\n([\s\S]*)$/.exec(workflow)?.[1] ?? '';
   const loop = run.indexOf('for attempt in');
   const fetched = run.indexOf('git reset --quiet --hard origin/main', loop);
   const gateAt = run.indexOf(
@@ -119,6 +120,9 @@ test('both deploy jobs run the gate inside the retry loop, on the snapshot about
   assert.ok(loop > 0 && fetched > loop, 'the loop fetches and resets ops');
   assert.ok(gateAt > fetched && gateAt < writeAt, 'the gate sits between the reset and write');
   assert.equal(run.match(/deploy-webapp-gate\.mjs/g)?.length, 1, 'one gate, none outside the loop');
-  assert.match(workflow, /ENVIRONMENT: staging/);
-  assert.match(workflow, /ENVIRONMENT: prod\n/);
+  assert.match(
+    workflow,
+    /ENVIRONMENT: \$\{\{ inputs\.environment == 'production' && 'prod' \|\| 'staging' \}\}\n/,
+    'production writes environments/prod, staging environments/staging',
+  );
 });

@@ -48,8 +48,8 @@ port other than 80 (empty in staging and production); the image defaults to the 
   localized routes that webapp 0.2.0 introduced; webapp 0.1.0, which staging and production pinned
   when this was written, has no such addresses (nor had the former `/connexion` link).
 - **The deploy workflow enforces the floor a release declares.** `deploy/compose.yaml` of the
-  release carries the line `# cadenway.requires-webapp: 0.2.0`. In each job (staging, then
-  production), inside the retry loop, after every fetch and reset of cadenway-ops and right before
+  release carries the line `# cadenway.requires-webapp: 0.2.0`. In the deploy job, for staging
+  or production, inside the retry loop, after every fetch and reset of cadenway-ops and right before
   the version is written, `.github/workflows/deploy-webapp-gate.mjs` compares `WEBAPP_VERSION` of
   `environments/<env>/versions.env` in that exact snapshot with the line read from the release's
   compose file, and fails the deployment (no retry) when it is older, missing or not a version. A
