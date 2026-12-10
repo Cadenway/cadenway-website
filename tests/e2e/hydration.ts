@@ -1,14 +1,15 @@
-import { expect, type Page } from '@playwright/test';
+import { expect, type Page, type Route } from '@playwright/test';
 
 /**
  * Function expectPagesToHydrate
  *
  * @description
  * Visits each path and checks that Angular reuses the prerendered DOM instead of rendering it again.
- * An init script keeps a reference to the first prerendered `h1` as the parser inserts it, before
- * any application script runs. Once the page is idle, the application must be running (a click on
- * the footer's Help link navigates without loading a new document) and the `h1` on screen must
- * still be that prerendered node: a client-side render after a hydration failure replaces it.
+ * Script requests are held while the document loads, so no application code can run before the
+ * test takes the `h1` the server sent: a route that serves no prerendered heading fails there. The
+ * scripts are then released and, once the page is idle, the `h1` on screen must still be that node
+ * (a client-side render after a hydration failure replaces it) and the application must be running:
+ * a click on a footer link to another page changes the URL without loading a new document.
  * Development builds also report each hydration on the console; a production build
  * (`E2E_BASE_URL`) stays silent, so that count is checked only in development. Any console error,
  * `NG0xxx` message or uncaught error fails the check.
@@ -25,38 +26,50 @@ export async function expectPagesToHydrate(page: Page, paths: readonly string[])
     if (message.type() === 'error' || /NG0\d{3}/u.test(message.text())) errors.push(message.text());
   });
   page.on('pageerror', (error) => errors.push(error.message));
-  await page.addInitScript(() => {
-    const store = window as unknown as { prerenderedHeading?: Element };
-    const observer = new MutationObserver(() => {
-      const heading = document.querySelector('h1');
-      if (heading === null) return;
-      store.prerenderedHeading = heading;
-      observer.disconnect();
-    });
-    observer.observe(document, { childList: true, subtree: true });
-  });
 
   for (const path of paths) {
-    await page.goto(path);
+    let release: () => void = () => undefined;
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const hold = async (route: Route): Promise<void> => {
+      await held;
+      await route.continue();
+    };
+    await page.route('**/*.js', hold);
+
+    await page.goto(path, { waitUntil: 'commit' });
+    await page.locator('h1').waitFor({ state: 'attached' });
+    await page.evaluate(() => {
+      const store = window as unknown as { prerenderedHeading?: Element | null };
+      store.prerenderedHeading = document.querySelector('h1');
+    });
+    release();
     await page.waitForLoadState('networkidle');
+    await page.unroute('**/*.js', hold);
 
     expect(
       await page.evaluate(() => {
-        const store = window as unknown as { prerenderedHeading?: Element };
+        const store = window as unknown as { prerenderedHeading?: Element | null };
         const heading: Element | null = document.querySelector('h1');
         return heading !== null && heading === store.prerenderedHeading;
       }),
       `${path} keeps its prerendered heading`,
     ).toBe(true);
 
+    const target = path.endsWith('help') ? 'privacy' : 'help';
     await page.evaluate(() => {
       (window as unknown as { sameDocument?: boolean }).sameDocument = true;
     });
-    await page.getByRole('contentinfo').locator('a[href$="/help"]:not([hreflang])').click();
-    await expect(page).toHaveURL(/\/help$/u);
+    await page
+      .getByRole('contentinfo')
+      .locator(`a[href$="/${target}"]:not([hreflang])`)
+      .first()
+      .click();
+    await expect(page).toHaveURL(new RegExp(`/${target}$`, 'u'));
     expect(
       await page.evaluate(() => (window as unknown as { sameDocument?: boolean }).sameDocument),
-      `${path} navigates in the running application`,
+      `${path} navigates to ${target} in the running application`,
     ).toBe(true);
   }
 
