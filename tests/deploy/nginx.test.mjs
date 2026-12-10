@@ -142,3 +142,30 @@ test('the former /aide address is not prerendered in any locale', () => {
     assert.ok(!existsSync(new URL(`${browser}${path}`, root)), `/${path} must not be prerendered`);
   }
 });
+
+test('every prerendered page preloads the built Latin Inter face its stylesheet declares', () => {
+  for (const locale of locales) {
+    const directory = `${browser}${locale.prefix ? `${locale.prefix.slice(1)}/` : ''}`;
+    const home = read(`${directory}index.html`);
+    const stylesheet = /<link rel="stylesheet" href="(styles-[^"]+\.css)"/.exec(home)?.[1];
+    assert.ok(stylesheet, `${directory}index.html must link its stylesheet`);
+    const css = read(`${directory}${stylesheet}`);
+    // The stylesheet and the pages sit in the same directory, so `./media/x` and `media/x` name the
+    // same file.
+    const face = /src:url\("?(?:\.\/)?(media\/inter-latin-opsz-normal[^")]*\.woff2)"?\)/.exec(
+      css,
+    )?.[1];
+    assert.ok(face, `${directory}${stylesheet} must declare the Latin Inter face`);
+    assert.ok(existsSync(new URL(`${directory}${face}`, root)), `${directory}${face} must exist`);
+    for (const path of paths) {
+      const html = read(fileOf(locale, path));
+      const preloads = [...html.matchAll(/<link rel="preload" href="([^"]+)" as="font"[^>]*>/g)];
+      assert.deepEqual(
+        preloads.map(([, href]) => href.replace(/^\.\//u, '')),
+        [face],
+        `${fileOf(locale, path)} must preload ${face} once`,
+      );
+      assert.match(preloads[0][0], /crossorigin/, 'a font preload is fetched in CORS mode');
+    }
+  }
+});
