@@ -38,14 +38,13 @@ test('the French landing page serves the French catalog and links within /fr/', 
     'href',
     'https://cadenway.com/',
   );
-  await expect(page.getByRole('link', { name: fr('home.sign-in') })).toHaveAttribute(
-    'href',
-    `${webappOrigin}/fr/login`,
-  );
+  await expect(
+    page.getByRole('main').getByRole('link', { name: fr('home.sign-in') }),
+  ).toHaveAttribute('href', `${webappOrigin}/fr/login`);
 
   await page
-    .getByRole('navigation', { name: fr('home.nav.label') })
-    .getByRole('link', { name: fr('home.nav.help') })
+    .getByRole('contentinfo')
+    .getByRole('link', { name: fr('site.footer.help') })
     .click();
 
   await expect(page).toHaveURL(/\/fr\/help$/);
@@ -58,8 +57,8 @@ test('the French landing page serves the French catalog and links within /fr/', 
 });
 
 for (const { path, footerId } of [
-  { path: 'privacy', footerId: 'legal.footer.privacy' },
-  { path: 'terms', footerId: 'legal.footer.terms' },
+  { path: 'privacy', footerId: 'site.footer.privacy' },
+  { path: 'terms', footerId: 'site.footer.terms' },
 ]) {
   test(`the French footer reaches the provisional /fr/${path} page`, async ({ page }) => {
     const title = fr(`legal.${path}.title`);
@@ -67,6 +66,7 @@ for (const { path, footerId } of [
     await page
       .getByRole('contentinfo')
       .getByRole('link', { name: fr(footerId) })
+      .first()
       .click();
 
     await expect(page).toHaveURL(new RegExp(`/fr/${path}$`));
