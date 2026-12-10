@@ -36,8 +36,8 @@ The page follows the order of the `cw-website-sections` skill. Every section obe
   matches the prerendered HTML (no `NG0500` hydration mismatch).
 - **Motion.** A section is legible at rest: scroll reveals use the `site-reveal` and
   `site-reveal-stagger` classes of `styles.css`, which play only where
-  `animation-timeline: view()` is supported and motion is allowed, and never start from a
-  transparent state. A demo starts in the browser after hydration, once in view, and shows its
+  `animation-timeline: view()` is supported and motion is allowed, and only move content, never
+  changing its opacity. A demo starts in the browser after hydration, once in view, and shows its
   final state under `prefers-reduced-motion: reduce`. The hero heading is the largest contentful
   paint and has no entrance animation.
 - **One `h2`** per section, i18n ids `@@home.<section>.<key>`.

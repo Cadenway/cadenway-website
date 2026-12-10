@@ -89,4 +89,18 @@ describe('BrowserTimers', () => {
     expect(tick).not.toHaveBeenCalled();
     expect(vi.getTimerCount()).toBe(0);
   });
+
+  it('starts no timer once the host is destroyed', () => {
+    const tick: Mock<() => void> = vi.fn();
+    const fixture: ComponentFixture<TimerHost> = hostOn('browser');
+    const timers: BrowserTimers = fixture.componentInstance.timers;
+
+    fixture.destroy();
+    timers.timeout(tick, 10);
+    timers.interval(tick, 10);
+    vi.advanceTimersByTime(100);
+
+    expect(tick).not.toHaveBeenCalled();
+    expect(vi.getTimerCount()).toBe(0);
+  });
 });

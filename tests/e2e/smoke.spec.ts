@@ -1,5 +1,7 @@
 import { expect, test } from '@playwright/test';
 
+import { expectPagesToHydrate } from './hydration';
+
 // Each language names itself, as the language link does: the platform's own display names.
 const selfName = (code: string): string => {
   const name = new Intl.DisplayNames([code], { type: 'language' }).of(code) ?? code;
@@ -142,21 +144,5 @@ test('the page preloads the Inter face its headings use, fetched once', async ({
 });
 
 test('every page hydrates its prerendered HTML without a mismatch', async ({ page }) => {
-  const errors: string[] = [];
-  const hydrated: string[] = [];
-  page.on('console', (message) => {
-    if (/Angular hydrated \d+ component/u.test(message.text())) hydrated.push(page.url());
-    if (message.type() === 'error' || /NG0\d{3}/u.test(message.text())) errors.push(message.text());
-  });
-  page.on('pageerror', (error) => errors.push(error.message));
-
-  const paths = ['./', './help', './privacy', './terms'];
-  for (const path of paths) {
-    await page.goto(path);
-    await page.waitForLoadState('networkidle');
-  }
-
-  // Development builds report each hydration; a production build (E2E_BASE_URL) stays silent.
-  if (process.env['E2E_BASE_URL'] === undefined) expect(hydrated).toHaveLength(paths.length);
-  expect(errors).toEqual([]);
+  await expectPagesToHydrate(page, ['./', './help', './privacy', './terms']);
 });
