@@ -35,7 +35,7 @@ interface Prerendered {
  *
  * @description
  * Visits each path and checks that Angular reuses the prerendered DOM instead of rendering it again.
- * Script requests are held while the document loads, so no application code can run before the
+ * Every script request, whatever its address, is held while the document loads, so no application code can run before the
  * test takes the `h1` and the footer link it will follow from the HTML the server sent: a route that
  * serves no prerendered heading fails there. The scripts are then released and, once the page is
  * idle, both must still be those nodes (a client-side render, of the page or of a component that
@@ -67,10 +67,10 @@ export async function expectPagesToHydrate(page: Page, paths: readonly string[])
       release = resolve;
     });
     const hold = async (route: Route): Promise<void> => {
-      await held;
+      if (route.request().resourceType() === 'script') await held;
       await route.continue();
     };
-    await page.route('**/*.js', hold);
+    await page.route('**/*', hold);
 
     const target = path.endsWith('help') ? 'privacy' : 'help';
     const link = `footer a[href$="/${target}"]:not([hreflang])`;
@@ -84,7 +84,7 @@ export async function expectPagesToHydrate(page: Page, paths: readonly string[])
     }, link);
     release();
     await page.waitForLoadState('networkidle');
-    await page.unroute('**/*.js', hold);
+    await page.unroute('**/*', hold);
 
     expect(
       await page.evaluate((selector: string) => {

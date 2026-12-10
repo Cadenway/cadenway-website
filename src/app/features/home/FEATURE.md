@@ -29,7 +29,10 @@ The page follows the order of the `cw-website-sections` skill. Every section obe
   (`provideClientHydration()`, on by default since Angular 22). An interactive part of a section (a demo, an accordion, a menu)
   sits in a `@defer` block with `hydrate on viewport`, `hydrate on interaction` or
   `hydrate on idle`, chosen by what wakes it; a purely static part uses `hydrate never`. The
-  `@defer` block holds content that is prerendered, never a placeholder in place of the copy.
+  `@defer` block holds content that is prerendered, never a placeholder in place of the copy. The
+  first section with a hydrate trigger adds a Playwright check that holds its deferred chunk,
+  clicks the prerendered control once, releases the chunk and expects the original DOM kept and the
+  click applied exactly once, in both locales.
 - **Browser-only work.** A section touches `window`, `matchMedia`, `localStorage`, the scroll
   position or a timer only through `BrowserEnvironment` and `BrowserTimers` (`@core/browser`), from
   `afterNextRender` or an event handler. Prerender starts no timer and the first browser render
