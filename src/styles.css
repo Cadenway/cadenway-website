@@ -1,12 +1,22 @@
 /*
- * Imports and document-level rules only.
- * `source('.')` limits Tailwind's class detection to `src/`: without it the read-only mockup copy
- * under `docs/maquette/` would put its own classes in the bundle.
+ * Imports, the `@source` towards `@cadenway/ui` and document-level rules only.
  *
+ * `source('.')` limits Tailwind's class detection to `src/`: without it the read-only mockup copy
+ * under `docs/maquette/` would put its own classes in the bundle. The `@source` line adds the
+ * classes the `@cadenway/ui` bricks use in their own templates.
+ *
+ * The layer order puts `ng-icon` first, so lowest: ng-icons injects its color rule at run time in
+ * `@layer ng-icon`, which would otherwise land after Tailwind's layers and beat every `text-*`
+ * utility on an `<ng-icon>`.
+ *
+ * `@cadenway/tokens/tokens.css` declares the self-hosted Inter and Geist Mono faces: the build copies
+ * their files next to the stylesheet, so the site calls no third-party font service.
  */
+@layer ng-icon, theme, base, components, utilities;
 @import 'tailwindcss' source('.');
 @import '@cadenway/tokens/tokens.css';
 @import '@cadenway/tokens/theme.css';
+@source '../node_modules/@cadenway/ui';
 
 body {
   background: var(--canvas);
