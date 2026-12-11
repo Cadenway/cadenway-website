@@ -36,8 +36,9 @@
     </script>
     <!-- Applies the visitor's accessibility settings before the first paint (SiteAccessibility,
          key cadenway-accessibility), as attributes of the root element that styles.css reads;
-         the table repeats ACCESSIBILITY_ATTRIBUTES, so both change together. A missing, damaged
-         or refused entry leaves the site as designed. -->
+         the table repeats ACCESSIBILITY_ATTRIBUTES, so both change together, and data-enlarged
+         repeats ACCESSIBILITY_ENLARGED_TEXT_ATTRIBUTE. A missing, damaged or refused entry leaves
+         the site as designed. -->
     <script>
       (function () {
         var settings = null;
@@ -59,6 +60,13 @@
         };
         for (var name in attributes) {
           if (settings[name] === true) root.setAttribute(attributes[name][0], attributes[name][1]);
+        }
+        if (
+          root.hasAttribute('data-text-size') ||
+          settings.readableFont === true ||
+          settings.textSpacing === true
+        ) {
+          root.setAttribute('data-enlarged', '');
         }
       })();
     </script>

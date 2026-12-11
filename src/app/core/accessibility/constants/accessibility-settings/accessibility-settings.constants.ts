@@ -75,3 +75,16 @@ export const ACCESSIBILITY_ATTRIBUTES: Readonly<
  * @type {string}
  */
 export const ACCESSIBILITY_TEXT_SIZE_ATTRIBUTE: string = 'data-text-size';
+
+/**
+ * Constant ACCESSIBILITY_ENLARGED_TEXT_ATTRIBUTE
+ *
+ * @description
+ * Attribute of the root element present while any setting widens the labels: a text size above
+ * 100 %, the readable font or the text spacing. The header (`styles.css`) moves its section links
+ * and Create a workspace into the menu below a width while it is present. The inline script of
+ * `index.html` sets it too.
+ *
+ * @type {string}
+ */
+export const ACCESSIBILITY_ENLARGED_TEXT_ATTRIBUTE: string = 'data-enlarged';

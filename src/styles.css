@@ -97,19 +97,32 @@ body {
  * The header with enlarged text (SiteHeader): at the design size its Create a workspace link
  * leaves the row below 24rem and its section links give way to the menu below 64rem. A larger text
  * size, the readable font and the text spacing each widen every label, in any combination, so
- * while one is on both leave the row below 80rem, where the widest combination (French, 130%,
+ * while one is on (`data-enlarged`, set by SiteAccessibility and the inline script of
+ * `index.html`) both leave the row below 80rem, where the widest combination (French, 130%,
  * readable font and text spacing) still fits; the menu then shows and keeps every link. The row
  * keeps its logo, its two icon buttons, Sign in from 40rem and the menu, which fit at any width.
  */
 @media (width < 80rem) {
-  :root:is([data-text-size], [data-readable-font], [data-text-spacing]) .site-header-nav,
-  :root:is([data-text-size], [data-readable-font], [data-text-spacing]) .site-header-cta {
+  [data-enlarged] :is(.site-header-nav, .site-header-cta) {
     display: none;
   }
 
-  :root:is([data-text-size], [data-readable-font], [data-text-spacing]) .site-header-menu {
+  [data-enlarged] .site-header-menu {
     display: block;
   }
+}
+
+/*
+ * The page's buttons with enlarged text: a brick button keeps its label on one line at a fixed
+ * height, which a long label at a larger size, in the readable font or with text spacing can push
+ * past a narrow viewport. While one is on, the button stays within its container, and the label
+ * wraps there and the button grows to fit it.
+ */
+[data-enlarged] main [cwbutton] {
+  max-width: 100%;
+  height: auto;
+  padding-block: 8px;
+  text-wrap: wrap;
 }
 
 /* Increased contrast: secondary text and every rule take the main text color. */
@@ -122,15 +135,6 @@ body {
 }
 
 /*
- * The unchecked switch track draws with `--line-control`, now the text color; the dark theme's
- * unchecked thumb is the text color too, so under increased contrast every thumb takes the
- * background color and stays visible on its track in both themes and both states.
- */
-:root[data-contrast='more'] [role='switch'] > span[data-state] {
-  background-color: var(--color-background);
-}
-
-/*
  * Reduced motion: `data-reduced-motion` is the web application's attribute. The reduced-motion
  * rule of `@cadenway/tokens` stops every animation, transition and smooth scroll under it, the
  * bricks' scripts read it, and so do the scroll reveals below and
@@ -140,19 +144,19 @@ body {
  */
 
 /* Underlined links: every text link, not the links drawn as buttons. */
-:root[data-underline-links] a:not([cwbutton]) {
+[data-underline-links] a:not([cwbutton]) {
   text-decoration-line: underline;
   text-underline-offset: 0.2em;
 }
 
 /* Text spacing: the values of WCAG 1.4.12 (line 1.5, paragraph 2em, letter 0.12em, word 0.16em). */
-:root[data-text-spacing] body * {
+[data-text-spacing] body * {
   line-height: 1.5;
   letter-spacing: 0.12em;
   word-spacing: 0.16em;
 }
 
-:root[data-text-spacing] p:not(:last-child) {
+[data-text-spacing] p:not(:last-child) {
   margin-block-end: 2em;
 }
 
@@ -169,7 +173,7 @@ body {
 }
 
 /* Stronger focus indicator: a 3 px outline in the text color, offset from the element. */
-:root[data-focus='strong'] :focus-visible {
+[data-focus='strong'] :focus-visible {
   outline: 3px solid var(--ink);
   outline-offset: 2px;
 }

@@ -12,6 +12,7 @@ import {
 import { BrowserEnvironment, PanelOpening } from '@core/browser';
 import {
   ACCESSIBILITY_ATTRIBUTES,
+  ACCESSIBILITY_ENLARGED_TEXT_ATTRIBUTE,
   ACCESSIBILITY_STORAGE_KEY,
   ACCESSIBILITY_TEXT_SIZE_ATTRIBUTE,
   ACCESSIBILITY_TEXT_SIZES,
@@ -366,6 +367,10 @@ export class SiteAccessibility {
       if (settings[name]) root.setAttribute(attribute, value);
       else root.removeAttribute(attribute);
     }
+    root.toggleAttribute(
+      ACCESSIBILITY_ENLARGED_TEXT_ATTRIBUTE,
+      settings.textSize !== 100 || settings.readableFont || settings.textSpacing,
+    );
     this.current.set(settings);
   }
   // #endregion

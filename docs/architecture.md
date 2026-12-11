@@ -126,7 +126,8 @@ applied before the first paint by inline scripts of `src/index.html`, as attribu
 element that `src/styles.css` reads. Each change re-reads the stored settings and applies only the
 changed key on top, so a setting another tab changed meanwhile survives; display preferences need
 no lock. While a text size, the readable font or the text spacing is on, the header's section links
-and Create a workspace leave the row for the menu below 80rem. The site sends no Content Security Policy today; one that
+and Create a workspace leave the row for the menu below 80rem, and the page's buttons wrap their
+labels (the root's `data-enlarged` attribute). The site sends no Content Security Policy today; one that
 does must allow these inline scripts (by hash), or they must move to a file. The settings panel
 and the cookie preferences load lazily, and their sheet, switch and dialog bricks draw with the
 lazy `views-bricks.css`, which `LazyBrickStyles` (`src/app/core/browser`) loads before either

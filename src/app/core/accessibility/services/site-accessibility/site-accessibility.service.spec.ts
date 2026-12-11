@@ -65,7 +65,26 @@ describe('SiteAccessibility', () => {
     vi.restoreAllMocks();
     localStorage.clear();
     for (const name of ROOT_ATTRIBUTES) document.documentElement.removeAttribute(name);
+    document.documentElement.removeAttribute('data-enlarged');
     TestBed.resetTestingModule();
+  });
+
+  it('marks the root while a setting widens the labels, so the header moves links to its menu', () => {
+    const accessibility: SiteAccessibility = accessibilityOn('browser');
+    const root: HTMLElement = document.documentElement;
+
+    accessibility.setSwitch('contrast', true);
+    expect(root.hasAttribute('data-enlarged')).toBe(false);
+    for (const name of ['readableFont', 'textSpacing'] as const) {
+      accessibility.setSwitch(name, true);
+      expect(root.hasAttribute('data-enlarged')).toBe(true);
+      accessibility.setSwitch(name, false);
+      expect(root.hasAttribute('data-enlarged')).toBe(false);
+    }
+    accessibility.setTextSize(115);
+    expect(root.hasAttribute('data-enlarged')).toBe(true);
+    accessibility.reset();
+    expect(root.hasAttribute('data-enlarged')).toBe(false);
   });
 
   it('keeps the defaults and touches nothing during prerender', () => {
