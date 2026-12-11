@@ -198,6 +198,31 @@ test('a text fragment lands on its answer, which stays open once the FAQ hydrate
   await expect(page.locator('#home-faq-limits cw-accordion-content')).not.toHaveAttribute('inert');
 });
 
+test('after hydration, a text fragment finds a closed answer, opens it and leaves the others', async ({
+  page,
+}) => {
+  await page.goto('./');
+  await faqCollapsed(page);
+  const limits = page.locator('#home-faq-limits');
+  await expect(limits.locator('cw-accordion-content')).toHaveAttribute('hidden', 'until-found');
+  await expect(limits.locator('h3 > button')).toHaveAttribute('aria-expanded', 'false');
+
+  await page.evaluate(() => {
+    location.hash = ':~:text=only%20the%20action%20concerned';
+  });
+
+  await expect(limits.locator('h3 > button')).toHaveAttribute('aria-expanded', 'true');
+  await expect(limits.locator('cw-accordion-content')).not.toHaveAttribute('hidden');
+  await expect(page.locator('#home-faq-answer-limits')).toBeInViewport();
+  await expect(page.locator('#home-faq-free-plan h3 > button')).toHaveAttribute(
+    'aria-expanded',
+    'true',
+  );
+  await page.waitForTimeout(500);
+  await expect(limits.locator('h3 > button')).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.locator('#home-faq-answer-limits')).toBeInViewport();
+});
+
 test('a link to a question keeps its answer open once the FAQ hydrates', async ({ page }) => {
   await page.goto('./#home-faq-cancel');
   await page.waitForLoadState('networkidle');

@@ -2,6 +2,7 @@ import { CurrencyPipe, formatNumber } from '@angular/common';
 import {
   afterNextRender,
   Component,
+  DestroyRef,
   ElementRef,
   inject,
   LOCALE_ID,
@@ -46,19 +47,24 @@ const SCROLL_SETTLE_MS: number = 150;
  * `prefers-reduced-motion: reduce`, and moves between questions with ↑ ↓ Home End.
  *
  * The prerendered page holds every answer open, so a visitor or a crawler without JavaScript reads
- * them all, and the browser's find-in-page or a text fragment (`#:~:text=`) reaches any of them. The
- * brick keeps a closed answer in the DOM, collapsed and `inert`, which neither can reach, hence
- * this order. Once the component runs in the browser (the section hydrates it when the browser is
- * idle), it closes every answer except the first one, as the mockup shows, and except the answers
- * the visitor may be reading: an answer whose item the address's fragment names
- * (`#home-faq-<id>`, or its question or answer id), and an answer that is not entirely below the
- * viewport. It waits for the scroll position to settle first, since the page scrolls smoothly to an
- * anchor or a text fragment: a text fragment's match is then in view and stays open, and only
- * answers below the viewport close, which moves nothing on screen. A visitor who opens or closes a question
- * before that moment keeps the state they chose.
+ * them all, and the browser's find-in-page or a text fragment (`#:~:text=`) reaches any of them.
+ * Without JavaScript nothing could open a closed answer, and a browser without
+ * `hidden="until-found"` keeps a closed answer `inert`, out of search's reach, hence this order.
+ * Once the component runs in the browser (the section hydrates it when the browser is idle), it
+ * closes every answer except the first one, as the mockup shows, and except the answers the
+ * visitor may be reading: an answer whose item the address's fragment names (`#home-faq-<id>`, or
+ * its question or answer id), and an answer that is not entirely below the viewport. It waits for
+ * the scroll position to settle first, since the page scrolls smoothly to an anchor or a text
+ * fragment: a text fragment's match is then in view and stays open, and only answers below the
+ * viewport close, which moves nothing on screen. A visitor who opens or closes a question before
+ * that moment keeps the state they chose.
  *
  * From then on one question is open at a time: opening a question closes the others, and a second
- * click closes it. The brick runs in `multiple` mode so the page can start with every answer open;
+ * click closes it. The brick keeps a closed answer `hidden="until-found"` where the browser
+ * supports it, so find-in-page and a text fragment still reach it: the brick opens it on
+ * `beforematch`, and the component then leaves the other answers as they are, since closing one
+ * above the match would move it. The brick runs in `multiple` mode so the page can start with
+ * every answer open;
  * the component applies the one-at-a-time rule itself.
  *
  * The answers read the plan names, the free plan's member and storage limits and the Pro prices
@@ -127,6 +133,17 @@ export class HomeFaqAccordion {
    * @readonly
    */
   private readonly host: ElementRef<HTMLElement> = inject<ElementRef<HTMLElement>>(ElementRef);
+
+  /**
+   * Property searchReveal
+   *
+   * @description
+   * Whether the change the accordion is about to emit comes from the browser's find-in-page or a
+   * text fragment revealing a closed answer (`beforematch`), rather than from a click or a key.
+   *
+   * @type {boolean}
+   */
+  private searchReveal: boolean = false;
 
   /**
    * Property chosen
@@ -252,7 +269,16 @@ export class HomeFaqAccordion {
    * @constructor
    */
   public constructor() {
+    const destroyRef: DestroyRef = inject(DestroyRef);
     afterNextRender(() => {
+      const element: HTMLElement = this.host.nativeElement;
+      const flagSearchReveal: () => void = (): void => {
+        this.searchReveal = true;
+      };
+      element.addEventListener('beforematch', flagSearchReveal, { capture: true });
+      destroyRef.onDestroy(() => {
+        element.removeEventListener('beforematch', flagSearchReveal, { capture: true });
+      });
       this.collapseOnceSettled(null);
     });
   }
@@ -264,7 +290,10 @@ export class HomeFaqAccordion {
    *
    * @description
    * Applies a change the accordion emits, one question open at a time: a question just opened
-   * stays open alone; closing a question closes only that one.
+   * stays open alone; closing a question closes only that one. An answer the browser's search or a
+   * text fragment reveals opens without closing the others: the browser has already scrolled to
+   * the match, and closing an answer above it would move the match out of place. Any change counts
+   * as the visitor's choice, so the first collapse no longer applies.
    *
    * @param {CwAccordionValue} value - The open questions the brick computed.
    */
@@ -273,7 +302,9 @@ export class HomeFaqAccordion {
     const next: readonly string[] =
       value === null ? [] : typeof value === 'string' ? [value] : value;
     const opened: string[] = next.filter((entry: string) => !this.openEntries().includes(entry));
-    this.openEntries.set(opened.length > 0 ? opened.slice(-1) : [...next]);
+    const revealed: boolean = this.searchReveal;
+    this.searchReveal = false;
+    this.openEntries.set(opened.length > 0 && !revealed ? opened.slice(-1) : [...next]);
   }
 
   /**

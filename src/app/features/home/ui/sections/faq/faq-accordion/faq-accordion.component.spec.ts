@@ -159,9 +159,13 @@ describe('HomeFaqAccordion', () => {
     await settled(fixture);
 
     expect(expanded(fixture)).toEqual([true, false, false, false, false, true]);
-    expect(items(fixture)[1]?.querySelector('cw-accordion-content')?.getAttribute('inert')).toBe(
-      '',
-    );
+    const closed: Element | null | undefined =
+      items(fixture)[1]?.querySelector('cw-accordion-content');
+    expect(closed?.getAttribute('data-state')).toBe('closed');
+    expect(
+      closed?.getAttribute('hidden') === 'until-found' || closed?.hasAttribute('inert') === true,
+      'a closed answer is searchable until found, or inert where the browser cannot search it',
+    ).toBe(true);
   });
 
   it('opens one answer at a time and closes it on a second click', async () => {
@@ -192,6 +196,24 @@ describe('HomeFaqAccordion', () => {
     trigger(third).click();
     await fixture.whenStable();
     expect(expanded(fixture)).toEqual([false, false, true, false, false, false]);
+  });
+
+  it('opens an answer the browser search reveals and leaves the open one open', async () => {
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue(
+      new DOMRect(0, window.innerHeight, 100, 100),
+    );
+    const fixture: ComponentFixture<HomeFaqAccordion> = await accordionIn();
+    await settled(fixture);
+    const limits: Element | null | undefined =
+      items(fixture)[3]?.querySelector('cw-accordion-content');
+
+    limits?.dispatchEvent(new Event('beforematch', { bubbles: true }));
+    await fixture.whenStable();
+
+    expect(expanded(fixture)).toEqual([true, false, false, true, false, false]);
+
+    await settled(fixture);
+    expect(expanded(fixture)).toEqual([true, false, false, true, false, false]);
   });
 
   it('answers from the plan catalog and within what the contracts promise', async () => {
