@@ -25,6 +25,8 @@ describe('HomePage', () => {
       'CW-HOME-PLATFORM',
       'CW-HOME-IMPORT',
       'CW-HOME-PRICING',
+      'CW-HOME-FAQ',
+      'CW-HOME-CLOSING',
     ]);
     expect(TestBed.inject(Title).getTitle()).toBe('Cadenway, project management for teams');
     expect(TestBed.inject(Meta).getTag('name="description"')?.content).toBe(

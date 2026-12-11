@@ -1,0 +1,42 @@
+<section class="border-t border-border py-22 md:py-32" aria-labelledby="home-closing-title">
+  @defer (hydrate never) {
+    <div
+      class="site-reveal mx-auto grid max-w-300 grid-cols-[minmax(0,1fr)] items-end gap-8 px-5 md:px-8 min-[1000px]:grid-cols-[minmax(0,1fr)_auto] min-[1000px]:gap-10"
+    >
+      <div>
+        <h2
+          id="home-closing-title"
+          class="text-[clamp(30px,3.5vw,46px)] leading-[1.08] font-semibold tracking-[-0.036em] text-balance"
+          i18n="@@home.closing.title"
+        >
+          Try it on your next sprint.
+        </h2>
+        <p
+          class="mt-4.5 max-w-[60ch] text-[17px] leading-[1.6] text-pretty text-muted-foreground"
+          i18n="@@home.closing.lede"
+        >
+          Import a Trello, Jira or CSV export, invite the team and work through a sprint in
+          Cadenway. Free up to {{ freeSeats }} members.
+        </p>
+      </div>
+      <div class="flex flex-wrap items-center gap-x-4.5 gap-y-2.5">
+        <a
+          cwButton
+          class="h-10.5! basis-full rounded-[10px]! px-4.5! text-[15px]! min-[760px]:basis-auto"
+          [href]="signUpAddress"
+          i18n="@@home.closing.create-workspace"
+          >Create a free workspace</a
+        >
+        <a
+          cwButton
+          variant="outline"
+          class="h-10.5! rounded-[10px]! px-4.5! text-[15px]!"
+          routerLink="/"
+          fragment="compare"
+          i18n="@@home.closing.compare-plans"
+          >Compare plans</a
+        >
+      </div>
+    </div>
+  }
+</section>

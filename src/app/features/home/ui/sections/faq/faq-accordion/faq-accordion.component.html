@@ -1,0 +1,112 @@
+@for (entry of entries; track entry) {
+  <details
+    class="group border-b border-line first:border-t"
+    name="home-faq"
+    [id]="'home-faq-' + entry"
+    [attr.open]="entry === entries[0] ? '' : null"
+  >
+    <summary
+      class="flex min-h-15.5 cursor-pointer list-none items-center justify-between gap-4 rounded-sm py-4 text-left focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-canvas focus-visible:outline-none [&::-webkit-details-marker]:hidden"
+    >
+      <h3 class="text-base font-medium" [id]="'home-faq-question-' + entry">
+        @switch (entry) {
+          @case ('free-plan') {
+            <ng-container i18n="@@home.faq.free-plan.question"
+              >Is the {{ freePlanName }} plan really free?</ng-container
+            >
+          }
+          @case ('seats') {
+            <ng-container i18n="@@home.faq.seats.question">How are members counted?</ng-container>
+          }
+          @case ('import') {
+            <ng-container i18n="@@home.faq.import.question"
+              >Can I import my existing projects?</ng-container
+            >
+          }
+          @case ('limits') {
+            <ng-container i18n="@@home.faq.limits.question"
+              >What happens if we reach a limit?</ng-container
+            >
+          }
+          @case ('billing-interval') {
+            <ng-container i18n="@@home.faq.billing-interval.question"
+              >Monthly or yearly, what’s the difference?</ng-container
+            >
+          }
+          @case ('cancel') {
+            <ng-container i18n="@@home.faq.cancel.question"
+              >Can I stop whenever I want?</ng-container
+            >
+          }
+        }
+      </h3>
+      <ng-icon
+        name="phosphorPlusBold"
+        size="1rem"
+        class="shrink-0 text-muted-foreground transition-transform duration-300 ease-snap group-open:rotate-45 motion-reduce:transition-none"
+        aria-hidden="true"
+      />
+    </summary>
+    <div
+      class="text-[15px] leading-[1.65] text-muted-foreground motion-safe:animate-fade-in"
+      [id]="'home-faq-answer-' + entry"
+    >
+      <div class="pr-12 pb-5.5">
+        @switch (entry) {
+          @case ('free-plan') {
+            <ng-container i18n="@@home.faq.free-plan.answer"
+              >Yes, with no time limit and no credit card, up to {{ freeSeats }} members and
+              {{ freeStorage }} GB of storage. All views and documents are included.</ng-container
+            >
+          }
+          @case ('seats') {
+            <ng-container i18n="@@home.faq.seats.answer"
+              >Each active member takes a seat. Guests, limited to the lists you share with them,
+              don’t count. On {{ teamPlanName }}, seats are added on demand and billed pro
+              rata.</ng-container
+            >
+          }
+          @case ('import') {
+            <ng-container i18n="@@home.faq.import.answer"
+              >Yes: a Trello export (JSON), a Jira export (CSV, all fields, English headers) or any
+              CSV file with a header row and a task name column, up to 5,000 tasks per import.
+              Cadenway matches the statuses and people it recognizes, and any other status becomes
+              To do; comments and checklists come along from Trello, comments from
+              Jira.</ng-container
+            >
+          }
+          @case ('limits') {
+            <ng-container i18n="@@home.faq.limits.answer"
+              >Owners and administrators get an alert at 80%, and the gauges in Organization ›
+              Quotas also flag the 90% mark. At 100%, only the action concerned is refused, such as
+              adding an attachment: nothing is deleted.</ng-container
+            >
+          }
+          @case ('billing-interval') {
+            <ng-container i18n="@@home.faq.billing-interval.answer">{freeMonths, plural,
+              =1 {
+                Yearly billing comes to {{ yearlyPrice }} per member per month instead of {{
+                monthlyPrice }}, that is one month free. You choose when you pay.
+              }
+              =2 {
+                Yearly billing comes to {{ yearlyPrice }} per member per month instead of {{
+                monthlyPrice }}, that is two months free. You choose when you pay.
+              }
+              other {
+                Yearly billing comes to {{ yearlyPrice }} per member per month instead of {{
+                monthlyPrice }}, that is {{ freeMonths }} months free. You choose when you pay.
+              }
+            }</ng-container>
+          }
+          @case ('cancel') {
+            <ng-container i18n="@@home.faq.cancel.answer"
+              >Yes, with no commitment. The return to {{ freePlanName }}, possible once your
+              organization fits within its limits, takes effect at renewal, and your tasks remain
+              exportable as CSV.</ng-container
+            >
+          }
+        }
+      </div>
+    </div>
+  </details>
+}

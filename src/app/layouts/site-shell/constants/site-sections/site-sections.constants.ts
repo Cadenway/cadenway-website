@@ -105,6 +105,7 @@ export const SITE_NAV_LINKS: readonly SiteNavLink[] = [
   { anchor: 'platform', label: $localize`:@@site.nav.platform:Platform`, sections: ['platform'] },
   { anchor: 'import', label: $localize`:@@site.nav.import:Import`, sections: ['import'] },
   { anchor: 'pricing', label: $localize`:@@site.nav.pricing:Pricing`, sections: ['pricing'] },
+  { anchor: 'faq', label: $localize`:@@site.nav.faq:FAQ`, sections: ['faq'] },
 ];
 
 /**
