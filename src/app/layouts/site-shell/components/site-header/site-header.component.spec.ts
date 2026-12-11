@@ -127,11 +127,21 @@ describe('SiteHeader', () => {
     expect(document.activeElement).toBe(button);
   });
 
-  it('prerenders a closed menu and no section navigation while the home page has none', async () => {
+  it('prerenders a closed menu and both section navigations to the home anchors', async () => {
     const fixture: ComponentFixture<SiteHeader> = await headerIn('en-US', 'server');
     const host: HTMLElement = fixture.nativeElement as HTMLElement;
+    const links: { href: string | null; text: string }[] = Array.from(
+      host.querySelectorAll<HTMLAnchorElement>('nav[aria-label="Sections"] a'),
+      (link: HTMLAnchorElement) => ({
+        href: link.getAttribute('href'),
+        text: link.textContent.trim(),
+      }),
+    );
 
     expect(menuButton(fixture).getAttribute('aria-expanded')).toBe('false');
-    expect(host.querySelector('nav')).toBeNull();
+    expect(links).toEqual([
+      { href: '/#pricing', text: 'Pricing' },
+      { href: '/#pricing', text: 'Pricing' },
+    ]);
   });
 });

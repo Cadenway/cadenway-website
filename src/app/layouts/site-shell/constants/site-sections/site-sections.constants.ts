@@ -96,7 +96,9 @@ export interface SiteFooterLink {
  *
  * @type {readonly SiteNavLink[]}
  */
-export const SITE_NAV_LINKS: readonly SiteNavLink[] = [];
+export const SITE_NAV_LINKS: readonly SiteNavLink[] = [
+  { anchor: 'pricing', label: $localize`:@@site.nav.pricing:Pricing`, sections: ['pricing'] },
+];
 
 /**
  * Constant SITE_FOOTER_LINKS
@@ -107,4 +109,7 @@ export const SITE_NAV_LINKS: readonly SiteNavLink[] = [];
  *
  * @type {readonly SiteFooterLink[]}
  */
-export const SITE_FOOTER_LINKS: readonly SiteFooterLink[] = [];
+export const SITE_FOOTER_LINKS: readonly SiteFooterLink[] = [
+  { anchor: 'pricing', label: $localize`:@@site.footer.pricing:Pricing`, column: 'product' },
+  { anchor: 'security', label: $localize`:@@site.footer.security:Security`, column: 'resources' },
+];

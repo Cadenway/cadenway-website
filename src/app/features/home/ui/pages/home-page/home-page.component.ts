@@ -2,6 +2,7 @@ import { Component, inject } from '@angular/core';
 
 import { PageMetadata } from '@core/seo';
 import { HomeHero } from '../../sections/hero/hero.component';
+import { HomePricing } from '../../sections/pricing/pricing.component';
 
 /**
  * Component HomePage
@@ -12,7 +13,7 @@ import { HomeHero } from '../../sections/hero/hero.component';
  */
 @Component({
   selector: 'cw-home-page',
-  imports: [HomeHero],
+  imports: [HomeHero, HomePricing],
   templateUrl: './home-page.component.html',
 })
 export class HomePage {
