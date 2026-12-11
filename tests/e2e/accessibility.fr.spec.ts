@@ -48,3 +48,49 @@ test('at 320 px with text at 130%, the French menu actions stack and show their 
     expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(320);
   }
 });
+
+for (const [width, textSize] of [
+  [390, 100],
+  [360, 100],
+  [390, 130],
+  [360, 130],
+  [480, 130],
+  [640, 130],
+  [1216, 130],
+] as const) {
+  test(`at ${String(width)} px with text at ${String(textSize)}%, readable font and text spacing, the French header keeps every control in view`, async ({
+    page,
+  }) => {
+    await page.addInitScript((size: number) => {
+      localStorage.setItem(
+        'cadenway-accessibility',
+        JSON.stringify({ textSize: size, readableFont: true, textSpacing: true }),
+      );
+    }, textSize);
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto('./help');
+    await page.waitForLoadState('networkidle');
+
+    const banner = page.getByRole('banner');
+    const menu = banner.locator('summary');
+    await expect(menu).toBeVisible();
+    const boxes: { left: number; right: number }[] = await banner.evaluate((header) =>
+      Array.from(header.querySelectorAll('a, button, summary'))
+        .map((control) => control.getBoundingClientRect())
+        .filter((box) => box.width > 0 && box.top < 120)
+        .map((box) => ({ left: box.left, right: box.right })),
+    );
+    expect(boxes.length).toBeGreaterThan(0);
+    for (const box of boxes) {
+      expect(box.left).toBeGreaterThanOrEqual(0);
+      expect(box.right).toBeLessThanOrEqual(width);
+    }
+    const summary = await menu.boundingBox();
+    expect((summary?.x ?? -1) >= 0 && (summary?.x ?? 0) + (summary?.width ?? 0) <= width).toBe(
+      true,
+    );
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      width,
+    );
+  });
+}

@@ -94,22 +94,20 @@ body {
 }
 
 /*
- * The header at larger text sizes (SiteHeader): its Create a workspace link leaves the row below
- * 24rem at the design size and its section links give way to the menu below 64rem; larger text
- * needs a wider row, so both happen at wider viewports. The menu keeps every link.
+ * The header with enlarged text (SiteHeader): at the design size its Create a workspace link
+ * leaves the row below 24rem and its section links give way to the menu below 64rem. A larger text
+ * size, the readable font and the text spacing each widen every label, in any combination, so
+ * while one is on both leave the row below 80rem, where the widest combination (French, 130%,
+ * readable font and text spacing) still fits; the menu then shows and keeps every link. The row
+ * keeps its logo, its two icon buttons, Sign in from 40rem and the menu, which fit at any width.
  */
-@media (width < 30rem) {
-  :root[data-text-size] .site-header-cta {
-    display: none;
-  }
-}
-
-@media (64rem <= width < 76rem) {
-  :root[data-text-size] .site-header-nav {
+@media (width < 80rem) {
+  :root:is([data-text-size], [data-readable-font], [data-text-spacing]) .site-header-nav,
+  :root:is([data-text-size], [data-readable-font], [data-text-spacing]) .site-header-cta {
     display: none;
   }
 
-  :root[data-text-size] .site-header-menu {
+  :root:is([data-text-size], [data-readable-font], [data-text-spacing]) .site-header-menu {
     display: block;
   }
 }

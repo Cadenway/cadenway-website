@@ -1,6 +1,8 @@
-import { PLATFORM_ID } from '@angular/core';
+import { createEnvironmentInjector, EnvironmentInjector, PLATFORM_ID } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { afterEach, describe, expect, it, type MockInstance, vi } from 'vitest';
+
+import { BrowserEnvironment } from '@core/browser';
 
 import {
   ACCESSIBILITY_STORAGE_KEY,
@@ -199,5 +201,30 @@ describe('SiteAccessibility', () => {
 
     window.dispatchEvent(new StorageEvent('storage', { key: 'cadenway-theme' }));
     expect(write).not.toHaveBeenCalled();
+  });
+
+  it('keeps a setting another tab stored when a tab still holding the older settings changes another', () => {
+    const tabA: SiteAccessibility = accessibilityOn('browser');
+    tabA.sync();
+    const injector: EnvironmentInjector = createEnvironmentInjector(
+      [BrowserEnvironment, SiteAccessibility],
+      TestBed.inject(EnvironmentInjector),
+    );
+    const tabB: SiteAccessibility = injector.get(SiteAccessibility);
+    tabB.sync();
+
+    tabA.setSwitch('reducedMotion', true);
+    expect(tabB.settings().reducedMotion).toBe(false);
+    tabB.setSwitch('contrast', true);
+    expect(JSON.parse(localStorage.getItem(ACCESSIBILITY_STORAGE_KEY) ?? 'null')).toMatchObject({
+      reducedMotion: true,
+      contrast: true,
+    });
+    expect(tabB.settings()).toMatchObject({ reducedMotion: true, contrast: true });
+
+    window.dispatchEvent(new StorageEvent('storage', { key: ACCESSIBILITY_STORAGE_KEY }));
+    expect(tabA.settings()).toMatchObject({ reducedMotion: true, contrast: true });
+    expect(tabB.settings()).toMatchObject({ reducedMotion: true, contrast: true });
+    injector.destroy();
   });
 });

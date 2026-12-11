@@ -1,5 +1,6 @@
 import {
   computed,
+  DestroyRef,
   DOCUMENT,
   inject,
   Service,
@@ -163,6 +164,44 @@ export class SiteAccessibility {
    * @type {boolean}
    */
   private following: boolean = false;
+
+  /**
+   * Property saved
+   *
+   * @description
+   * Whether the storage holds the settings held in memory: false once a write or a removal
+   * failed, so the next change goes on top of the memory instead of the stale entry.
+   *
+   * @type {boolean}
+   */
+  private saved: boolean = true;
+
+  /**
+   * Property listening
+   *
+   * @description
+   * Aborts the listeners `sync` adds, when the application is destroyed.
+   *
+   * @type {AbortController}
+   * @readonly
+   */
+  private readonly listening: AbortController = new AbortController();
+  // #endregion
+
+  // #region Constructor
+  /**
+   * Constructor
+   *
+   * @description
+   * Removes the listeners when the application is destroyed.
+   *
+   * @constructor
+   */
+  public constructor() {
+    inject(DestroyRef).onDestroy(() => {
+      this.listening.abort();
+    });
+  }
   // #endregion
 
   // #region Methods
@@ -181,18 +220,28 @@ export class SiteAccessibility {
     if (!this.browser.isBrowser || this.following) return;
     this.following = true;
     this.apply(this.stored());
-    this.browser.window?.addEventListener('storage', (event: StorageEvent) => {
-      if (event.key !== ACCESSIBILITY_STORAGE_KEY && event.key !== null) return;
-      this.apply(this.stored());
-    });
+    const signal: AbortSignal = this.listening.signal;
+    this.browser.window?.addEventListener(
+      'storage',
+      (event: StorageEvent) => {
+        if (event.key !== ACCESSIBILITY_STORAGE_KEY && event.key !== null) return;
+        this.apply(this.stored());
+        this.saved = true;
+      },
+      { signal },
+    );
     const query: MediaQueryList | null = this.browser.mediaQuery(
       '(prefers-reduced-motion: reduce)',
     );
     if (query === null) return;
     this.systemReducesMotion.set(query.matches);
-    query.addEventListener('change', (event: MediaQueryListEvent) => {
-      this.systemReducesMotion.set(event.matches);
-    });
+    query.addEventListener(
+      'change',
+      (event: MediaQueryListEvent) => {
+        this.systemReducesMotion.set(event.matches);
+      },
+      { signal },
+    );
   }
 
   /**
@@ -204,7 +253,7 @@ export class SiteAccessibility {
    * @param {AccessibilityTextSize} textSize - The size, in percent.
    */
   public setTextSize(textSize: AccessibilityTextSize): void {
-    this.update({ ...this.current(), textSize });
+    this.update((settings: AccessibilitySettings) => ({ ...settings, textSize }));
   }
 
   /**
@@ -217,7 +266,7 @@ export class SiteAccessibility {
    * @param {boolean} on - Whether it is on.
    */
   public setSwitch(name: AccessibilitySwitch, on: boolean): void {
-    this.update({ ...this.current(), [name]: on });
+    this.update((settings: AccessibilitySettings) => ({ ...settings, [name]: on }));
   }
 
   /**
@@ -229,25 +278,34 @@ export class SiteAccessibility {
   public reset(): void {
     if (!this.browser.isBrowser) return;
     this.apply(DEFAULT_ACCESSIBILITY_SETTINGS);
-    this.browser.removeItem(ACCESSIBILITY_STORAGE_KEY);
+    this.saved = this.browser.removeItem(ACCESSIBILITY_STORAGE_KEY);
   }
 
   /**
    * Method update
    *
    * @description
-   * Applies settings and stores them, or removes the stored entry when they equal the defaults.
+   * Applies one change on top of the settings stored now, then stores the result, or removes the
+   * stored entry when it equals the defaults. Reading the storage first keeps a setting another
+   * tab changed since this tab last heard of it (its `storage` event may still be on the way),
+   * so each change touches only its own key. Display preferences need no lock: two changes at the
+   * same instant in two tabs are the visitor's own and can only race each other. When the storage
+   * cannot be read, or refused this tab's last write (`saved`), the change goes on top of the
+   * settings held in memory.
    *
-   * @param {AccessibilitySettings} settings - The complete settings.
+   * @param {(settings: AccessibilitySettings) => AccessibilitySettings} change - Returns the
+   *   settings with the one change made.
    */
-  private update(settings: AccessibilitySettings): void {
+  private update(change: (settings: AccessibilitySettings) => AccessibilitySettings): void {
     if (!this.browser.isBrowser) return;
+    const text: string | null | undefined = this.browser.tryReadItem(ACCESSIBILITY_STORAGE_KEY);
+    const settings: AccessibilitySettings = change(
+      text === undefined || !this.saved ? this.current() : this.parse(text),
+    );
     this.apply(settings);
-    if (this.customized()) {
-      this.browser.writeItem(ACCESSIBILITY_STORAGE_KEY, JSON.stringify(settings));
-    } else {
-      this.browser.removeItem(ACCESSIBILITY_STORAGE_KEY);
-    }
+    this.saved = this.customized()
+      ? this.browser.writeItem(ACCESSIBILITY_STORAGE_KEY, JSON.stringify(settings))
+      : this.browser.removeItem(ACCESSIBILITY_STORAGE_KEY);
   }
 
   /**
@@ -259,9 +317,23 @@ export class SiteAccessibility {
    * @returns {AccessibilitySettings} The settings to apply.
    */
   private stored(): AccessibilitySettings {
+    return this.parse(this.browser.readItem(ACCESSIBILITY_STORAGE_KEY));
+  }
+
+  /**
+   * Method parse
+   *
+   * @description
+   * Reads a stored settings entry, each unknown or missing value replaced by its default; no
+   * entry, or one that is not JSON, gives the defaults.
+   *
+   * @param {string | null} text - The stored JSON, or null when there is none.
+   * @returns {AccessibilitySettings} The settings it holds.
+   */
+  private parse(text: string | null): AccessibilitySettings {
     let parsed: unknown;
     try {
-      parsed = JSON.parse(this.browser.readItem(ACCESSIBILITY_STORAGE_KEY) ?? 'null');
+      parsed = JSON.parse(text ?? 'null');
     } catch {
       return DEFAULT_ACCESSIBILITY_SETTINGS;
     }
