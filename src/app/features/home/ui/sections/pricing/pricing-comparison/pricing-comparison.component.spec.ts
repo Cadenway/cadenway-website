@@ -36,40 +36,6 @@ function text(element: Element): string {
   return element.textContent.replace(/[ \t\r\n]+/gu, ' ').trim();
 }
 
-/**
- * Function spoken
- *
- * @description
- * Text an assistive technology reads in an element: its text without the parts hidden by
- * `aria-hidden`.
- *
- * @param {Element} element - The element.
- * @returns {string} The collapsed text.
- */
-function spoken(element: Element): string {
-  const copy: Element = element.cloneNode(true) as Element;
-  for (const hidden of Array.from(copy.querySelectorAll('[aria-hidden="true"]'))) hidden.remove();
-  return text(copy);
-}
-
-/**
- * Function rowCells
- *
- * @description
- * Spoken texts of the header and cells of the row whose header reads `label`.
- *
- * @param {HTMLElement} host - The comparison host.
- * @param {string} label - The row header.
- * @returns {string[]} The row header, then one text per plan.
- */
-function rowCells(host: HTMLElement, label: string): string[] {
-  const row: Element | undefined = Array.from(host.querySelectorAll('tr')).find(
-    (candidate: Element) => text(candidate.querySelector('th[scope="row"]') ?? candidate) === label,
-  );
-  if (row === undefined) throw new Error(`No row is headed ${label}.`);
-  return Array.from(row.children, spoken);
-}
-
 describe('HomePricingComparison', () => {
   beforeAll(() => {
     registerLocaleData(localeFr);
@@ -79,100 +45,119 @@ describe('HomePricingComparison', () => {
     TestBed.resetTestingModule();
   });
 
-  it('is the compare anchor, headed Compare plans, in the named scroll region of the table brick', async () => {
+  it('is the compare anchor, headed by the comparison title, in the named scroll region of the table brick', async () => {
     const host: HTMLElement = await comparisonIn();
     const anchor: HTMLElement | null = host.querySelector('#compare');
     const heading: HTMLElement | null = anchor?.querySelector('h3') ?? null;
     const region: HTMLElement | null = anchor?.querySelector('[role="region"]') ?? null;
 
-    expect(heading?.textContent.trim()).toBe('Compare plans');
+    expect(heading?.textContent.trim()).toBe('Cadenway compared with Linear and ClickUp');
     expect(region?.tagName).toBe('CW-TABLE-CONTAINER');
     expect(region?.getAttribute('aria-labelledby')).toBe(heading?.id);
     expect(region?.className).toContain('overflow-x-auto');
   });
 
-  it('is a table with column headers, row groups and row headers', async () => {
+  it('is one table body of rows with a column per product and no group header', async () => {
     const host: HTMLElement = await comparisonIn();
     const table: HTMLElement | null = host.querySelector('table');
 
-    expect(table?.getAttribute('aria-label')).toBe('Plan comparison');
+    expect(table?.getAttribute('aria-label')).toBe('Comparison of Cadenway, Linear and ClickUp');
     expect(Array.from(host.querySelectorAll('thead th'), text)).toEqual([
       'Feature',
-      'Free',
-      'Pro',
-      'Business',
+      'Cadenway',
+      'Linear',
+      'ClickUp',
     ]);
-    expect(
-      Array.from(host.querySelectorAll('tbody > tr:first-child > th[scope="rowgroup"]'), text),
-    ).toEqual(['Team', 'Security', 'API and support']);
-    for (const row of Array.from(host.querySelectorAll('tbody > tr:not(:first-child)'))) {
+    expect(host.querySelectorAll('tbody')).toHaveLength(1);
+    expect(host.querySelectorAll('[scope="rowgroup"], [colspan]')).toHaveLength(0);
+    expect(host.querySelectorAll('img, svg, ng-icon')).toHaveLength(0);
+    const rows: Element[] = Array.from(host.querySelectorAll('tbody > tr'));
+    expect(rows).toHaveLength(9);
+    for (const row of rows) {
       expect(row.firstElementChild?.getAttribute('scope')).toBe('row');
+      expect(row.querySelectorAll('td')).toHaveLength(3);
     }
   });
 
-  it('writes the published limits and values of each plan', async () => {
+  it('writes Cadenway from the plan catalog beside the vendors’ published values', async () => {
     const host: HTMLElement = await comparisonIn();
 
-    expect(rowCells(host, 'Members')).toEqual([
-      'Members',
-      '10',
-      'Unlimited, on demand',
-      'Unlimited',
-    ]);
-    expect(rowCells(host, 'Storage')).toEqual(['Storage', '5 GB', '100 GB', '1 TB']);
-    expect(rowCells(host, 'Audit log')).toEqual(['Audit log', '90 days', '90 days', '2 years']);
-    expect(rowCells(host, 'API calls per month')).toEqual([
-      'API calls per month',
-      '10,000',
-      '500,000',
-      'By contract',
-    ]);
-    expect(rowCells(host, 'Single sign-on (SSO)')).toEqual([
-      'Single sign-on (SSO)',
-      'Not included',
-      'Not included',
-      'SAML',
-    ]);
-    expect(rowCells(host, 'Uptime commitment')).toEqual([
-      'Uptime commitment',
-      'Not included',
-      'Not included',
-      '99.9%',
+    expect(
+      Array.from(host.querySelectorAll('tbody > tr'), (row: Element) =>
+        Array.from(row.children, text),
+      ),
+    ).toEqual([
+      ['Entry paid plan, per member per month, billed yearly', 'Pro: €5', 'Basic: $10', 'Core: $9'],
+      ['Members on the free plan', 'Up to 10', 'Unlimited', 'Unlimited'],
+      ['Storage on the free plan', '5 GB', 'No total published (file uploads: 10 MB)', '60 MB'],
+      [
+        'Gantt and workload views on the free plan',
+        'Included',
+        'Timeline only, no workload view',
+        'Trial with a limited number of uses',
+      ],
+      [
+        'Two-step verification required for the whole workspace',
+        'Pro',
+        'Not offered in its documentation',
+        'Business',
+      ],
+      [
+        'Guests',
+        'Free from Pro',
+        'Business and up, billed as members',
+        'Unlimited on Free Forever; on paid plans, unlimited read-only guests plus a plan-dependent number of guest seats',
+      ],
+      ['SAML single sign-on', 'Business', 'Enterprise', 'Enterprise'],
+      [
+        'Audit log',
+        'Every plan, 90 days; 2 years on Business',
+        'Enterprise, 90 days',
+        'Enterprise',
+      ],
+      [
+        'Uptime commitment',
+        '99.9% on Business',
+        'Enterprise (rate not published)',
+        '99.9% on Enterprise',
+      ],
     ]);
   });
 
-  it('names included and missing capabilities for screen readers', async () => {
+  it('describes the table with the dated footnote and links to the sources', async () => {
     const host: HTMLElement = await comparisonIn();
-    const cells: Element[] = Array.from(host.querySelectorAll('td'));
-    const included: Element[] = cells.filter((cell: Element) => cell.querySelector('ng-icon'));
-    const missing: Element[] = cells.filter((cell: Element) => spoken(cell) === 'Not included');
+    const footnote: HTMLElement | null = host.querySelector('#home-pricing-compare-footnote');
+    const links: HTMLAnchorElement[] = Array.from(host.querySelectorAll('#compare a'));
 
-    expect(rowCells(host, 'Migration assistance')).toEqual([
-      'Migration assistance',
-      'Not included',
-      'Not included',
-      'Included',
+    expect(host.querySelector('table')?.getAttribute('aria-describedby')).toBe(footnote?.id);
+    expect(text(footnote ?? host)).toBe(
+      'Public prices and plan pages of each vendor, read on December 11, 2026. Linear and ClickUp prices are in US dollars as published; Cadenway prices exclude VAT. Linear and ClickUp are trademarks of their respective owners.',
+    );
+    expect(
+      links.map((link: HTMLAnchorElement) => [text(link), link.getAttribute('href'), link.rel]),
+    ).toEqual([
+      ['Linear pricing', 'https://linear.app/pricing', 'external noopener'],
+      ['Linear documentation', 'https://linear.app/docs', 'external noopener'],
+      ['ClickUp pricing', 'https://clickup.com/pricing', 'external noopener'],
+      ['ClickUp Enterprise plan', 'https://clickup.com/plans/enterprise', 'external noopener'],
     ]);
-    expect(included.length).toBeGreaterThan(0);
-    for (const cell of included) {
-      expect(cell.querySelector('ng-icon')?.getAttribute('aria-hidden')).toBe('true');
-      expect(text(cell.querySelector('.sr-only') ?? cell)).toBe('Included');
-    }
-    expect(missing.length).toBeGreaterThan(0);
-    for (const cell of missing) {
-      expect(cell.querySelector('[aria-hidden="true"]')?.textContent).toBe('—');
-      expect(cell.querySelector('.sr-only')?.textContent.trim()).toBe('Not included');
-    }
   });
 
-  it('groups thousands and writes percentages for the French build', async () => {
+  it('writes amounts, percentages and the date for the French build', async () => {
     const host: HTMLElement = await comparisonIn('fr');
+    const cells: string[][] = Array.from(host.querySelectorAll('tbody > tr'), (row: Element) =>
+      Array.from(row.querySelectorAll('td'), text),
+    );
 
-    expect(rowCells(host, 'API calls per month').slice(1, 3)).toEqual(['10 000', '500 000']);
-    expect(rowCells(host, 'Uptime commitment')[3]).toBe('99,9 %');
+    expect(cells[0]?.[0]).toContain('5\u00a0€');
+    expect(cells[0]?.[1]).toContain('10\u00a0$');
+    expect(cells[8]?.[0]).toContain('99,9\u00a0%');
+    expect(text(host.querySelector('#home-pricing-compare-footnote') ?? host)).toContain(
+      '11 décembre 2026',
+    );
   });
 
-  it('ends with the price note and no comparison with other tools', async () => {
+  it('ends with the price note', async () => {
     const host: HTMLElement = await comparisonIn();
     const notes: string[] = Array.from(host.querySelectorAll(':scope > div:last-child p'), text);
 

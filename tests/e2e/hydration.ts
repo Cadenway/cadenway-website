@@ -346,3 +346,56 @@ export async function expectClickReplayedOnHydration(
   ).toBe(true);
   expect(errors).toEqual([]);
 }
+
+/**
+ * Function expectClickBeforeScriptsReplayed
+ *
+ * @description
+ * Checks a control inside a `@defer` block whose hydration trigger has not fired yet: every script
+ * is held from the first request, the prerendered control is clicked while only the early event
+ * contract inlined in the page runs, then the scripts are released. Angular must hydrate the block
+ * for that click and replay it once, so the control ends with the expected attribute value, and
+ * the control must still be the prerendered node. Any console error, `NG0xxx` message or uncaught
+ * error fails the check.
+ *
+ * @param {Page} page - The Playwright page, pointed at a locale build.
+ * @param {{ path: string; control: string; attribute: string; value: string }} check - The page
+ *   path, a CSS selector of the control, and the attribute and value one click gives the control.
+ * @returns {Promise<void>} Resolves once checked.
+ */
+export async function expectClickBeforeScriptsReplayed(
+  page: Page,
+  check: { path: string; control: string; attribute: string; value: string },
+): Promise<void> {
+  const errors: string[] = [];
+  page.on('console', (message) => {
+    if (message.type() === 'error' || /NG0\d{3}/u.test(message.text())) errors.push(message.text());
+  });
+  page.on('pageerror', (error) => errors.push(error.message));
+  const scripts = await holdScripts(page);
+  await page.goto(check.path, { waitUntil: 'commit' });
+  const control = page.locator(check.control);
+  await control.waitFor({ state: 'attached' });
+  await page.waitForFunction(
+    () => (window as unknown as { _ejsas?: Record<string, unknown> })._ejsas !== undefined,
+  );
+  await control.evaluate((element: Element) => {
+    (window as unknown as { prerenderedControl?: Element }).prerenderedControl = element;
+  });
+  expect(await control.getAttribute(check.attribute)).not.toBe(check.value);
+
+  await control.click();
+  scripts.release();
+  await page.waitForLoadState('networkidle');
+  await page.waitForTimeout(500);
+
+  await expect(control).toHaveAttribute(check.attribute, check.value);
+  expect(
+    await control.evaluate(
+      (element: Element) =>
+        element === (window as unknown as { prerenderedControl?: Element }).prerenderedControl,
+    ),
+    'hydration keeps the prerendered control',
+  ).toBe(true);
+  expect(errors).toEqual([]);
+}

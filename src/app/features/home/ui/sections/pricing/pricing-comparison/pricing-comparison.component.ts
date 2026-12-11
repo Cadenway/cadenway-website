@@ -8,64 +8,49 @@ import {
   CwTableHeader,
   CwTableRow,
 } from '@cadenway/ui/components/table';
-import { NgIcon, provideIcons } from '@ng-icons/core';
-import { phosphorCheckBold } from '@ng-icons/phosphor-icons/bold';
 
 import {
-  PLAN_CATALOG,
-  type PlanKey,
-  type PlanLimits,
-  type PlanOffer,
-} from '../../../../constants/plan-catalog/plan-catalog.constants';
-import {
+  formatAmount,
   formatCount,
   formatRatio,
   formatRetention,
   formatStorage,
 } from '../../../../utils/pricing-format/pricing-format.utils';
 import {
-  PLAN_COMPARISON,
-  UPTIME_COMMITMENT_RATIO,
+  COMPARED_PRODUCTS,
+  COMPARISON_READ_ON,
+  COMPARISON_SOURCES,
+  COMPETITOR_COMPARISON,
+  type ComparedProduct,
   type ComparisonCell,
-  type ComparisonGroup,
   type ComparisonRow,
+  type ComparisonSource,
 } from '../pricing.constants';
 
 /**
  * Interface ComparisonCellView
  *
  * @description
- * A comparison cell ready to display: a check mark, a dash, or a written value.
+ * A comparison cell ready to display.
  */
 export interface ComparisonCellView {
   // #region Properties
   /**
-   * Property plan
+   * Property product
    *
    * @description
-   * Plan of the cell's column.
+   * Product of the cell's column.
    *
-   * @type {PlanKey}
+   * @type {ComparedProduct}
    * @readonly
    */
-  readonly plan: PlanKey;
-
-  /**
-   * Property kind
-   *
-   * @description
-   * How the cell reads: included, not included, or a written value.
-   *
-   * @type {'included' | 'excluded' | 'text'}
-   * @readonly
-   */
-  readonly kind: 'included' | 'excluded' | 'text';
+  readonly product: ComparedProduct;
 
   /**
    * Property text
    *
    * @description
-   * The written value, empty for the other kinds.
+   * The written value, in the language of the build.
    *
    * @type {string}
    * @readonly
@@ -108,7 +93,7 @@ export interface ComparisonRowView {
    * Property cells
    *
    * @description
-   * One cell per plan, from the smallest plan to the largest.
+   * One cell per product, in column order.
    *
    * @type {readonly ComparisonCellView[]}
    * @readonly
@@ -118,59 +103,19 @@ export interface ComparisonRowView {
 }
 
 /**
- * Interface ComparisonGroupView
- *
- * @description
- * A comparison row group ready to display.
- */
-export interface ComparisonGroupView {
-  // #region Properties
-  /**
-   * Property id
-   *
-   * @description
-   * Stable id of the group.
-   *
-   * @type {string}
-   * @readonly
-   */
-  readonly id: string;
-
-  /**
-   * Property label
-   *
-   * @description
-   * Translated group header.
-   *
-   * @type {string}
-   * @readonly
-   */
-  readonly label: string;
-
-  /**
-   * Property rows
-   *
-   * @description
-   * Rows of the group.
-   *
-   * @type {readonly ComparisonRowView[]}
-   * @readonly
-   */
-  readonly rows: readonly ComparisonRowView[];
-  // #endregion
-}
-
-/**
  * Component HomePricingComparison
  *
  * @description
- * The static end of the pricing section: "Compare plans" (`#compare`, the footer's Security link)
- * and the price note. The comparison is an ARIA table (`role="table"`) with a column header per
- * plan, row groups (Team, Security, API and support) and a row header per row; a check mark or a
- * dash is hidden from assistive technology and replaced by "Included" or "Not included". The
- * table keeps its width on narrow screens inside a horizontal scroll container that is a named,
- * keyboard-focusable region. Values come from `PLAN_COMPARISON` and `PLAN_CATALOG`, written in the
- * locale of the build. The component holds no behavior and is meant to hydrate never.
+ * The end of the pricing section: Cadenway compared with Linear and ClickUp (`#compare`, the target
+ * of the footer's Security link and of the final call's Compare with Linear and ClickUp link), then the price note.
+ * Unlike the mockup's plan comparison, it compares products, not plans, and has no row groups. The
+ * comparison is a table of the design system's table brick with a column header per product, named
+ * in plain text, and a row header per row; it is described by a footnote that dates the reading of
+ * the vendors' public pages and links to them. The table keeps its width on narrow screens inside a
+ * horizontal scroll container that is a named, keyboard-focusable region. Values come from
+ * `COMPETITOR_COMPARISON`, written in the locale of the build: amounts in each vendor's currency,
+ * numbers, storage, retentions and percentages in the locale's format. The component holds no
+ * behavior of its own; it hydrates on viewport so the table brick can measure its overflow.
  */
 @Component({
   selector: 'cw-home-pricing-comparison',
@@ -182,9 +127,7 @@ export interface ComparisonGroupView {
     CwTableHead,
     CwTableHeader,
     CwTableRow,
-    NgIcon,
   ],
-  providers: [provideIcons({ phosphorCheckBold })],
   templateUrl: './pricing-comparison.component.html',
 })
 export class HomePricingComparison {
@@ -193,7 +136,7 @@ export class HomePricingComparison {
    * Property localeId
    *
    * @description
-   * Locale id of the build, which formats the limits.
+   * Locale id of the build, which formats the values and the reading date.
    *
    * @type {string}
    * @readonly
@@ -201,96 +144,122 @@ export class HomePricingComparison {
   private readonly localeId: string = inject(LOCALE_ID);
 
   /**
-   * Property plans
+   * Property products
    *
    * @description
-   * The plans of the columns, from the smallest to the largest.
+   * The products of the columns, Cadenway first.
    *
-   * @type {readonly PlanOffer[]}
+   * @type {readonly { readonly product: ComparedProduct; readonly name: string }[]}
    * @readonly
    */
-  protected readonly plans: readonly PlanOffer[] = [
-    PLAN_CATALOG.free,
-    PLAN_CATALOG.team,
-    PLAN_CATALOG.enterprise,
-  ];
+  protected readonly products: readonly {
+    readonly product: ComparedProduct;
+    readonly name: string;
+  }[] = COMPARED_PRODUCTS;
 
   /**
-   * Property groups
+   * Property rows
    *
    * @description
-   * The row groups of the table, written in the language of the build.
+   * The rows of the table, written in the language of the build.
    *
-   * @type {readonly ComparisonGroupView[]}
+   * @type {readonly ComparisonRowView[]}
    * @readonly
    */
-  protected readonly groups: readonly ComparisonGroupView[] = PLAN_COMPARISON.map(
-    (group: ComparisonGroup): ComparisonGroupView => ({
-      id: group.id,
-      label: group.label,
-      rows: group.rows.map((row: ComparisonRow): ComparisonRowView => ({
-        id: row.id,
-        label: row.label,
-        cells: this.plans.map((offer: PlanOffer): ComparisonCellView =>
-          this.cellOf(row, offer.plan, row.cells[offer.plan]),
-        ),
-      })),
+  protected readonly rows: readonly ComparisonRowView[] = COMPETITOR_COMPARISON.map(
+    (row: ComparisonRow): ComparisonRowView => ({
+      id: row.id,
+      label: row.label,
+      cells: this.products.map(
+        (column: { readonly product: ComparedProduct }): ComparisonCellView => ({
+          product: column.product,
+          text: this.cellText(row.cells[column.product]),
+        }),
+      ),
     }),
   );
+
+  /**
+   * Property footnote
+   *
+   * @description
+   * The note under the table: where and when the competitor values were read, their currency, and
+   * the trademark notice.
+   *
+   * @type {string}
+   * @readonly
+   */
+  protected readonly footnote: string = $localize`:@@home.pricing.compare.footnote:Public prices and plan pages of each vendor, read on ${this.readOn()}:DATE:. Linear and ClickUp prices are in US dollars as published; Cadenway prices exclude VAT. Linear and ClickUp are trademarks of their respective owners.`;
+
+  /**
+   * Property sources
+   *
+   * @description
+   * The vendors' pages the values were read on, linked after the footnote.
+   *
+   * @type {readonly ComparisonSource[]}
+   * @readonly
+   */
+  protected readonly sources: readonly ComparisonSource[] = COMPARISON_SOURCES;
   // #endregion
 
   // #region Methods
   /**
-   * Method cellOf
+   * Method readOn
    *
    * @description
-   * Writes a cell: a `limit` cell reads the plan's catalog value of the row's limit, and shows a
-   * dash when the plan publishes none.
+   * Writes the reading date in the long format of the build's locale ("December 11, 2026",
+   * "11 décembre 2026"), in UTC so the day never shifts. It uses `Intl` rather than Angular's
+   * `formatDate`, which would add Angular's date formatter to the initial bundle.
    *
-   * @param {ComparisonRow} row - The row of the cell.
-   * @param {PlanKey} plan - The plan of the cell's column.
-   * @param {ComparisonCell} cell - The cell definition.
-   * @returns {ComparisonCellView} The cell to display.
+   * @returns {string} The formatted date.
    */
-  private cellOf(row: ComparisonRow, plan: PlanKey, cell: ComparisonCell): ComparisonCellView {
-    switch (cell.kind) {
-      case 'included':
-      case 'excluded':
-        return { plan, kind: cell.kind, text: '' };
-      case 'text':
-        return { plan, kind: 'text', text: cell.text };
-      case 'uptime':
-        return { plan, kind: 'text', text: formatRatio(UPTIME_COMMITMENT_RATIO, this.localeId) };
-      case 'limit': {
-        const text: string | null =
-          row.limit === undefined ? null : this.limitText(row.limit, PLAN_CATALOG[plan].limits);
-        return text === null ? { plan, kind: 'excluded', text: '' } : { plan, kind: 'text', text };
-      }
-    }
+  private readOn(): string {
+    return new Intl.DateTimeFormat(this.localeId, { dateStyle: 'long', timeZone: 'UTC' }).format(
+      new Date(`${COMPARISON_READ_ON}T00:00:00Z`),
+    );
   }
 
   /**
-   * Method limitText
+   * Method cellText
    *
    * @description
-   * Writes a catalog limit in its unit: members and API calls grouped by thousands, storage in GB
-   * or TB, the audit log retention in days or years.
+   * Writes a cell in the language of the build.
    *
-   * @param {keyof PlanLimits} limit - The limit to write.
-   * @param {PlanLimits} limits - The plan's limits.
-   * @returns {string | null} The written limit, `null` when the plan publishes none.
+   * @param {ComparisonCell} cell - The cell definition.
+   * @returns {string} The written value.
    */
-  private limitText(limit: keyof PlanLimits, limits: PlanLimits): string | null {
-    const value: number | null = limits[limit];
-    if (value === null) return null;
-    switch (limit) {
-      case 'storageByteLimit':
-        return formatStorage(value, this.localeId);
-      case 'auditLogRetentionDays':
-        return formatRetention(value, this.localeId);
-      case 'seatLimit':
-      case 'apiCallsPerMonth':
-        return formatCount(value, this.localeId);
+  private cellText(cell: ComparisonCell): string {
+    switch (cell.kind) {
+      case 'text':
+        return cell.text;
+      case 'plan':
+        return cell.plan;
+      case 'price': {
+        const price: string = formatAmount(cell.minorUnits, cell.currency, this.localeId);
+        return $localize`:@@home.pricing.compare.plan-price:${cell.plan}:PLAN:: ${price}:PRICE:`;
+      }
+      case 'up-to': {
+        const count: string = formatCount(cell.count, this.localeId);
+        return $localize`:@@home.pricing.compare.up-to:Up to ${count}:COUNT:`;
+      }
+      case 'storage':
+        return formatStorage(cell.bytes, this.localeId);
+      case 'ratio-on-plan': {
+        const ratio: string = formatRatio(cell.ratio, this.localeId);
+        return $localize`:@@home.pricing.compare.ratio-on-plan:${ratio}:RATIO: on ${cell.plan}:PLAN:`;
+      }
+      case 'plan-retention': {
+        const period: string = formatRetention(cell.days, this.localeId);
+        return $localize`:@@home.pricing.compare.plan-retention:${cell.plan}:PLAN:, ${period}:PERIOD:`;
+      }
+      case 'retention-tiers': {
+        const period: string = formatRetention(cell.days, this.localeId);
+        const longer: string = formatRetention(cell.longerDays, this.localeId);
+        return $localize`:@@home.pricing.compare.retention-tiers:Every plan, ${period}:PERIOD:; ${longer}:LONGER_PERIOD: on ${cell.longerPlan}:PLAN:`;
+      }
+      case 'plan-unpublished-rate':
+        return $localize`:@@home.pricing.compare.unpublished-rate:${cell.plan}:PLAN: (rate not published)`;
     }
   }
   // #endregion

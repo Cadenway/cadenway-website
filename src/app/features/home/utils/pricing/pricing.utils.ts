@@ -199,3 +199,16 @@ export function planIncludes(plan: PlanKey, feature: PlanFeature): boolean {
     PLAN_CATALOG[key].features.includes(feature),
   );
 }
+
+/**
+ * Function firstPlanWith
+ *
+ * @description
+ * The smallest plan that offers a feature, the plan from which a comparison says it is available.
+ *
+ * @param {PlanFeature} feature - The feature to look for.
+ * @returns {PlanKey | null} The smallest plan with the feature, `null` when no plan offers it.
+ */
+export function firstPlanWith(feature: PlanFeature): PlanKey | null {
+  return PLAN_ORDER.find((plan: PlanKey): boolean => planIncludes(plan, feature)) ?? null;
+}
