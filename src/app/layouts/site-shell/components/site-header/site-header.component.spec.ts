@@ -32,20 +32,38 @@ async function headerIn(
 }
 
 /**
- * Function menuButton
+ * Function menuDisclosure
  *
  * @description
- * Finds the button that opens and closes the small-screen menu.
+ * Finds the disclosure that holds the small-screen menu.
  *
  * @param {ComponentFixture<SiteHeader>} fixture - The header fixture.
- * @returns {HTMLButtonElement} The menu button.
+ * @returns {HTMLDetailsElement} The menu disclosure.
  */
-function menuButton(fixture: ComponentFixture<SiteHeader>): HTMLButtonElement {
-  const button: HTMLButtonElement | null = (
+function menuDisclosure(fixture: ComponentFixture<SiteHeader>): HTMLDetailsElement {
+  const details: HTMLDetailsElement | null = (
     fixture.nativeElement as HTMLElement
-  ).querySelector<HTMLButtonElement>('button[aria-controls="site-mobile-menu"]');
-  if (button === null) throw new Error('The header has no menu button.');
-  return button;
+  ).querySelector<HTMLDetailsElement>('details');
+  if (details === null) throw new Error('The header has no menu disclosure.');
+  return details;
+}
+
+/**
+ * Function openMenu
+ *
+ * @description
+ * Opens the disclosure as the browser does when the visitor activates its summary: sets `open`
+ * and fires `toggle`.
+ *
+ * @param {ComponentFixture<SiteHeader>} fixture - The header fixture.
+ * @returns {Promise<HTMLDetailsElement>} The open disclosure, once the header is stable.
+ */
+async function openMenu(fixture: ComponentFixture<SiteHeader>): Promise<HTMLDetailsElement> {
+  const details: HTMLDetailsElement = menuDisclosure(fixture);
+  details.open = true;
+  details.dispatchEvent(new Event('toggle'));
+  await fixture.whenStable();
+  return details;
 }
 
 describe('SiteHeader', () => {
@@ -94,44 +112,37 @@ describe('SiteHeader', () => {
     expect(toggle?.getAttribute('aria-label')).toBe('Switch to light theme');
   });
 
-  it('opens the menu with its state exposed and the page scroll locked', async () => {
+  it('follows the opened menu: renames its summary and locks the page scroll', async () => {
     const fixture: ComponentFixture<SiteHeader> = await headerIn('en-US');
-    const button: HTMLButtonElement = menuButton(fixture);
-    const menu: HTMLElement | null = (fixture.nativeElement as HTMLElement).querySelector(
-      '#site-mobile-menu',
-    );
-    expect(button.getAttribute('aria-expanded')).toBe('false');
-    expect(menu?.hidden).toBe(true);
+    const summary: HTMLElement | null = menuDisclosure(fixture).querySelector('summary');
+    expect(summary?.getAttribute('aria-label')).toBe('Open menu');
 
-    button.click();
-    await fixture.whenStable();
+    await openMenu(fixture);
 
-    expect(button.getAttribute('aria-expanded')).toBe('true');
-    expect(button.getAttribute('aria-label')).toBe('Close menu');
-    expect(menu?.hidden).toBe(false);
+    expect(summary?.getAttribute('aria-label')).toBe('Close menu');
     expect(document.documentElement.style.overflow).toBe('hidden');
   });
 
-  it('closes the menu on Escape and returns focus to its button', async () => {
+  it('closes the menu on Escape and returns focus to its summary', async () => {
     const fixture: ComponentFixture<SiteHeader> = await headerIn('en-US');
-    const button: HTMLButtonElement = menuButton(fixture);
-    button.click();
-    await fixture.whenStable();
-    button.blur();
+    const details: HTMLDetailsElement = await openMenu(fixture);
+    const summary: HTMLElement | null = details.querySelector('summary');
 
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     await fixture.whenStable();
 
-    expect(button.getAttribute('aria-expanded')).toBe('false');
+    expect(details.open).toBe(false);
     expect(document.documentElement.style.overflow).toBe('');
-    expect(document.activeElement).toBe(button);
+    expect(document.activeElement).toBe(summary);
   });
 
-  it('prerenders a closed menu and no section navigation while the home page has none', async () => {
+  it('prerenders a closed menu that holds the sign-in link, and no section navigation', async () => {
     const fixture: ComponentFixture<SiteHeader> = await headerIn('en-US', 'server');
     const host: HTMLElement = fixture.nativeElement as HTMLElement;
+    const details: HTMLDetailsElement = menuDisclosure(fixture);
 
-    expect(menuButton(fixture).getAttribute('aria-expanded')).toBe('false');
+    expect(details.open).toBe(false);
+    expect(details.querySelector('a[href$="/en/login"]')).not.toBeNull();
     expect(host.querySelector('nav')).toBeNull();
   });
 });

@@ -45,7 +45,9 @@ import {
  *   carries `aria-current="location"` (scroll-spy), observed again after each navigation;
  * - the theme toggle names the theme it switches to, once `SiteTheme` knows the applied one.
  *
- * Below 1024 px a menu button (`aria-expanded`, `aria-controls`) opens the same links in a panel.
+ * Below 1024 px a native disclosure (`details` and `summary`) opens the same links and both web
+ * application links in a panel, so the menu and its Sign in link work before hydration and without
+ * JavaScript.
  * While it is open the page does not scroll; Escape closes it and returns the focus to the button,
  * following a link closes it, and widening the window past the breakpoint closes it.
  */
@@ -53,7 +55,7 @@ import {
   selector: 'cw-site-header',
   imports: [RouterLink, CwButton, CwLogo, NgIcon],
   providers: [provideIcons({ phosphorListBold, phosphorMoonBold, phosphorSunBold, phosphorXBold })],
-  host: { '(document:keydown.escape)': 'closeMenu(true)' },
+  host: { class: 'sticky top-0 z-40 block', '(document:keydown.escape)': 'closeMenu(true)' },
   templateUrl: './site-header.component.html',
 })
 export class SiteHeader {
@@ -186,12 +188,12 @@ export class SiteHeader {
    * @description
    * The menu button, which takes the focus back when Escape closes the menu.
    *
-   * @type {Signal<ElementRef<HTMLButtonElement> | undefined>}
+   * @type {Signal<ElementRef<HTMLElement> | undefined>}
    * @readonly
    */
-  private readonly menuButton: Signal<ElementRef<HTMLButtonElement> | undefined> = viewChild<
+  private readonly menuButton: Signal<ElementRef<HTMLElement> | undefined> = viewChild<
     string,
-    ElementRef<HTMLButtonElement>
+    ElementRef<HTMLElement>
   >('menuButton', { read: ElementRef });
 
   /**
@@ -299,18 +301,18 @@ export class SiteHeader {
   }
 
   /**
-   * Method toggleMenu
+   * Method syncMenu
    *
    * @description
-   * Opens or closes the narrow-screen menu.
+   * Follows the disclosure after the visitor opens or closes it: records the state and locks or
+   * releases the page scroll.
+   *
+   * @param {boolean} open - Whether the disclosure is now open.
    */
-  protected toggleMenu(): void {
-    if (this.menuOpen()) {
-      this.closeMenu(false);
-      return;
-    }
-    this.menuOpen.set(true);
-    this.lockScroll(true);
+  protected syncMenu(open: boolean): void {
+    if (open === this.menuOpen()) return;
+    this.menuOpen.set(open);
+    this.lockScroll(open);
   }
 
   /**
