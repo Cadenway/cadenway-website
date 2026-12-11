@@ -1,0 +1,33 @@
+<cw-kanban
+  class="h-full"
+  [columns]="columns"
+  [items]="tasks"
+  [trackBy]="idOf"
+  [groupBy]="statusOf"
+  [itemLabel]="titleOf"
+  [quickAdd]="false"
+  [ariaLabel]="boardLabel"
+  readonly
+>
+  <ng-template cwKanbanCard [cwKanbanCardOf]="tasks" let-task>
+    <div class="flex flex-col gap-2">
+      <span class="font-mono text-xs text-muted-foreground">{{ task.id }}</span>
+      <span class="text-[14px] leading-[1.35] font-medium">{{ task.title }}</span>
+      <div class="flex items-center gap-2">
+        <cw-priority-icon [priority]="task.priority" /><span class="sr-only">{{
+          priorityLabels[task.priority]
+        }}</span>
+        <span
+          class="text-xs whitespace-nowrap"
+          [class]="task.dueToday ? 'font-medium text-primary' : 'text-muted-foreground'"
+          >{{ task.due }}</span
+        >
+        <cw-avatar-group size="xs" class="ml-auto" [ariaLabel]="assigneesLabel">
+          @for (person of task.assignees; track person.name) {
+            <cw-avatar [name]="person.name" />
+          }
+        </cw-avatar-group>
+      </div>
+    </div>
+  </ng-template>
+</cw-kanban>

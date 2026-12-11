@@ -8,6 +8,7 @@ import {
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { HomeViews } from './views.component';
+import { HOME_VIEWS_WORKLOAD_ROWS, type HomeViewsWorkloadItem } from './views.constants';
 
 /**
  * Interface RenderedViews
@@ -42,6 +43,38 @@ interface RenderedViews {
 }
 
 /**
+ * Function completeBlocks
+ *
+ * @description
+ * Renders the given `@defer` blocks and the blocks nested in them, as the browser does once their
+ * triggers fire: the section's frame, then the view loaded when its tab is opened.
+ *
+ * @param {DeferBlockFixture[]} blocks - The blocks to complete.
+ * @returns {Promise<void>} Resolves once every block, nested ones included, is complete.
+ */
+async function completeBlocks(blocks: DeferBlockFixture[]): Promise<void> {
+  for (const block of blocks) {
+    await block.render(DeferBlockState.Complete);
+    await completeBlocks(await block.getDeferBlocks());
+  }
+}
+
+/**
+ * Function settle
+ *
+ * @description
+ * Lets the section react to an interaction, then completes the `@defer` blocks it revealed.
+ *
+ * @param {ComponentFixture<HomeViews>} fixture - The section's fixture.
+ * @returns {Promise<void>} Resolves once the section is stable.
+ */
+async function settle(fixture: ComponentFixture<HomeViews>): Promise<void> {
+  await fixture.whenStable();
+  await completeBlocks(await fixture.getDeferBlocks());
+  await fixture.whenStable();
+}
+
+/**
  * Function renderViews
  *
  * @description
@@ -54,9 +87,7 @@ async function renderViews(): Promise<RenderedViews> {
   TestBed.configureTestingModule({ deferBlockBehavior: DeferBlockBehavior.Manual });
   const fixture: ComponentFixture<HomeViews> = TestBed.createComponent(HomeViews);
   document.body.appendChild(fixture.nativeElement as HTMLElement);
-  const blocks: DeferBlockFixture[] = await fixture.getDeferBlocks();
-  for (const block of blocks) await block.render(DeferBlockState.Complete);
-  await fixture.whenStable();
+  await settle(fixture);
   return { host: fixture.nativeElement as HTMLElement, fixture };
 }
 
@@ -77,21 +108,79 @@ function tabs(host: HTMLElement): HTMLButtonElement[] {
  * Function panel
  *
  * @description
- * Finds the tab panel.
+ * Finds the tab panel shown, the one that is not hidden.
  *
  * @param {HTMLElement} host - The section's host element.
  * @returns {HTMLElement} The panel.
  */
 function panel(host: HTMLElement): HTMLElement {
-  const element: HTMLElement | null = host.querySelector('[role="tabpanel"]');
-  if (element === null) throw new Error('The section has no tab panel.');
+  const element: HTMLElement | null = host.querySelector('[role="tabpanel"]:not([hidden])');
+  if (element === null) throw new Error('The section shows no tab panel.');
   return element;
+}
+
+/**
+ * Function open
+ *
+ * @description
+ * Clicks a tab and waits for its view, loaded on demand, to render.
+ *
+ * @param {RenderedViews} rendered - The rendered section.
+ * @param {number} index - Position of the tab, 0 for List.
+ * @returns {Promise<HTMLElement>} The panel of the view.
+ */
+async function open(rendered: RenderedViews, index: number): Promise<HTMLElement> {
+  tabs(rendered.host)[index]?.click();
+  await settle(rendered.fixture);
+  return panel(rendered.host);
+}
+
+/**
+ * Function brickStyles
+ *
+ * @description
+ * Lists the links to the views bricks' stylesheet in the document's head.
+ *
+ * @returns {HTMLLinkElement[]} The links.
+ */
+function brickStyles(): HTMLLinkElement[] {
+  return Array.from(
+    document.head.querySelectorAll<HTMLLinkElement>('link[href="views-bricks.css"]'),
+  );
 }
 
 describe('HomeViews', () => {
   afterEach(() => {
     document.body.innerHTML = '';
+    for (const link of brickStyles()) link.remove();
     TestBed.resetTestingModule();
+  });
+
+  it('asks for the bricks stylesheet once, when the first heavy view opens', async () => {
+    const rendered: RenderedViews = await renderViews();
+    expect(brickStyles()).toHaveLength(0);
+
+    await open(rendered, 5);
+    expect(brickStyles()).toHaveLength(0);
+
+    await open(rendered, 1);
+    await open(rendered, 2);
+    expect(brickStyles()).toHaveLength(1);
+    expect(brickStyles()[0]?.rel).toBe('stylesheet');
+  });
+
+  it('shows the error state with a reload button when the bricks stylesheet fails', async () => {
+    const rendered: RenderedViews = await renderViews();
+
+    tabs(rendered.host)[1]?.click();
+    await rendered.fixture.whenStable();
+    brickStyles()[0]?.dispatchEvent(new Event('error'));
+    await rendered.fixture.whenStable();
+
+    const alert: Element | null = panel(rendered.host).querySelector('[role="alert"]');
+    expect(alert?.textContent).toContain('This view could not load');
+    expect(alert?.querySelector('button')?.textContent).toContain('Reload the page');
+    expect(panel(rendered.host).querySelector('cw-kanban')).toBeNull();
   });
 
   it('renders the views section with its heading, lede and note', async () => {
@@ -137,7 +226,22 @@ describe('HomeViews', () => {
       '-1',
       '-1',
     ]);
-    expect(panel(host).getAttribute('aria-labelledby')).toBe('home-views-tab-list');
+    expect(panel(host).getAttribute('aria-labelledby')).toBe(tabs(host)[0]?.id);
+  });
+
+  it('renders the selected view only, the other panels empty and hidden', async () => {
+    const { host }: RenderedViews = await renderViews();
+    const panels: HTMLElement[] = Array.from(
+      host.querySelectorAll<HTMLElement>('[role="tabpanel"]'),
+    );
+
+    expect(panels).toHaveLength(6);
+    expect(panels.filter((element: HTMLElement) => element.hidden)).toHaveLength(5);
+    expect(
+      panels
+        .filter((element: HTMLElement) => element.hidden)
+        .map((element: HTMLElement) => element.childElementCount),
+    ).toEqual([0, 0, 0, 0, 0]);
   });
 
   it('shows the open tasks grouped In progress, In review, then To do', async () => {
@@ -151,19 +255,30 @@ describe('HomeViews', () => {
     expect(text).not.toContain('CAD-471');
   });
 
-  it('switches the panel to the clicked tab', async () => {
-    const { host, fixture }: RenderedViews = await renderViews();
+  it('names the priority of each listed task for assistive technology', async () => {
+    const { host }: RenderedViews = await renderViews();
+    const hidden: string[] = Array.from(panel(host).querySelectorAll('.sr-only')).map(
+      (element: Element) => element.textContent.trim(),
+    );
 
-    tabs(host)[1]?.click();
-    await fixture.whenStable();
+    expect(hidden).toContain('High');
+    expect(hidden).toContain('Urgent');
+  });
+
+  it('switches the panel to the clicked tab and draws the board', async () => {
+    const rendered: RenderedViews = await renderViews();
+    const { host }: RenderedViews = rendered;
+
+    const board: HTMLElement = await open(rendered, 1);
 
     expect(tabs(host)[1]?.getAttribute('aria-selected')).toBe('true');
     expect(tabs(host)[1]?.getAttribute('tabindex')).toBe('0');
     expect(tabs(host)[0]?.getAttribute('aria-selected')).toBe('false');
     expect(tabs(host)[0]?.getAttribute('tabindex')).toBe('-1');
-    expect(panel(host).getAttribute('aria-labelledby')).toBe('home-views-tab-board');
-    expect(panel(host).textContent).toContain('Done');
-    expect(panel(host).textContent).toContain('CAD-471');
+    expect(board.getAttribute('aria-labelledby')).toBe(tabs(host)[1]?.id);
+    expect(board.querySelector('cw-kanban')).not.toBeNull();
+    expect(board.textContent).toContain('Done');
+    expect(board.textContent).toContain('CAD-471');
   });
 
   it('moves the selection and the focus with the arrow keys, wrapping at both ends', async () => {
@@ -186,7 +301,7 @@ describe('HomeViews', () => {
 
     await press('ArrowRight');
     expect(document.activeElement).toBe(tabs(host)[1]);
-    expect(panel(host).getAttribute('aria-labelledby')).toBe('home-views-tab-board');
+    expect(panel(host).getAttribute('aria-labelledby')).toBe(tabs(host)[1]?.id);
   });
 
   it('leaves other keys to the browser', async () => {
@@ -204,54 +319,56 @@ describe('HomeViews', () => {
     expect(tabs(host)[0]?.getAttribute('aria-selected')).toBe('true');
   });
 
-  it('draws six weeks in the calendar, October 26 to December 6, today the 10th', async () => {
-    const { host, fixture }: RenderedViews = await renderViews();
+  it('opens the calendar on November 2026 with the sprint demo', async () => {
+    const calendar: HTMLElement = await open(await renderViews(), 2);
 
-    tabs(host)[2]?.click();
-    await fixture.whenStable();
-
-    const numbers: string[] = Array.from(
-      panel(host).querySelectorAll('.rounded-full.tabular-nums'),
-    ).map((cell: Element) => cell.textContent.trim());
-    expect(numbers).toHaveLength(42);
-    expect(numbers[0]).toBe('26');
-    expect(numbers[6]).toBe('1');
-    expect(numbers[35]).toBe('30');
-    expect(numbers[41]).toBe('6');
-    expect(panel(host).querySelector('.bg-primary')?.textContent.trim()).toBe('10');
-    expect(panel(host).textContent).toContain('Sprint 14 demo');
+    expect(calendar.querySelector('cw-calendar-view')).not.toBeNull();
+    expect(calendar.textContent).toContain('November 2026');
+    expect(calendar.textContent).toContain('Sprint 14 demo');
+    expect(calendar.querySelector('[aria-current="date"]')?.textContent).toContain('10');
   });
 
-  it('marks the Gantt milestone and the overloaded days of the workload', async () => {
-    const { host, fixture }: RenderedViews = await renderViews();
+  it('draws the Gantt with its milestone and the workload as a grid', async () => {
+    const rendered: RenderedViews = await renderViews();
 
-    tabs(host)[3]?.click();
-    await fixture.whenStable();
-    expect(panel(host).textContent).toContain('Feature freeze');
+    const gantt: HTMLElement = await open(rendered, 3);
+    expect(gantt.querySelector('cw-timeline')).not.toBeNull();
+    expect(gantt.textContent).toContain('Feature freeze');
 
-    tabs(host)[4]?.click();
-    await fixture.whenStable();
-    const over: string[] = Array.from(panel(host).querySelectorAll('small.text-grenat-text')).map(
-      (cell: Element) => cell.textContent.replace(/\s+/gu, ' ').trim(),
-    );
-    expect(over).toEqual(['Camille Martin, Thu 12: 9 h', 'Hugo Dubois, Wed 11: 10 h']);
-    expect(panel(host).textContent).toContain('35 h');
+    const workload: HTMLElement = await open(rendered, 4);
+    const grid: Element | null = workload.querySelector('[role="grid"]');
+    expect(grid?.getAttribute('aria-label')).toBe('Team workload, week of November 9');
+    expect(grid?.textContent).toContain('Hugo Dubois');
+    expect(grid?.textContent).toContain('10 h');
   });
 
-  it('exposes the sheet as a table with its column headers and one row per task', async () => {
-    const { host, fixture }: RenderedViews = await renderViews();
+  it('backs every workload day with tasks whose hours add up to the day', () => {
+    for (const row of HOME_VIEWS_WORKLOAD_ROWS) {
+      for (const cell of Object.values(row.cells)) {
+        const items: readonly HomeViewsWorkloadItem[] = cell.items ?? [];
+        expect(items.length).toBeGreaterThan(0);
+        expect(
+          items.reduce((sum: number, item: HomeViewsWorkloadItem): number => sum + item.hours, 0),
+        ).toBe(cell.value);
+        for (const item of items) {
+          expect(item.task.assignees.map((person) => person.name)).toContain(row.label);
+        }
+      }
+    }
+  });
 
-    tabs(host)[5]?.click();
-    await fixture.whenStable();
+  it('exposes the sheet as a native table with its column headers and one row per task', async () => {
+    const sheet: HTMLElement = await open(await renderViews(), 5);
 
-    const table: Element | null = panel(host).querySelector('[role="table"]');
+    const table: HTMLTableElement | null = sheet.querySelector('table');
     expect(table?.getAttribute('aria-label')).toBe('Sprint 14 as a sheet');
     expect(
-      Array.from(table?.querySelectorAll('[role="columnheader"]') ?? []).map((cell: Element) =>
+      Array.from(table?.querySelectorAll('th') ?? []).map((cell: Element) =>
         cell.textContent.trim(),
       ),
     ).toEqual(['Task', 'Status', 'Priority', 'Estimate', 'Due date', 'Assignee']);
-    expect(table?.querySelectorAll('[role="row"]')).toHaveLength(8);
+    expect(table?.tBodies[0]?.rows).toHaveLength(7);
     expect(table?.textContent).toContain('Camille, Inès');
+    expect(table?.textContent).toContain('In review');
   });
 });

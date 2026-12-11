@@ -1,0 +1,19 @@
+<cw-calendar-view
+  class="h-full"
+  variant="outlined"
+  [items]="entries"
+  [trackBy]="idOf"
+  [itemLabel]="labelOf"
+  [itemSpan]="spanOf"
+  [date]="today"
+  [today]="today"
+  [viewToggle]="false"
+  readonly
+>
+  <ng-template cwCalendarItem [cwCalendarItemOf]="entries" let-entry>
+    @if (entry.status !== null) {
+      <cw-status-icon [status]="entry.status" />
+    }
+    <span class="truncate">{{ entry.label }}</span>
+  </ng-template>
+</cw-calendar-view>
