@@ -13,6 +13,7 @@ import { BrowserEnvironment, PanelOpening } from '@core/browser';
 import {
   ACCESSIBILITY_ATTRIBUTES,
   ACCESSIBILITY_ENLARGED_TEXT_ATTRIBUTE,
+  ACCESSIBILITY_LOCK_NAME,
   ACCESSIBILITY_STORAGE_KEY,
   ACCESSIBILITY_TEXT_SIZE_ATTRIBUTE,
   ACCESSIBILITY_TEXT_SIZES,
@@ -25,6 +26,21 @@ import {
 } from '../../models/accessibility-settings/accessibility-settings.interface';
 
 /**
+ * Function customized
+ *
+ * @description
+ * Whether settings differ from the design defaults, which is when they are stored.
+ *
+ * @param {AccessibilitySettings} settings - The settings.
+ * @returns {boolean} Whether any setting differs from its default.
+ */
+function customized(settings: AccessibilitySettings): boolean {
+  return (Object.keys(DEFAULT_ACCESSIBILITY_SETTINGS) as (keyof AccessibilitySettings)[]).some(
+    (key: keyof AccessibilitySettings) => settings[key] !== DEFAULT_ACCESSIBILITY_SETTINGS[key],
+  );
+}
+
+/**
  * Service SiteAccessibility
  *
  * @description
@@ -34,8 +50,9 @@ import {
  * `src/styles.css` adapts the page from those attributes. Like `SiteTheme`, this service never
  * decides during render: `settings` holds the defaults on the prerender and the first browser
  * render, and `sync()`, called from `afterNextRender`, reads the stored settings and follows the
- * ones changed in another tab. `update()` and `reset()` apply and store at once; a browser that
- * refuses storage keeps the settings for the page. A stored value that is not a known setting is
+ * ones changed in another tab. A change and `reset()` apply to the page at once and are stored
+ * under a Web Locks lock shared by the tabs (`update`); a browser that refuses storage keeps the
+ * settings for the page. A stored value that is not a known setting is
  * ignored, so a damaged entry falls back to the defaults.
  */
 @Service()
@@ -96,12 +113,7 @@ export class SiteAccessibility {
    * @type {Signal<boolean>}
    * @readonly
    */
-  public readonly customized: Signal<boolean> = computed(() => {
-    const settings: AccessibilitySettings = this.current();
-    return (Object.keys(DEFAULT_ACCESSIBILITY_SETTINGS) as (keyof AccessibilitySettings)[]).some(
-      (key: keyof AccessibilitySettings) => settings[key] !== DEFAULT_ACCESSIBILITY_SETTINGS[key],
-    );
-  });
+  public readonly customized: Signal<boolean> = computed(() => customized(this.current()));
 
   /**
    * Property systemReducesMotion
@@ -176,6 +188,17 @@ export class SiteAccessibility {
    * @type {boolean}
    */
   private saved: boolean = true;
+
+  /**
+   * Property pending
+   *
+   * @description
+   * How many changes of this tab wait for the lock to be stored; the page shows the stored result
+   * only once none is left, so a later change already shown is never hidden meanwhile.
+   *
+   * @type {number}
+   */
+  private pending: number = 0;
 
   /**
    * Property listening
@@ -277,36 +300,43 @@ export class SiteAccessibility {
    * Returns to the design defaults and removes the stored settings.
    */
   public reset(): void {
-    if (!this.browser.isBrowser) return;
-    this.apply(DEFAULT_ACCESSIBILITY_SETTINGS);
-    this.saved = this.browser.removeItem(ACCESSIBILITY_STORAGE_KEY);
+    this.update(() => DEFAULT_ACCESSIBILITY_SETTINGS);
   }
 
   /**
    * Method update
    *
    * @description
-   * Applies one change on top of the settings stored now, then stores the result, or removes the
-   * stored entry when it equals the defaults. Reading the storage first keeps a setting another
-   * tab changed since this tab last heard of it (its `storage` event may still be on the way),
-   * so each change touches only its own key. Display preferences need no lock: two changes at the
-   * same instant in two tabs are the visitor's own and can only race each other. When the storage
-   * cannot be read, or refused this tab's last write (`saved`), the change goes on top of the
-   * settings held in memory.
+   * Applies one change to the page at once, on top of the settings held in memory, then stores it:
+   * on top of the settings stored now, it writes the result, or removes the stored entry when it
+   * equals the defaults. Reading the storage first keeps a setting another tab changed since this
+   * tab last heard of it (its `storage` event may still be on the way), so each change touches
+   * only its own key. The read, the change and the write run under the `ACCESSIBILITY_LOCK_NAME`
+   * Web Locks lock, so two tabs changing settings at once take turns and neither undoes the
+   * other's change. Where the browser has no Web Locks API or refuses the lock, they run at once
+   * without it: these are display preferences, with nothing at stake for privacy, so the rare
+   * overlap of two tabs is accepted. When the storage cannot be read, or refused this tab's last
+   * write (`saved`), the change goes on top of the settings held in memory. Once the last pending
+   * change of this tab is stored, the page shows the stored result, with the other tabs' changes.
    *
    * @param {(settings: AccessibilitySettings) => AccessibilitySettings} change - Returns the
    *   settings with the one change made.
    */
   private update(change: (settings: AccessibilitySettings) => AccessibilitySettings): void {
     if (!this.browser.isBrowser) return;
-    const text: string | null | undefined = this.browser.tryReadItem(ACCESSIBILITY_STORAGE_KEY);
-    const settings: AccessibilitySettings = change(
-      text === undefined || !this.saved ? this.current() : this.parse(text),
-    );
-    this.apply(settings);
-    this.saved = this.customized()
-      ? this.browser.writeItem(ACCESSIBILITY_STORAGE_KEY, JSON.stringify(settings))
-      : this.browser.removeItem(ACCESSIBILITY_STORAGE_KEY);
+    this.apply(change(this.current()));
+    this.pending += 1;
+    void this.browser.exclusive(ACCESSIBILITY_LOCK_NAME, () => {
+      this.pending -= 1;
+      const text: string | null | undefined = this.browser.tryReadItem(ACCESSIBILITY_STORAGE_KEY);
+      const settings: AccessibilitySettings = change(
+        text === undefined || !this.saved ? this.current() : this.parse(text),
+      );
+      this.saved = customized(settings)
+        ? this.browser.writeItem(ACCESSIBILITY_STORAGE_KEY, JSON.stringify(settings))
+        : this.browser.removeItem(ACCESSIBILITY_STORAGE_KEY);
+      if (this.pending === 0) this.apply(settings);
+    });
   }
 
   /**

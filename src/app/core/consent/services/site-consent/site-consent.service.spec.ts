@@ -330,6 +330,7 @@ describe('SiteConsent', () => {
       version: CONSENT_POLICY_VERSION,
       decidedAt: '2026-12-11T10:00:00.000Z',
       choices: { analytics: true },
+      decidedAtBy: { analytics: '2026-12-11T10:00:00.000Z' },
     });
   });
 
@@ -696,6 +697,53 @@ describe('SiteConsent', () => {
     vi.advanceTimersByTime(1000);
     expect(granted()).toBe(false);
     expect(consent.bannerVisible()).toBe(true);
+  });
+
+  it('keeps the original deadline of an untouched grant through an unrelated edit and an empty save', () => {
+    vi.useFakeTimers({ now: new Date('2026-12-11T10:00:00Z') });
+    storeRecord({ decidedAt: '2026-10-01T00:00:00.000Z', choices: { analytics: true } });
+    const consent: SiteConsent = consentWith({ categories: [ANALYTICS, VIDEOS] });
+    consent.sync();
+    const analytics: Signal<boolean> = consent.granted('analytics');
+    expect(analytics()).toBe(true);
+
+    void consent.save({ videos: true });
+    void consent.save({});
+    expect(JSON.parse(localStorage.getItem(CONSENT_STORAGE_KEY) ?? 'null')).toMatchObject({
+      decidedAt: '2026-12-11T10:00:00.000Z',
+      choices: { analytics: true, videos: true },
+      decidedAtBy: {
+        analytics: '2026-10-01T00:00:00.000Z',
+        videos: '2026-12-11T10:00:00.000Z',
+      },
+    });
+
+    vi.advanceTimersByTime(Date.parse('2027-03-31T23:59:59Z') - Date.now());
+    expect(analytics()).toBe(true);
+    vi.advanceTimersByTime(1000);
+    expect(analytics()).toBe(false);
+    expect(consent.granted('videos')()).toBe(false);
+    expect(consent.bannerVisible()).toBe(true);
+    TestBed.resetTestingModule();
+
+    const reloaded: SiteConsent = consentWith({ categories: [ANALYTICS, VIDEOS] });
+    reloaded.sync();
+    expect(reloaded.granted('analytics')()).toBe(false);
+    expect(reloaded.bannerVisible()).toBe(true);
+  });
+
+  it('renews the deadline of a grant the visitor gives again', () => {
+    vi.useFakeTimers({ now: new Date('2026-12-11T10:00:00Z') });
+    storeRecord({ decidedAt: '2026-10-01T00:00:00.000Z', choices: { analytics: true } });
+    const consent: SiteConsent = consentWith({ categories: [ANALYTICS] });
+    consent.sync();
+
+    void consent.acceptAll();
+    vi.advanceTimersByTime(Date.parse('2027-04-01T00:00:00Z') - Date.now());
+    expect(consent.granted('analytics')()).toBe(true);
+    expect(JSON.parse(localStorage.getItem(CONSENT_STORAGE_KEY) ?? 'null')).toMatchObject({
+      decidedAtBy: { analytics: '2026-12-11T10:00:00.000Z' },
+    });
   });
 
   it('checks the deadline again when the page shows after its timers slept', () => {

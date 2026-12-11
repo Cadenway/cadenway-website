@@ -99,8 +99,11 @@ privacy policy.
 
 A non-essential cookie or tracker is declared in `OPTIONAL_CONSENT_CATEGORIES`, with a raised
 `CONSENT_POLICY_VERSION`, and its code loads nothing until `SiteConsent.granted(id)` answers true;
-it stops and clears what it set when that signal turns false. An answer holds for six months and
-for one policy version; a page left open drops it at its deadline (a timer, checked again when the
+it stops and clears what it set when that signal turns false. Each choice holds for six months
+from the instant the visitor made it (`decidedAtBy`; a save stamps only the categories edited,
+accepted or rejected, so it never extends an untouched grant), and an answer for one policy
+version; once its oldest choice expires the whole answer counts as none, every category refused
+and the banner back. A page left open drops it at its deadline (a timer, checked again when the
 page shows), so `granted` turns false without a reload. A tab never removes a stored answer it
 cannot read: it may come from a newer policy version saved by another tab, so it only counts as
 no answer until the visitor answers again. A save records only the categories the visitor changed,
@@ -124,8 +127,10 @@ to every new visitor as an information banner (`always`).
 The accessibility settings (`SiteAccessibility`, `src/app/core/accessibility`) and the theme are
 applied before the first paint by inline scripts of `src/index.html`, as attributes of the root
 element that `src/styles.css` reads. Each change re-reads the stored settings and applies only the
-changed key on top, so a setting another tab changed meanwhile survives; display preferences need
-no lock. While a text size, the readable font or the text spacing is on, the header's section links
+changed key on top, so a setting another tab changed meanwhile survives. The change shows at once;
+its read, change and write run under the `cw-accessibility` Web Locks lock
+(`ACCESSIBILITY_LOCK_NAME`), so two tabs changing settings at once take turns. Without the API or
+the lock they run unguarded: display preferences carry no privacy stake. While a text size, the readable font or the text spacing is on, the header's section links
 and Create a workspace leave the row for the menu below 80rem, and the page's buttons, badges and
 toggle groups wrap and long words break, so the page never scrolls sideways (the root's
 `data-enlarged` attribute). The site sends no Content Security Policy today; one that

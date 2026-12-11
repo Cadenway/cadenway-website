@@ -40,13 +40,20 @@ const MAX_TIMEOUT_DELAY: number = 2_147_483_647;
  * Function expiryOf
  *
  * @description
- * When an answer expires: `CONSENT_VALIDITY_MONTHS` after it was given, in calendar months (UTC).
+ * When an answer expires: `CONSENT_VALIDITY_MONTHS` after its oldest choice, in calendar months
+ * (UTC), so no choice outlives its own deadline; with no category declared, that many months after
+ * it was saved.
  *
  * @param {ConsentRecord} record - The answer.
  * @returns {number} The deadline, in milliseconds since the epoch.
  */
 function expiryOf(record: ConsentRecord): number {
-  const expiry: Date = new Date(record.decidedAt);
+  const instants: number[] = Object.values(record.decidedAtBy).map((instant: string) =>
+    new Date(instant).getTime(),
+  );
+  const expiry: Date = new Date(
+    instants.length === 0 ? new Date(record.decidedAt).getTime() : Math.min(...instants),
+  );
   expiry.setUTCMonth(expiry.getUTCMonth() + CONSENT_VALIDITY_MONTHS);
   return expiry.getTime();
 }
@@ -56,9 +63,11 @@ function expiryOf(record: ConsentRecord): number {
  *
  * @description
  * The visitor's consent to the non-essential categories of the site (`CONSENT_CATEGORIES`), kept
- * in the local storage with the policy version and the instant of the answer. An answer holds for
- * `CONSENT_VALIDITY_MONTHS` and for the current `CONSENT_POLICY_VERSION` only; after that, or
- * without one, every category counts as refused and the visitor is asked again.
+ * in the local storage with the policy version and the instant of each choice. Each choice holds for
+ * `CONSENT_VALIDITY_MONTHS` from the instant the visitor made it, and the answer for the current
+ * `CONSENT_POLICY_VERSION` only; once its oldest choice expires, or without one, every category
+ * counts as refused and the visitor is asked again. Saving never renews a choice the visitor did
+ * not make again.
  *
  * Code that sets a non-essential cookie or storage reads `granted(id)` and sets nothing while it
  * answers false: nothing is granted during prerender, before `sync()` ran in the browser, before
@@ -491,6 +500,10 @@ export class SiteConsent {
    * answer, or one that cannot apply, leaves every untouched category refused: it was never given,
    * has expired, or was erased by a withdrawal.
    *
+   * Only the edited and withdrawn categories are stamped with the current instant (`decidedAtBy`);
+   * an untouched one keeps the instant of the base, so saving never extends a grant the visitor did
+   * not give again. An untouched category without a base, refused, is stamped now.
+   *
    * @param {Readonly<Partial<Record<string, boolean>>>} edits - The categories the visitor changed,
    *   and whether each is now accepted.
    * @param {boolean} guarded - Whether it holds the lock, without which nothing is stored and every
@@ -506,15 +519,24 @@ export class SiteConsent {
       if (edits[entry.id] === false) withdrawals.add(entry.id);
       if (edits[entry.id] === true) withdrawals.delete(entry.id);
     }
+    const now: string = new Date().toISOString();
     const record: ConsentRecord = {
       version: CONSENT_POLICY_VERSION,
-      decidedAt: new Date().toISOString(),
+      decidedAt: now,
       choices: Object.fromEntries(
         this.categories.map((entry: ConsentCategory) => [
           entry.id,
           guarded &&
             !withdrawals.has(entry.id) &&
             (edits[entry.id] ?? base?.choices[entry.id] === true),
+        ]),
+      ),
+      decidedAtBy: Object.fromEntries(
+        this.categories.map((entry: ConsentCategory) => [
+          entry.id,
+          (edits[entry.id] === undefined && !withdrawals.has(entry.id)
+            ? base?.decidedAtBy[entry.id]
+            : undefined) ?? now,
         ]),
       ),
     };
@@ -607,7 +629,9 @@ export class SiteConsent {
    * Method parse
    *
    * @description
-   * Validates a stored consent record.
+   * Validates a stored consent record. A category without its own instant (a record stored before
+   * `decidedAtBy` existed) reads the record's `decidedAt`; an instant that is not a date or lies in
+   * the future makes the whole record count as no answer, like such a `decidedAt`.
    *
    * @param {string} text - The stored JSON.
    * @returns {ConsentRecord | null} The record, or null when it must be asked again.
@@ -626,13 +650,29 @@ export class SiteConsent {
     const decided: number = new Date(raw.decidedAt).getTime();
     if (Number.isNaN(decided)) return null;
     const choices: Record<string, unknown> = raw.choices as Record<string, unknown>;
+    const instants: Record<string, unknown> =
+      typeof raw.decidedAtBy === 'object' && raw.decidedAtBy !== null
+        ? (raw.decidedAtBy as Record<string, unknown>)
+        : {};
+    const decidedAt: string = raw.decidedAt;
+    const decidedAtBy: Record<string, string> = Object.fromEntries(
+      this.categories.map((entry: ConsentCategory) => {
+        const instant: unknown = instants[entry.id];
+        return [entry.id, typeof instant === 'string' ? instant : decidedAt];
+      }),
+    );
     const now: number = Date.now();
+    const times: number[] = Object.values(decidedAtBy).map((instant: string) =>
+      new Date(instant).getTime(),
+    );
+    if (times.some((time: number) => Number.isNaN(time) || time > now)) return null;
     const record: ConsentRecord = {
       version: CONSENT_POLICY_VERSION,
-      decidedAt: raw.decidedAt,
+      decidedAt,
       choices: Object.fromEntries(
         this.categories.map((entry: ConsentCategory) => [entry.id, choices[entry.id] === true]),
       ),
+      decidedAtBy,
     };
     return decided > now || expiryOf(record) <= now ? null : record;
   }

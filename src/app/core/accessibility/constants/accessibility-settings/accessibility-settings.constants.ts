@@ -16,6 +16,17 @@ import {
 export const ACCESSIBILITY_STORAGE_KEY: string = 'cadenway-accessibility';
 
 /**
+ * Constant ACCESSIBILITY_LOCK_NAME
+ *
+ * @description
+ * Name of the Web Locks API lock each tab holds while it reads, changes and writes the stored
+ * settings, so two tabs changing settings at once never undo each other's change.
+ *
+ * @type {string}
+ */
+export const ACCESSIBILITY_LOCK_NAME: string = 'cw-accessibility';
+
+/**
  * Constant ACCESSIBILITY_TEXT_SIZES
  *
  * @description

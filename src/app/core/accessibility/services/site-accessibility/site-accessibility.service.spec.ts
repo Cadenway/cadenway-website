@@ -60,8 +60,30 @@ function rootAttributes(): Record<string, string> {
   );
 }
 
+/**
+ * Function serialLocks
+ *
+ * @description
+ * Installs a Web Locks API stand-in on the test navigator that grants each request in turn,
+ * asynchronously, as a browser does for one lock name. The suite's `afterEach` removes it.
+ */
+function serialLocks(): void {
+  let queue: Promise<unknown> = Promise.resolve();
+  Object.defineProperty(navigator, 'locks', {
+    configurable: true,
+    value: {
+      request: (_name: string, callback: () => unknown): Promise<unknown> => {
+        const run: Promise<unknown> = queue.then(callback);
+        queue = run.catch(() => undefined);
+        return run;
+      },
+    },
+  });
+}
+
 describe('SiteAccessibility', () => {
   afterEach(() => {
+    Reflect.deleteProperty(navigator, 'locks');
     vi.restoreAllMocks();
     localStorage.clear();
     for (const name of ROOT_ATTRIBUTES) document.documentElement.removeAttribute(name);
@@ -220,6 +242,35 @@ describe('SiteAccessibility', () => {
 
     window.dispatchEvent(new StorageEvent('storage', { key: 'cadenway-theme' }));
     expect(write).not.toHaveBeenCalled();
+  });
+
+  it('stores two overlapping changes from two tabs in turn under the lock, so both survive', async () => {
+    serialLocks();
+    const tabA: SiteAccessibility = accessibilityOn('browser');
+    tabA.sync();
+    const injector: EnvironmentInjector = createEnvironmentInjector(
+      [BrowserEnvironment, SiteAccessibility],
+      TestBed.inject(EnvironmentInjector),
+    );
+    const tabB: SiteAccessibility = injector.get(SiteAccessibility);
+    tabB.sync();
+
+    tabA.setSwitch('reducedMotion', true);
+    tabB.setSwitch('strongFocus', true);
+    expect(tabA.settings().reducedMotion).toBe(true);
+    expect(tabB.settings().strongFocus).toBe(true);
+    expect(localStorage.getItem(ACCESSIBILITY_STORAGE_KEY)).toBeNull();
+
+    await vi.waitFor(() => {
+      expect(JSON.parse(localStorage.getItem(ACCESSIBILITY_STORAGE_KEY) ?? 'null')).toMatchObject({
+        reducedMotion: true,
+        strongFocus: true,
+      });
+    });
+    expect(tabB.settings()).toMatchObject({ reducedMotion: true, strongFocus: true });
+    window.dispatchEvent(new StorageEvent('storage', { key: ACCESSIBILITY_STORAGE_KEY }));
+    expect(tabA.settings()).toMatchObject({ reducedMotion: true, strongFocus: true });
+    injector.destroy();
   });
 
   it('keeps a setting another tab stored when a tab still holding the older settings changes another', () => {
