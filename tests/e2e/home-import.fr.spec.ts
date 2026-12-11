@@ -20,9 +20,9 @@ test.describe('without JavaScript', () => {
 
     await expect(section.getByRole('heading', { level: 2 })).toHaveText(fr('home.import.heading'));
     await expect(section).toContainText(fr('home.import.lede'));
-    const group = section.getByRole('group', { name: fr('home.import.sources-label') });
-    await expect(group.getByRole('button', { name: 'Jira' })).toHaveAttribute(
-      'aria-pressed',
+    const group = section.getByRole('radiogroup', { name: fr('home.import.sources-label') });
+    await expect(group.getByRole('radio', { name: 'Jira' })).toHaveAttribute(
+      'aria-checked',
       'true',
     );
     const preview = section.locator('[data-import-preview]');
@@ -63,13 +63,13 @@ test('a French click before the import switcher hydrates is replayed on the prer
     }
     await route.continue();
   });
-  const group = page.getByRole('group', { name: fr('home.import.sources-label') });
+  const group = page.getByRole('radiogroup', { name: fr('home.import.sources-label') });
 
-  await group.getByRole('button', { name: 'CSV' }).click();
+  await group.getByRole('radio', { name: 'CSV' }).click();
   await expect.poll(() => held, 'the click requests the deferred chunk').toBeGreaterThan(0);
   release();
 
-  await expect(group.getByRole('button', { name: 'CSV' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(group.getByRole('radio', { name: 'CSV' })).toHaveAttribute('aria-checked', 'true');
   await expect(page.locator('[data-import-preview]')).toContainText(fr('home.import.csv.note'));
   expect(errors).toEqual([]);
 });

@@ -19,13 +19,13 @@ test.describe('without JavaScript', () => {
       section.getByText('The Free plan costs nothing for up to 10 members, with no time limit.'),
     ).toBeVisible();
 
-    const billing = section.getByRole('group', { name: 'Billing' });
-    await expect(billing.getByRole('button', { name: 'Monthly' })).toHaveAttribute(
-      'aria-pressed',
+    const billing = section.getByRole('radiogroup', { name: 'Billing' });
+    await expect(billing.getByRole('radio', { name: 'Monthly' })).toHaveAttribute(
+      'aria-checked',
       'false',
     );
-    await expect(billing.getByRole('button', { name: /Yearly/u })).toHaveAttribute(
-      'aria-pressed',
+    await expect(billing.getByRole('radio', { name: /Yearly/u })).toHaveAttribute(
+      'aria-checked',
       'true',
     );
 
@@ -58,10 +58,7 @@ test.describe('without JavaScript', () => {
 
     const comparison = page.locator('#compare');
     await expect(comparison.getByRole('heading', { level: 3 })).toHaveText('Compare plans');
-    await expect(comparison.getByRole('region', { name: 'Compare plans' })).toHaveAttribute(
-      'tabindex',
-      '0',
-    );
+    await expect(comparison.getByRole('region', { name: 'Compare plans' })).toBeVisible();
     const table = comparison.getByRole('table', { name: 'Plan comparison' });
     await expect(table.getByRole('columnheader')).toHaveText([
       'Feature',
@@ -112,9 +109,9 @@ test('the billing switch and the seat calculator update the Pro price and total'
   const total = team.locator('#home-pricing-seats-total');
   const field = team.getByRole('spinbutton', { name: 'Members' });
 
-  await section.getByRole('button', { name: 'Monthly' }).click();
-  await expect(section.getByRole('button', { name: 'Monthly' })).toHaveAttribute(
-    'aria-pressed',
+  await section.getByRole('radio', { name: 'Monthly' }).click();
+  await expect(section.getByRole('radio', { name: 'Monthly' })).toHaveAttribute(
+    'aria-checked',
     'true',
   );
   await expect(team.locator('b')).toHaveText('€6');
@@ -131,11 +128,13 @@ test('the billing switch and the seat calculator update the Pro price and total'
   await expect(field).toHaveValue('5000');
   await expect(total).toHaveText('5,000 members: €30,000 per month.');
 
-  await section.getByRole('button', { name: /Yearly/u }).click();
+  await section.getByRole('radio', { name: /Yearly/u }).click();
   await expect(total).toHaveText('5,000 members: €300,000 per year, i.e. €25,000 per month.');
 });
 
-test('the comparison scrolls inside its focusable region on a narrow screen', async ({ page }) => {
+test('the comparison scrolls inside a region that becomes focusable on a narrow screen', async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('./#compare');
   const region = page.locator('#compare').getByRole('region', { name: 'Compare plans' });
@@ -143,6 +142,10 @@ test('the comparison scrolls inside its focusable region on a narrow screen', as
   expect(
     await region.evaluate((element: Element) => element.scrollWidth > element.clientWidth),
   ).toBe(true);
+  await expect(region, 'the table brick makes an overflowing region focusable').toHaveAttribute(
+    'tabindex',
+    '0',
+  );
   await region.focus();
   await expect(region).toBeFocused();
 });
@@ -167,8 +170,8 @@ test('members typed before the plans hydrate are priced once they do', async ({ 
 test('a click on Monthly before the plans hydrate is replayed once', async ({ page }) => {
   await expectClickReplayedOnHydration(page, {
     path: './#pricing',
-    control: '#pricing [role="group"] button:first-child',
-    attribute: 'aria-pressed',
+    control: '#pricing [role="radiogroup"] button:first-child',
+    attribute: 'aria-checked',
     value: 'true',
   });
 });

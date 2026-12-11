@@ -3,6 +3,11 @@ import type { Signal, WritableSignal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { CwButton } from '@cadenway/ui/components/button';
 import { CwNumberField } from '@cadenway/ui/components/number-field';
+import {
+  CwToggleGroup,
+  CwToggleGroupItem,
+  type CwToggleGroupValue,
+} from '@cadenway/ui/components/toggle-group';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import {
   phosphorCheckBold,
@@ -89,7 +94,7 @@ export interface PlanCardLine {
  */
 @Component({
   selector: 'cw-home-pricing-plans',
-  imports: [CwButton, CwNumberField, NgIcon, RouterLink],
+  imports: [CwButton, CwNumberField, CwToggleGroup, CwToggleGroupItem, NgIcon, RouterLink],
   providers: [provideIcons({ phosphorCheckBold, phosphorMinusBold, phosphorPlusBold })],
   templateUrl: './pricing-plans.component.html',
 })
@@ -193,6 +198,17 @@ export class HomePricingPlans {
    * @readonly
    */
   protected readonly seatsMax: number = SEATS_MAX;
+
+  /**
+   * Property billingLabel
+   *
+   * @description
+   * Accessible name of the Monthly and Yearly switch.
+   *
+   * @type {string}
+   * @readonly
+   */
+  protected readonly billingLabel: string = $localize`:@@home.pricing.billing:Billing`;
 
   /**
    * Property billing
@@ -384,30 +400,6 @@ export class HomePricingPlans {
   protected readonly addSeatLabel: string = $localize`:@@home.pricing.seats.add:Add a member`;
 
   /**
-   * Property billingButtonClass
-   *
-   * @description
-   * Classes of the Monthly and Yearly buttons: muted, and raised on the background once pressed.
-   *
-   * @type {string}
-   * @readonly
-   */
-  protected readonly billingButtonClass: string =
-    'inline-flex h-8.5 cursor-pointer items-center gap-2 rounded-lg px-3.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none aria-pressed:bg-background aria-pressed:text-foreground aria-pressed:shadow-[0_1px_2px_var(--shadow-contact),0_0_0_1px_var(--line)] motion-reduce:transition-none';
-
-  /**
-   * Property cardButtonClass
-   *
-   * @description
-   * Size of the call to action of a plan card: the full card width at the mockup's 42 px height.
-   *
-   * @type {string}
-   * @readonly
-   */
-  protected readonly cardButtonClass: string =
-    'h-10.5! w-full rounded-[10px]! px-4.5! text-[15px]!';
-
-  /**
    * Property featureListClass
    *
    * @description
@@ -421,6 +413,20 @@ export class HomePricingPlans {
   // #endregion
 
   // #region Methods
+  /**
+   * Method chooseBilling
+   *
+   * @description
+   * Applies the interval the billing switch chose; any other value is ignored.
+   *
+   * @param {CwToggleGroupValue} value - Value emitted by the switch.
+   */
+  protected chooseBilling(value: CwToggleGroupValue): void {
+    if (value === 'month' || value === 'year') {
+      this.billing.set(value);
+    }
+  }
+
   /**
    * Method prerenderedSeats
    *

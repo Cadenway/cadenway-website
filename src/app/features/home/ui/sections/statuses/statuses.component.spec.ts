@@ -43,13 +43,13 @@ function buttonNamed(root: HTMLElement, name: string): HTMLButtonElement {
  * Function pressedLabels
  *
  * @description
- * Lists the text of the pressed buttons inside `root`.
+ * Lists the text of the checked options inside `root`.
  *
  * @param {Element} root - Element to search.
- * @returns {string[]} The trimmed text of each pressed button.
+ * @returns {string[]} The trimmed text of each checked option.
  */
 function pressedLabels(root: Element): string[] {
-  return Array.from(root.querySelectorAll('button[aria-pressed="true"]')).map((button: Element) =>
+  return Array.from(root.querySelectorAll('button[aria-checked="true"]')).map((button: Element) =>
     button.textContent.trim(),
   );
 }
@@ -75,15 +75,14 @@ describe('HomeStatuses', () => {
     expect(host.textContent).toContain('Pick a status: the task changes beside it.');
   });
 
-  it('lists the ten statuses in three groups named by their headings', () => {
-    const groups: HTMLElement[] = Array.from(host.querySelectorAll('[role="group"]'));
+  it('lists the ten statuses in three choice groups named after their headings', () => {
+    const groups: HTMLElement[] = Array.from(
+      host.querySelectorAll('[role="radiogroup"]:not([aria-label="Priority"])'),
+    );
     expect(
       groups.map((group: HTMLElement) => {
-        const heading: HTMLElement | null = host.querySelector(
-          `#${group.getAttribute('aria-labelledby') ?? 'missing'}`,
-        );
         return [
-          heading?.textContent.trim(),
+          group.getAttribute('aria-label'),
           Array.from(group.querySelectorAll('button')).map((button) => button.textContent.trim()),
         ];
       }),
@@ -110,7 +109,7 @@ describe('HomeStatuses', () => {
     expect(host.textContent).toContain('Something keeps it from moving');
     expect(host.textContent).toContain('You moved the task to Blocked, just now');
     expect(pressedLabels(host)).toEqual(['Urgent', 'Blocked']);
-    expect(buttonNamed(host, 'In progress').getAttribute('aria-pressed')).toBe('false');
+    expect(buttonNamed(host, 'In progress').getAttribute('aria-checked')).toBe('false');
   });
 
   it('keeps the status when the current one is pressed again', async () => {

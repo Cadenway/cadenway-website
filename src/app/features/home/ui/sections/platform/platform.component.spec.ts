@@ -115,21 +115,19 @@ describe('HomePlatform', () => {
     expect(rule.textContent).not.toContain('label');
   });
 
-  it('charts the points delivered by five sprints, the latest in full color', async () => {
+  it('charts the points delivered by five sprints with the chart brick, the latest in full color', async () => {
     const host: HTMLElement = await renderPlatform();
     const chart: HTMLElement = snippet(host, 'dashboards');
-    const bars: HTMLElement[] = Array.from(chart.querySelectorAll<HTMLElement>('i'));
+    const bars: SVGPathElement[] = Array.from(
+      chart.querySelectorAll<SVGPathElement>('cw-chart svg path'),
+    );
 
+    expect(chart.hasAttribute('inert')).toBe(true);
+    expect(chart.querySelector('cw-chart')?.getAttribute('data-type')).toBe('bar');
     expect(chart.textContent).toContain('S14');
     expect(chart.textContent).toContain('44 pts');
-    expect(bars.map((bar: HTMLElement) => bar.style.width)).toEqual([
-      '56%',
-      '65%',
-      '62%',
-      '75%',
-      '80%',
-    ]);
-    expect(bars.map((bar: HTMLElement) => bar.classList.contains('bg-chart-1'))).toEqual([
+    expect(bars).toHaveLength(5);
+    expect(bars.map((bar: SVGPathElement) => bar.classList.contains('fill-chart-1'))).toEqual([
       false,
       false,
       false,

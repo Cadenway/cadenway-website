@@ -104,7 +104,7 @@ function billingButton(
 ): HTMLButtonElement {
   const button: HTMLElement = find(
     fixture,
-    `[role="group"] button:nth-of-type(${interval === 'month' ? '1' : '2'})`,
+    `[role="radiogroup"] button:nth-of-type(${interval === 'month' ? '1' : '2'})`,
   );
   if (!(button instanceof HTMLButtonElement)) throw new Error('The billing switch has no button.');
   return button;
@@ -167,11 +167,11 @@ describe('HomePricingPlans', () => {
 
   it('starts on yearly billing with 12 members', async () => {
     const fixture: ComponentFixture<HomePricingPlans> = await plansIn();
-    const group: HTMLElement = find(fixture, '[role="group"]');
+    const group: HTMLElement = find(fixture, '[role="radiogroup"]');
 
     expect(group.getAttribute('aria-label')).toBe('Billing');
-    expect(billingButton(fixture, 'month').getAttribute('aria-pressed')).toBe('false');
-    expect(billingButton(fixture, 'year').getAttribute('aria-pressed')).toBe('true');
+    expect(billingButton(fixture, 'month').getAttribute('aria-checked')).toBe('false');
+    expect(billingButton(fixture, 'year').getAttribute('aria-checked')).toBe('true');
     expect(text(billingButton(fixture, 'year'))).toBe('Yearly 2 months free');
     expect(text(find(fixture, '[aria-labelledby="home-pricing-plan-team"] b'))).toBe('€5');
     expect(text(fixture.nativeElement as HTMLElement)).toContain('Billed €60 per member per year.');
@@ -185,8 +185,8 @@ describe('HomePricingPlans', () => {
     billingButton(fixture, 'month').click();
     await fixture.whenStable();
 
-    expect(billingButton(fixture, 'month').getAttribute('aria-pressed')).toBe('true');
-    expect(billingButton(fixture, 'year').getAttribute('aria-pressed')).toBe('false');
+    expect(billingButton(fixture, 'month').getAttribute('aria-checked')).toBe('true');
+    expect(billingButton(fixture, 'year').getAttribute('aria-checked')).toBe('false');
     expect(text(find(fixture, '[aria-labelledby="home-pricing-plan-team"] b'))).toBe('€6');
     expect(text(fixture.nativeElement as HTMLElement)).toContain('Billed monthly, no commitment.');
     expect(total(fixture)).toBe('12 members: €72 per month.');

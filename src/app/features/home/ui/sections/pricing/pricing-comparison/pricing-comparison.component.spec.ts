@@ -63,9 +63,8 @@ function spoken(element: Element): string {
  * @returns {string[]} The row header, then one text per plan.
  */
 function rowCells(host: HTMLElement, label: string): string[] {
-  const row: Element | undefined = Array.from(host.querySelectorAll('[role="row"]')).find(
-    (candidate: Element) =>
-      text(candidate.querySelector('[role="rowheader"]') ?? candidate) === label,
+  const row: Element | undefined = Array.from(host.querySelectorAll('tr')).find(
+    (candidate: Element) => text(candidate.querySelector('th[scope="row"]') ?? candidate) === label,
   );
   if (row === undefined) throw new Error(`No row is headed ${label}.`);
   return Array.from(row.children, spoken);
@@ -80,37 +79,34 @@ describe('HomePricingComparison', () => {
     TestBed.resetTestingModule();
   });
 
-  it('is the compare anchor, headed Compare plans, in a named focusable scroll region', async () => {
+  it('is the compare anchor, headed Compare plans, in the named scroll region of the table brick', async () => {
     const host: HTMLElement = await comparisonIn();
     const anchor: HTMLElement | null = host.querySelector('#compare');
     const heading: HTMLElement | null = anchor?.querySelector('h3') ?? null;
     const region: HTMLElement | null = anchor?.querySelector('[role="region"]') ?? null;
 
     expect(heading?.textContent.trim()).toBe('Compare plans');
-    expect(region?.getAttribute('tabindex')).toBe('0');
+    expect(region?.tagName).toBe('CW-TABLE-CONTAINER');
     expect(region?.getAttribute('aria-labelledby')).toBe(heading?.id);
     expect(region?.className).toContain('overflow-x-auto');
   });
 
   it('is a table with column headers, row groups and row headers', async () => {
     const host: HTMLElement = await comparisonIn();
-    const table: HTMLElement | null = host.querySelector('[role="table"]');
+    const table: HTMLElement | null = host.querySelector('table');
 
     expect(table?.getAttribute('aria-label')).toBe('Plan comparison');
-    expect(Array.from(host.querySelectorAll('[role="columnheader"]'), text)).toEqual([
+    expect(Array.from(host.querySelectorAll('thead th'), text)).toEqual([
       'Feature',
       'Free',
       'Pro',
       'Business',
     ]);
     expect(
-      Array.from(
-        host.querySelectorAll('[role="rowgroup"] > [role="row"]:first-child [role="rowheader"]'),
-        text,
-      ),
+      Array.from(host.querySelectorAll('tbody > tr:first-child > th[scope="rowgroup"]'), text),
     ).toEqual(['Team', 'Security', 'API and support']);
-    for (const row of Array.from(host.querySelectorAll('[role="rowgroup"] [role="row"]'))) {
-      expect(row.firstElementChild?.getAttribute('role')).toBe('rowheader');
+    for (const row of Array.from(host.querySelectorAll('tbody > tr:not(:first-child)'))) {
+      expect(row.firstElementChild?.getAttribute('scope')).toBe('row');
     }
   });
 
@@ -147,7 +143,7 @@ describe('HomePricingComparison', () => {
 
   it('names included and missing capabilities for screen readers', async () => {
     const host: HTMLElement = await comparisonIn();
-    const cells: Element[] = Array.from(host.querySelectorAll('[role="cell"]'));
+    const cells: Element[] = Array.from(host.querySelectorAll('td'));
     const included: Element[] = cells.filter((cell: Element) => cell.querySelector('ng-icon'));
     const missing: Element[] = cells.filter((cell: Element) => spoken(cell) === 'Not included');
 

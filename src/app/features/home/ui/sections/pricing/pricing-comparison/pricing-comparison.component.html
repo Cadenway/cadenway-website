@@ -6,40 +6,35 @@
   >
     Compare plans
   </h3>
-  <div
-    class="relative mt-5 overflow-x-auto rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-canvas focus-visible:outline-none"
-    role="region"
-    tabindex="0"
-    aria-labelledby="home-pricing-compare-title"
-  >
-    <div
-      class="min-w-150 text-[13px] min-[760px]:min-w-180 min-[760px]:text-sm"
-      role="table"
+  <cw-table-container class="mt-5" role="region" aria-labelledby="home-pricing-compare-title">
+    <table
+      cwTable
+      class="min-w-150 min-[760px]:min-w-180"
       i18n-aria-label="@@home.pricing.compare.table"
       aria-label="Plan comparison"
     >
-      <div [class]="rowClass" role="row">
-        <span class="flex min-h-11 items-center py-2.5 pr-4" role="columnheader"
-          ><span class="sr-only" i18n="@@home.pricing.compare.feature">Feature</span></span
-        >
-        @for (plan of plans; track plan.plan) {
-          <span class="flex min-h-11 items-center py-2.5 pr-4 font-semibold" role="columnheader">{{
-            plan.name
-          }}</span>
-        }
-      </div>
+      <thead cwTableHeader>
+        <tr cwTableRow>
+          <th cwTableHead>
+            <span class="sr-only" i18n="@@home.pricing.compare.feature">Feature</span>
+          </th>
+          @for (plan of plans; track plan.plan) {
+            <th cwTableHead>{{ plan.name }}</th>
+          }
+        </tr>
+      </thead>
       @for (group of groups; track group.id) {
-        <div role="rowgroup">
-          <div class="border-b border-line-strong pt-7 pb-2.5 text-[13px] font-semibold" role="row">
-            <span role="rowheader" aria-colspan="4">{{ group.label }}</span>
-          </div>
+        <tbody cwTableBody>
+          <tr cwTableRow>
+            <th cwTableHead scope="rowgroup" [attr.colspan]="plans.length + 1">
+              {{ group.label }}
+            </th>
+          </tr>
           @for (row of group.rows; track row.id) {
-            <div [class]="rowClass" role="row">
-              <span [class]="cellClass" class="text-muted-foreground" role="rowheader">{{
-                row.label
-              }}</span>
+            <tr cwTableRow>
+              <th cwTableHead scope="row">{{ row.label }}</th>
               @for (cell of row.cells; track cell.plan) {
-                <span [class]="cellClass" role="cell">
+                <td cwTableCell>
                   @switch (cell.kind) {
                     @case ('included') {
                       <ng-icon
@@ -60,14 +55,14 @@
                       {{ cell.text }}
                     }
                   }
-                </span>
+                </td>
               }
-            </div>
+            </tr>
           }
-        </div>
+        </tbody>
       }
-    </div>
-  </div>
+    </table>
+  </cw-table-container>
 </div>
 <div class="mt-7 flex flex-col gap-1.5 text-sm text-muted-foreground">
   <p i18n="@@home.pricing.note">

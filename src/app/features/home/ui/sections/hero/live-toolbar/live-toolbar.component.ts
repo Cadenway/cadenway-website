@@ -1,6 +1,6 @@
 import { Component, computed, model, type ModelSignal, type Signal } from '@angular/core';
 import { CwAvatar, CwAvatarGroup } from '@cadenway/ui/components/avatar';
-import { CwButton } from '@cadenway/ui/components/button';
+import { CwToggle } from '@cadenway/ui/components/toggle';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import {
   phosphorChartBarHorizontalBold,
@@ -26,7 +26,7 @@ import { LIVE_ONLINE, LIVE_PEOPLE, type LivePerson } from '../live-window/live-w
  */
 @Component({
   selector: 'cw-home-live-toolbar',
-  imports: [CwAvatar, CwAvatarGroup, CwButton, NgIcon],
+  imports: [CwAvatar, CwAvatarGroup, CwToggle, NgIcon],
   providers: [
     provideIcons({ phosphorChartBarHorizontalBold, phosphorKanbanBold, phosphorListBulletsBold }),
   ],
@@ -87,17 +87,5 @@ export class HomeLiveToolbar {
       ? $localize`:@@home.hero.resume:Resume the animation`
       : $localize`:@@home.hero.pause:Pause`,
   );
-  // #endregion
-
-  // #region Methods
-  /**
-   * Method togglePause
-   *
-   * @description
-   * Pauses the demo, or resumes it.
-   */
-  protected togglePause(): void {
-    this.paused.update((paused) => !paused);
-  }
   // #endregion
 }
