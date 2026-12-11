@@ -269,8 +269,8 @@ export const HOME_PLATFORM_MENU_ITEMS: readonly HomePlatformMenuItem[] = [
  */
 export const HOME_PLATFORM_GOALS: readonly HomePlatformGoal[] = [
   {
-    id: 'team-billing',
-    name: $localize`:@@home.platform.goals.team-billing:Launch Team billing`,
+    id: 'pro-billing',
+    name: $localize`:@@home.platform.goals.pro-billing:Launch Pro billing`,
     progress: 72,
     health: 'on-track',
     healthLabel: $localize`:@@home.platform.goals.on-track:On track`,
