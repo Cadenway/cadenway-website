@@ -30,7 +30,11 @@ test('nginx sends /fr to /fr/ and does not redirect any address to a locale', ()
   const block = /location = \/fr \{([^}]*)\}/.exec(config)?.[1] ?? '';
   assert.match(block, /return 301 \/fr\/;/);
   assert.match(block, /absolute_redirect off;/);
-  assert.doesNotMatch(config, /return 30[12] \$/, 'no locale negotiation: English is the root');
+  assert.doesNotMatch(
+    config,
+    /return 30[12] \$(?!alias_route\$alias_query;)/,
+    'no locale negotiation: English is the root',
+  );
 });
 
 test('nginx swaps the local web application origin for WEBAPP_ORIGIN in every HTML page', () => {
@@ -129,11 +133,51 @@ for (const locale of locales) {
   }
 }
 
-// The not-found page of each locale, prerendered at /404 and served by nginx as the error page.
+// The not-found page of each locale, prerendered at /404 and served by nginx as the error page. The
+// titles come from the catalogs, so a wording change in a catalog alone keeps this test true.
+const notFoundTitle = (catalog) =>
+  JSON.parse(read(catalog)).translations['not-found.page.meta-title'];
 const notFound = [
-  { ...locales[0], file: `${browser}404/index.html`, title: 'Page not found — Cadenway' },
-  { ...locales[1], file: `${browser}fr/404/index.html`, title: 'Page introuvable — Cadenway' },
+  {
+    ...locales[0],
+    file: `${browser}404/index.html`,
+    title: notFoundTitle('src/locale/messages.json'),
+  },
+  {
+    ...locales[1],
+    file: `${browser}fr/404/index.html`,
+    title: notFoundTitle('src/locale/messages.fr.json'),
+  },
 ];
+
+test('nginx redirects the index.html alias of a page to its route, query kept', () => {
+  const config = read('deploy/nginx.conf.template');
+  const rule =
+    /if \(\$request_uri ~ "([^"]+)"\) \{\s*return 301 \$alias_route\$alias_query;\s*\}/.exec(
+      config,
+    );
+  assert.ok(rule, 'the redirect tests the address asked for, never an internal redirect');
+  assert.match(
+    config,
+    /^ {2}absolute_redirect off;$/mu,
+    'the redirect stays relative behind Traefik',
+  );
+  const alias = new RegExp(
+    rule[1].replace('(?<alias_route>', '(?<route>').replace('(?<alias_query>', '(?<query>'),
+  );
+  for (const [address, route, query] of [
+    ['/index.html', '/', undefined],
+    ['/help/index.html', '/help/', undefined],
+    ['/fr/help/index.html?source=email', '/fr/help/', '?source=email'],
+  ]) {
+    const groups = alias.exec(address)?.groups;
+    assert.equal(groups?.route, route, address);
+    assert.equal(groups?.query, query, address);
+  }
+  for (const address of ['/help', '/fr/', '/index.htmlx', '/help?file=index.html']) {
+    assert.equal(alias.test(address), false, address);
+  }
+});
 
 /**
  * Function notFoundConfig
