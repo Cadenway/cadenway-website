@@ -105,7 +105,7 @@ test('key presses before the views demo hydrates are replayed once each on the p
   expect(errors).toEqual([]);
 });
 
-test.fixme('an arrow key pressed before the page boots is replayed on the prerendered tabs (the cw-tabs brick calls preventDefault on the replayed key before it activates the tab)', async ({
+test('an arrow key pressed before the page boots is replayed on the prerendered tabs', async ({
   page,
 }) => {
   const errors: string[] = [];
@@ -126,6 +126,31 @@ test.fixme('an arrow key pressed before the page boots is replayed on the preren
   const board = page.getByRole('tab', { name: 'Board' });
   await expect(board).toHaveAttribute('aria-selected', 'true');
   await expect(board).toBeFocused();
+  expect(errors).toEqual([]);
+});
+
+test('an arrow key replayed after the visitor left the demo switches the view and leaves the focus where they went', async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on('console', (message) => {
+    if (message.type() === 'error' || /NG0\d{3}/u.test(message.text())) errors.push(message.text());
+  });
+  page.on('pageerror', (error) => errors.push(error.message));
+  const { release, held } = await holdScripts(page);
+  await page.goto('./', { waitUntil: 'commit' });
+  const list = page.getByRole('tab', { name: 'List' });
+  await expect(list).toBeVisible();
+  const outside = page.getByRole('banner').getByRole('link', { name: 'Pricing' }).first();
+
+  await list.focus();
+  await page.keyboard.press('ArrowRight');
+  expect(held(), 'the application has not booted yet').toBeGreaterThan(0);
+  await outside.focus();
+  release();
+
+  await expect(page.getByRole('tab', { name: 'Board' })).toHaveAttribute('aria-selected', 'true');
+  await expect(outside).toBeFocused();
   expect(errors).toEqual([]);
 });
 
@@ -380,7 +405,7 @@ test.describe('on a phone', () => {
     await expect(page.getByRole('tab', { name: 'List' })).toBeVisible();
   });
 
-  test('at 320 px the Gantt task names leave most of the timeline in view', async ({ page }) => {
+  test('at 320 px the Gantt task names leave room for the timeline', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 700 });
     await page.goto('./');
     await page.waitForLoadState('networkidle');
@@ -392,7 +417,10 @@ test.describe('on a phone', () => {
 
     const timelineBox = await timeline.boundingBox();
     const nameBox = await name.boundingBox();
-    expect(nameBox?.width ?? Infinity).toBeLessThanOrEqual((timelineBox?.width ?? 0) / 2);
+    expect(
+      (timelineBox?.width ?? 0) - (nameBox?.width ?? Infinity),
+      'the bars keep about three days of the window',
+    ).toBeGreaterThanOrEqual(100);
     expect(
       await timeline.evaluate((element: Element) => element.scrollWidth > element.clientWidth),
       'the timeline scrolls sideways',
@@ -416,6 +444,30 @@ test.describe('on a phone', () => {
     expect((await entry.boundingBox())?.width ?? 0).toBeGreaterThanOrEqual(80);
   });
 
+  test('the Gantt task names wrap and show in full in the narrow name column', async ({ page }) => {
+    await page.goto('./');
+    await page.waitForLoadState('networkidle');
+    await page.getByRole('tab', { name: 'Gantt' }).click();
+    const timeline = page
+      .getByRole('tabpanel', { name: 'Gantt' })
+      .getByRole('treegrid', { name: 'Sprint 14 as a Gantt chart' });
+
+    for (const name of [
+      'Gantt: drag to reschedule',
+      'Redesign the SSO sign-in screen',
+      'Rate-limit API tokens',
+      'CSV export of filtered tasks',
+      'Email notifications for mentions',
+      'Organization quotas page',
+    ]) {
+      const text = timeline.getByRole('gridcell').getByText(name, { exact: true }).first();
+      expect(
+        await text.evaluate((element: Element) => element.scrollHeight <= element.clientHeight + 1),
+        `${name} is not clipped`,
+      ).toBe(true);
+    }
+  });
+
   test('turning the phone to portrait narrows the Gantt task names', async ({ page }) => {
     await page.setViewportSize({ width: 900, height: 700 });
     await page.goto('./');
@@ -430,6 +482,6 @@ test.describe('on a phone', () => {
 
     await page.setViewportSize({ width: 390, height: 844 });
 
-    await expect.poll(async () => (await name.boundingBox())?.width ?? Infinity).toBeLessThan(160);
+    await expect.poll(async () => (await name.boundingBox())?.width ?? Infinity).toBeLessThan(200);
   });
 });

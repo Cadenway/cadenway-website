@@ -31,6 +31,27 @@ import {
 const MILLISECONDS_PER_DAY: number = 86_400_000;
 
 /**
+ * Constant NAME_WIDTH
+ *
+ * @description
+ * Width of the name column in pixels, where the task key and the title hold on one line.
+ *
+ * @type {number}
+ */
+const NAME_WIDTH: number = 240;
+
+/**
+ * Constant PHONE_NAME_WIDTH
+ *
+ * @description
+ * Width of the name column on a phone, in pixels: the key is hidden and every demo title holds
+ * in full on the two lines a 36 px timeline row fits, leaving the bars the rest of the window.
+ *
+ * @type {number}
+ */
+const PHONE_NAME_WIDTH: number = 168;
+
+/**
  * Constant NARROW_QUERY
  *
  * @description
@@ -184,8 +205,9 @@ function ganttLabels(): Required<CwTimelineLabels> {
  * @description
  * The Gantt view of the views demo: the sprint's tasks as bars on a read-only `cw-timeline`, day
  * scale, from Monday November 2 to Sunday November 15, then the feature-freeze milestone. Today is
- * fixed to the demo's Tuesday, November 10. The name column narrows on a phone. Each name cell shows the status icon, the task key and
- * the title; the timeline names every bar with its dates in words for assistive technology.
+ * fixed to the demo's Tuesday, November 10. Each name cell shows the status icon, the task key and
+ * the title; on a phone the column narrows, the key hides and the title wraps on two lines. The
+ * timeline names every bar with its dates in words for assistive technology.
  *
  * The section loads this component only when the visitor opens the Gantt tab, so the timeline brick
  * stays out of the page's first chunks.
@@ -239,14 +261,14 @@ export class HomeViewsGantt {
    * Property nameColumnWidth
    *
    * @description
-   * Width of the name column in pixels: 240, or 120 on a phone so the bars keep most of the
-   * window. Follows the viewport across the 760 px breakpoint, as when a phone rotates, in the
+   * Width of the name column in pixels: 240, or 168 on a phone, where titles wrap on two lines.
+   * Follows the viewport across the 760 px breakpoint, as when a phone rotates, in the
    * browser only: the view is never prerendered.
    *
    * @type {WritableSignal<number>}
    * @readonly
    */
-  protected readonly nameColumnWidth: WritableSignal<number> = signal(240);
+  protected readonly nameColumnWidth: WritableSignal<number> = signal(NAME_WIDTH);
 
   /**
    * Property ganttLabel
@@ -273,9 +295,9 @@ export class HomeViewsGantt {
   public constructor() {
     const query: MediaQueryList | null = inject(BrowserEnvironment).mediaQuery(NARROW_QUERY);
     if (query === null) return;
-    this.nameColumnWidth.set(query.matches ? 120 : 240);
+    this.nameColumnWidth.set(query.matches ? PHONE_NAME_WIDTH : NAME_WIDTH);
     const listener: (event: MediaQueryListEvent) => void = (event) => {
-      this.nameColumnWidth.set(event.matches ? 120 : 240);
+      this.nameColumnWidth.set(event.matches ? PHONE_NAME_WIDTH : NAME_WIDTH);
     };
     query.addEventListener('change', listener);
     inject(DestroyRef).onDestroy(() => {

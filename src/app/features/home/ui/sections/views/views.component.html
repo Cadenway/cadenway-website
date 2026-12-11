@@ -42,7 +42,7 @@
               ariaLabel="Views of the list"
             >
               @for (tab of tabs; track tab.key) {
-                <button cwTab [value]="tab.key" (keydown)="noteKey($event)">
+                <button cwTab [value]="tab.key" (keydown)="noteKey()">
                   <ng-icon [name]="tab.icon" aria-hidden="true" />{{ tab.label }}
                 </button>
               }

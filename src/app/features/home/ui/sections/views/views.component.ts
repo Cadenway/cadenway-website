@@ -291,7 +291,8 @@ export class HomeViews {
    * @description
    * Whether the key the tabs are handling was pressed on a tab the visitor has since left for the
    * panel shown: a key pressed before the section hydrated and replayed after the visitor tabbed
-   * into the view. The view it switches to then takes the focus back from the tabs.
+   * into the view. The view it switches to then takes the focus back from the tabs; a visitor who
+   * left for anywhere else gets the focus back there (see `noteKey`).
    *
    * @type {boolean}
    */
@@ -358,24 +359,37 @@ export class HomeViews {
    * Method noteKey
    *
    * @description
-   * Notes, before the tabs handle a key pressed on a tab, whether the focus has since moved into
-   * the view shown: true only for a key replayed after the visitor tabbed into the view while the
-   * section hydrated. The note lasts until the tabs have handled that key.
-   *
-   * @param {KeyboardEvent} event - The key pressed on a tab.
+   * Notes, before the tabs handle a key pressed on a tab, where the focus has gone since: off the
+   * tabs only for a key pressed before the section hydrated and replayed after the visitor moved
+   * on (an earlier replayed key may have moved it to another tab, which is no departure).
+   * The tabs then move the focus to a tab, so it goes back where the visitor left it: into the
+   * view shown when they had tabbed into the outgoing one (see `select`), otherwise to the element
+   * they focused, inside the section or out of it. The note lasts until the tabs have handled
+   * that key.
    */
-  protected noteKey(event: KeyboardEvent): void {
-    const active: Element | null = this.host.nativeElement.ownerDocument.activeElement;
-    this.focusInPanel =
-      active !== null &&
-      active !== event.target &&
-      active.closest('[role="tabpanel"]') !== null &&
-      this.host.nativeElement.contains(active);
-    if (this.focusInPanel) {
-      setTimeout((): void => {
-        this.focusInPanel = false;
-      });
+  protected noteKey(): void {
+    const section: HTMLElement = this.host.nativeElement;
+    const document: Document = section.ownerDocument;
+    const left: Element | null = document.activeElement;
+    const onTab: boolean = left?.getAttribute('role') === 'tab' && section.contains(left);
+    if (left === null || onTab) {
+      this.focusInPanel = false;
+      return;
     }
+    const inPanel: boolean = left.closest('[role="tabpanel"]') !== null && section.contains(left);
+    this.focusInPanel = inPanel;
+    setTimeout((): void => {
+      this.focusInPanel = false;
+      const taken: Element | null = document.activeElement;
+      if (inPanel || !(taken instanceof HTMLElement) || taken.getAttribute('role') !== 'tab')
+        return;
+      if (!section.contains(taken)) return;
+      if (left instanceof HTMLElement && left !== document.body && left.isConnected) {
+        left.focus({ preventScroll: true });
+      } else {
+        taken.blur();
+      }
+    });
   }
 
   /**
