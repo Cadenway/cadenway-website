@@ -155,12 +155,24 @@ export interface HomePlatformGoalTone {
    * Property meter
    *
    * @description
-   * Data tone of the meter fill, in the hue of the badge tone.
+   * Data tone of the meter fill.
    *
    * @type {CwMeterTone}
    * @readonly
    */
   readonly meter: CwMeterTone;
+
+  /**
+   * Property meterHue
+   *
+   * @description
+   * Tailwind class that maps the meter tone onto another hue when the data tone's own hue would
+   * not stand out from the track, or an empty string.
+   *
+   * @type {string}
+   * @readonly
+   */
+  readonly meterHue: string;
   // #endregion
 }
 
@@ -233,16 +245,18 @@ export const HOME_PLATFORM_GOALS: readonly HomePlatformGoal[] = [
  * @description
  * Colors of each goal health. The badge brick offers semantic tones only, and its contrast rules
  * exclude the mockup's cornaline and amethyst: an at-risk goal takes the warning tone (balise) and
- * an achieved goal the success tone (jade), as in the web application's goals.
+ * an achieved goal the success tone (jade), as in the web application's goals. The at-risk meter
+ * keeps the mockup's cornaline: a balise fill would barely stand out from the track in the light
+ * theme (about 1.3:1), and the snippet shows no percentage beside it.
  *
  * @type {Readonly<Record<HomePlatformGoalHealth, HomePlatformGoalTone>>}
  */
 export const HOME_PLATFORM_GOAL_TONES: Readonly<
   Record<HomePlatformGoalHealth, HomePlatformGoalTone>
 > = {
-  'on-track': { badge: 'success', meter: 'chart-2' },
-  'at-risk': { badge: 'warning', meter: 'chart-3' },
-  achieved: { badge: 'success', meter: 'chart-2' },
+  'on-track': { badge: 'success', meter: 'chart-2', meterHue: '' },
+  'at-risk': { badge: 'warning', meter: 'chart-3', meterHue: '[--chart-3:var(--cornaline)]' },
+  achieved: { badge: 'success', meter: 'chart-2', meterHue: '' },
 };
 
 /**
