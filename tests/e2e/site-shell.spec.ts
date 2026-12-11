@@ -51,6 +51,81 @@ test('the skip link moves focus to the main content of the same page', async ({ 
   await expect(page.getByRole('main')).toBeFocused();
 });
 
+test('the skip link keeps the query of the address', async ({ page }) => {
+  await page.goto('./privacy?ref=newsletter');
+  await page.waitForLoadState('networkidle');
+
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Enter');
+
+  await expect(page).toHaveURL(/\/privacy\?ref=newsletter#main$/u);
+  await expect(page.getByRole('main')).toBeFocused();
+});
+
+test('before the scripts run, the skip link keeps the query of the address', async ({ page }) => {
+  await page.route(/\/main(?:-[^/]*)?\.js$/u, (route) => route.abort());
+  await page.goto('./privacy?ref=newsletter');
+
+  await expect(page.locator('a[data-skip-link]')).toHaveAttribute(
+    'href',
+    /\/privacy\?ref=newsletter#main$/u,
+  );
+  await expect(page.getByRole('button', { name: 'Switch to dark theme' })).toBeDisabled();
+});
+
+test('the header stays at the top of the viewport while the page scrolls', async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 400 });
+  await page.goto('./help');
+  await page.waitForLoadState('networkidle');
+
+  await page.evaluate(() => {
+    window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' });
+  });
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+
+  expect((await page.getByRole('banner').boundingBox())?.y).toBe(0);
+});
+
+test('a footer link to another page moves the focus to its content', async ({ page }) => {
+  await page.goto('./help');
+  await page.waitForLoadState('networkidle');
+
+  await page.getByRole('contentinfo').getByRole('link', { name: 'Privacy' }).focus();
+  await page.keyboard.press('Enter');
+
+  await expect(page).toHaveURL(/\/privacy$/u);
+  await expect(page.getByRole('main')).toBeFocused();
+});
+
+test('the focus follows a link between the home page and a legal page', async ({ page }) => {
+  await page.goto('./');
+  await page.waitForLoadState('networkidle');
+
+  await page.getByRole('contentinfo').getByRole('link', { name: 'Help' }).focus();
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/\/help$/u);
+  await expect(page.getByRole('main')).toBeFocused();
+
+  await page.getByRole('banner').getByRole('link', { name: 'Cadenway, home' }).focus();
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/\/$/u);
+  await expect(page.getByRole('main')).toBeFocused();
+});
+
+test('the theme follows a change made in another tab', async ({ context }) => {
+  const first = await context.newPage();
+  const second = await context.newPage();
+  await first.goto('./help');
+  await second.goto('./help');
+  await first.waitForLoadState('networkidle');
+  await second.waitForLoadState('networkidle');
+
+  await first.getByRole('button', { name: 'Switch to dark theme' }).click();
+
+  await expect(second.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await expect(second.getByRole('button', { name: 'Switch to light theme' })).toBeVisible();
+});
+
 test('the theme toggle switches to dark and the choice applies before any script on reload', async ({
   page,
 }) => {
@@ -82,25 +157,89 @@ test.describe('on a phone', () => {
     await page.goto('./help');
     await page.waitForLoadState('networkidle');
     const banner = page.getByRole('banner');
-    const button = banner.getByRole('button', { name: 'Open menu' });
+    const menu = banner.locator('details');
+    const summary = menu.locator('summary');
 
-    await button.click();
-    await expect(banner.getByRole('button', { name: 'Close menu' })).toHaveAttribute(
-      'aria-expanded',
-      'true',
-    );
+    await summary.click();
+    await expect(menu).toHaveAttribute('open', '');
+    await expect(summary).toHaveAttribute('aria-label', 'Close menu');
     await expect(banner.getByRole('link', { name: 'Sign in' })).toBeVisible();
     await expect(page.locator('html')).toHaveCSS('overflow', 'hidden');
 
     await page.keyboard.press('Escape');
-    await expect(button).toHaveAttribute('aria-expanded', 'false');
-    await expect(button).toBeFocused();
+    await expect(menu).not.toHaveAttribute('open');
+    await expect(summary).toBeFocused();
     await expect(banner.getByRole('link', { name: 'Sign in' })).toBeHidden();
     await expect(page.locator('html')).not.toHaveCSS('overflow', 'hidden');
   });
+
+  test('the menu closes when the keyboard focus leaves it', async ({ page }) => {
+    await page.goto('./help');
+    await page.waitForLoadState('networkidle');
+    const menu = page.getByRole('banner').locator('details');
+
+    await menu.locator('summary').click();
+    await menu.getByRole('link', { name: 'Create a workspace' }).focus();
+    await page.keyboard.press('Tab');
+
+    await expect(menu).not.toHaveAttribute('open');
+    await expect(page.locator('html')).not.toHaveCSS('overflow', 'hidden');
+  });
+
+  test('a menu opened before hydration stays open once hydrated', async ({ page }) => {
+    let release: () => void = () => undefined;
+    const held: Promise<void> = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await page.route(/\/main(?:-[^/]*)?\.js$/u, async (route) => {
+      await held;
+      await route.continue();
+    });
+    await page.goto('./help', { waitUntil: 'commit' });
+    const menu = page.getByRole('banner').locator('details');
+    await expect(menu.locator('summary')).toBeVisible();
+
+    await menu.locator('summary').click();
+    await expect(menu).toHaveAttribute('open', '');
+    release();
+    await page.waitForLoadState('networkidle');
+
+    await expect(menu).toHaveAttribute('open', '');
+    await expect(menu.getByRole('link', { name: 'Sign in' })).toBeVisible();
+    await expect(page.locator('html')).toHaveCSS('overflow', 'hidden');
+  });
+
+  test('the open menu scrolls inside a short viewport', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 200 });
+    await page.goto('./help');
+    await page.waitForLoadState('networkidle');
+    const menu = page.getByRole('banner').locator('details');
+
+    await menu.locator('summary').click();
+    const signIn = menu.getByRole('link', { name: 'Sign in' });
+    await signIn.scrollIntoViewIfNeeded();
+
+    await expect(signIn).toBeInViewport();
+  });
+
+  test.describe('without JavaScript', () => {
+    test.use({ javaScriptEnabled: false });
+
+    test('the menu still opens and leads to sign-in', async ({ page }) => {
+      await page.goto('./help');
+      const banner = page.getByRole('banner');
+
+      await banner.locator('summary').click();
+      await expect(banner.getByRole('link', { name: 'Sign in' })).toHaveAttribute(
+        'href',
+        `${webappOrigin}/en/login`,
+      );
+      await expect(banner.getByRole('link', { name: 'Sign in' })).toBeVisible();
+    });
+  });
 });
 
-for (const width of [390, 768, 1024, 1440]) {
+for (const width of [320, 390, 768, 1024, 1440]) {
   test(`no page scrolls horizontally at ${String(width)} px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     for (const path of ['./', './help', './privacy']) {

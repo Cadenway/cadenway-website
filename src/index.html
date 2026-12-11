@@ -33,6 +33,14 @@
         document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
       })();
     </script>
+    <!-- Points the skip link (SiteShell) at main on the current address, query included, before
+         the application hydrates or if it never loads, so following it stays in the document. -->
+    <script>
+      document.addEventListener('DOMContentLoaded', function () {
+        var skip = document.querySelector('a[data-skip-link]');
+        if (skip) skip.setAttribute('href', location.pathname + location.search + '#main');
+      });
+    </script>
   </head>
   <body>
     <cw-root></cw-root>

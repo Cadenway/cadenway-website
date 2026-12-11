@@ -80,6 +80,16 @@ export class SiteTheme {
    * @readonly
    */
   public readonly theme: Signal<SiteThemeName> = this.current.asReadonly();
+
+  /**
+   * Property following
+   *
+   * @description
+   * Whether the service already listens for the theme chosen in another tab.
+   *
+   * @type {boolean}
+   */
+  private following: boolean = false;
   // #endregion
 
   // #region Methods
@@ -87,14 +97,21 @@ export class SiteTheme {
    * Method sync
    *
    * @description
-   * Reads the theme the inline script applied. Call it from `afterNextRender`; it does nothing
-   * during prerender.
+   * Reads the theme the inline script applied, then follows the choice made in another tab of the
+   * site (the `storage` event), without writing it back. Call it from `afterNextRender`; it does
+   * nothing during prerender.
    */
   public sync(): void {
     if (!this.browser.isBrowser) return;
     this.current.set(
       this.document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light',
     );
+    if (this.following) return;
+    this.following = true;
+    this.browser.window?.addEventListener('storage', (event: StorageEvent) => {
+      if (event.key !== SITE_THEME_STORAGE_KEY && event.key !== null) return;
+      this.apply(this.storedOrSystem());
+    });
   }
 
   /**
@@ -109,6 +126,35 @@ export class SiteTheme {
     this.document.documentElement.setAttribute('data-theme', next);
     this.browser.writeItem(SITE_THEME_STORAGE_KEY, next);
     this.current.set(next);
+  }
+
+  /**
+   * Method storedOrSystem
+   *
+   * @description
+   * The theme the inline script would choose now: the stored one, else the system preference.
+   *
+   * @returns {SiteThemeName} The theme to show.
+   */
+  private storedOrSystem(): SiteThemeName {
+    const stored: string | null = this.browser.readItem(SITE_THEME_STORAGE_KEY);
+    if (stored === 'dark' || stored === 'light') return stored;
+    return this.browser.mediaQuery('(prefers-color-scheme: dark)')?.matches === true
+      ? 'dark'
+      : 'light';
+  }
+
+  /**
+   * Method apply
+   *
+   * @description
+   * Shows a theme on the root element and in `theme`, leaving the local storage as it is.
+   *
+   * @param {SiteThemeName} theme - The theme to show.
+   */
+  private apply(theme: SiteThemeName): void {
+    this.document.documentElement.setAttribute('data-theme', theme);
+    this.current.set(theme);
   }
   // #endregion
 }
