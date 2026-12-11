@@ -65,7 +65,14 @@
                 "input": "public"
               }
             ],
-            "styles": ["src/styles.css"],
+            "styles": [
+              "src/styles.css",
+              {
+                "input": "src/views-bricks.css",
+                "bundleName": "views-bricks",
+                "inject": false
+              }
+            ],
             "server": "src/main.server.ts",
             "outputMode": "static"
           },

@@ -135,10 +135,52 @@ async function open(rendered: RenderedViews, index: number): Promise<HTMLElement
   return panel(rendered.host);
 }
 
+/**
+ * Function brickStyles
+ *
+ * @description
+ * Lists the links to the views bricks' stylesheet in the document's head.
+ *
+ * @returns {HTMLLinkElement[]} The links.
+ */
+function brickStyles(): HTMLLinkElement[] {
+  return Array.from(
+    document.head.querySelectorAll<HTMLLinkElement>('link[href="views-bricks.css"]'),
+  );
+}
+
 describe('HomeViews', () => {
   afterEach(() => {
     document.body.innerHTML = '';
+    for (const link of brickStyles()) link.remove();
     TestBed.resetTestingModule();
+  });
+
+  it('asks for the bricks stylesheet once, when the first heavy view opens', async () => {
+    const rendered: RenderedViews = await renderViews();
+    expect(brickStyles()).toHaveLength(0);
+
+    await open(rendered, 5);
+    expect(brickStyles()).toHaveLength(0);
+
+    await open(rendered, 1);
+    await open(rendered, 2);
+    expect(brickStyles()).toHaveLength(1);
+    expect(brickStyles()[0]?.rel).toBe('stylesheet');
+  });
+
+  it('shows the error state with a reload button when the bricks stylesheet fails', async () => {
+    const rendered: RenderedViews = await renderViews();
+
+    tabs(rendered.host)[1]?.click();
+    await rendered.fixture.whenStable();
+    brickStyles()[0]?.dispatchEvent(new Event('error'));
+    await rendered.fixture.whenStable();
+
+    const alert: Element | null = panel(rendered.host).querySelector('[role="alert"]');
+    expect(alert?.textContent).toContain('This view could not load');
+    expect(alert?.querySelector('button')?.textContent).toContain('Reload the page');
+    expect(panel(rendered.host).querySelector('cw-kanban')).toBeNull();
   });
 
   it('renders the views section with its heading, lede and note', async () => {

@@ -88,6 +88,14 @@ server {
     return 301 /fr/$is_args$args;
   }
 
+  # The views demo's lazy stylesheet keeps the same name in every build: Angular does not hash a
+  # style bundle it does not inject. It is revalidated by ETag, never cached for a year. This block
+  # must stay before the locale blocks below, the first matching regex wins.
+  location ~* ^/(?:en|fr)/views-bricks\.css$ {
+    add_header Cache-Control 'no-cache';
+    try_files $uri =404;
+  }
+
   # A French file keeps its name when only the translation catalog changes (the name hashes the
   # untranslated build), so a year-long immutable cache would serve stale text: the French build is
   # revalidated by ETag. This block must stay before the English one, the first matching regex wins.

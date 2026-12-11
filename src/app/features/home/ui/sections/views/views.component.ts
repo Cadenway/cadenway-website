@@ -33,6 +33,8 @@ import {
   phosphorUsersThreeBold,
 } from '@ng-icons/phosphor-icons/bold';
 
+import { BrowserEnvironment } from '@core/browser';
+
 import { HomeViewsBoard } from './views-board/views-board.component';
 import { HomeViewsCalendar } from './views-calendar/views-calendar.component';
 import { HomeViewsError } from './views-error/views-error.component';
@@ -53,6 +55,43 @@ import {
 } from './views.constants';
 
 /**
+ * Type HomeViewsBrickStyles
+ *
+ * @description
+ * Where the stylesheet of the heavy view bricks stands: not asked for yet, loading, ready to
+ * draw, or failed.
+ *
+ * @type {'idle' | 'loading' | 'ready' | 'failed'}
+ */
+type HomeViewsBrickStyles = 'idle' | 'loading' | 'ready' | 'failed';
+
+/**
+ * Constant BRICK_STYLES_HREF
+ *
+ * @description
+ * Address of the views bricks' stylesheet, relative to the locale's base href, as the build emits
+ * it (`views-bricks` in `angular.json`).
+ *
+ * @type {string}
+ */
+const BRICK_STYLES_HREF: string = 'views-bricks.css';
+
+/**
+ * Constant HEAVY_VIEWS
+ *
+ * @description
+ * The views drawn by bricks whose styles are in that stylesheet.
+ *
+ * @type {ReadonlySet<HomeViewKey>}
+ */
+const HEAVY_VIEWS: ReadonlySet<HomeViewKey> = new Set<HomeViewKey>([
+  'board',
+  'calendar',
+  'gantt',
+  'workload',
+]);
+
+/**
  * Component HomeViews
  *
  * @description
@@ -67,8 +106,10 @@ import {
  * calendar, the Gantt and the workload are drawn by the `cw-kanban`, `cw-calendar-view`,
  * `cw-timeline` and `cw-heat-grid` bricks, each in a component loaded on its own when its tab is
  * first opened; the list composes the status, priority, badge and avatar bricks and the sheet is a
- * native `cwTable`. A view whose chunk takes over 300 ms shows a skeleton; one whose chunk fails
- * shows an error with a button that reloads the page. A view switch fades the new view in, unless
+ * native `cwTable`. Those four bricks draw with a stylesheet of their own, `views-bricks.css`,
+ * kept out of the initial one: the first heavy tab opened adds it to the document, and its view
+ * waits for it. A view whose chunk or stylesheet takes over 300 ms shows a skeleton; one whose
+ * chunk or stylesheet fails shows an error with a button that reloads the page. A view switch fades the new view in, unless
  * motion is reduced; no timer runs.
  *
  * The section gives every brick inside it the page's locale and the demo's status and priority
@@ -221,6 +262,30 @@ export class HomeViews {
   private readonly injector: Injector = inject(Injector);
 
   /**
+   * Property brickStyles
+   *
+   * @description
+   * Where the views bricks' stylesheet stands. Board, Calendar, Gantt and Workload are drawn only
+   * once it is ready, so no brick paints unstyled; if it fails, the panel shows the error state.
+   *
+   * @type {WritableSignal<HomeViewsBrickStyles>}
+   * @readonly
+   */
+  protected readonly brickStyles: WritableSignal<HomeViewsBrickStyles> =
+    signal<HomeViewsBrickStyles>('idle');
+
+  /**
+   * Property environment
+   *
+   * @description
+   * The browser, whose document receives the views bricks' stylesheet.
+   *
+   * @type {BrowserEnvironment}
+   * @readonly
+   */
+  private readonly environment: BrowserEnvironment = inject(BrowserEnvironment);
+
+  /**
    * Property focusInPanel
    *
    * @description
@@ -251,6 +316,7 @@ export class HomeViews {
       (candidate: HomeViewTab): boolean => candidate.key === value,
     );
     if (tab === undefined || tab.key === this.selected()) return;
+    if (HEAVY_VIEWS.has(tab.key)) this.loadBrickStyles();
     this.switched.set(true);
     this.selected.set(tab.key);
     if (focusInPanel) {
@@ -262,6 +328,30 @@ export class HomeViews {
         { injector: this.injector },
       );
     }
+  }
+
+  /**
+   * Method loadBrickStyles
+   *
+   * @description
+   * Adds the views bricks' stylesheet to the document the first time a heavy view opens, in the
+   * browser only, and follows its loading. The prerendered page and the list view never ask for
+   * it.
+   */
+  private loadBrickStyles(): void {
+    const document: Document | undefined = this.environment.window?.document;
+    if (document === undefined || this.brickStyles() !== 'idle') return;
+    this.brickStyles.set('loading');
+    const link: HTMLLinkElement = document.createElement('link');
+    link.rel = 'stylesheet';
+    link.href = BRICK_STYLES_HREF;
+    link.addEventListener('load', () => {
+      this.brickStyles.set('ready');
+    });
+    link.addEventListener('error', () => {
+      this.brickStyles.set('failed');
+    });
+    document.head.append(link);
   }
 
   /**

@@ -331,6 +331,38 @@ test('a view whose chunk fails to load says so and reloads the page on demand', 
   await expect(page.getByRole('alert')).toHaveCount(0);
 });
 
+test('the bricks stylesheet waits for the first heavy view, which then draws styled', async ({
+  page,
+}) => {
+  const sheets: string[] = [];
+  page.on('request', (request) => {
+    if (request.url().includes('views-bricks.css')) sheets.push(request.url());
+  });
+  await page.goto('./');
+  await page.waitForLoadState('networkidle');
+  await page.getByRole('tab', { name: 'Sheet' }).click();
+  await page.waitForLoadState('networkidle');
+  expect(sheets, 'the page and the light views never ask for it').toEqual([]);
+
+  const rules = [
+    { view: 'Board', selector: '.duration-150', property: 'transition-duration', value: '0.15s' },
+    { view: 'Calendar', selector: '.h-24', property: 'height', value: '96px' },
+    { view: 'Gantt', selector: '.overflow-clip', property: 'overflow-x', value: 'clip' },
+    {
+      view: 'Workload',
+      selector: '.border-separate',
+      property: 'border-collapse',
+      value: 'separate',
+    },
+  ];
+  for (const { view, selector, property, value } of rules) {
+    await page.getByRole('tab', { name: view }).click();
+    const styled = page.getByRole('tabpanel', { name: view }).locator(selector).first();
+    await expect(styled, `${view} draws ${selector}`).toHaveCSS(property, value);
+  }
+  expect(sheets.map((url) => new URL(url).pathname)).toEqual(['/en/views-bricks.css']);
+});
+
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 } });
 

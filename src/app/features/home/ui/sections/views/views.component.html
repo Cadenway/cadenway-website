@@ -106,8 +106,18 @@
             </cw-tab-panel>
             <cw-tab-panel value="board" class="h-100">
               @if (selected() === 'board') {
-                @defer (on immediate) {
+                @defer (when brickStyles() === 'ready'; prefetch on immediate) {
                   <cw-home-views-board [class.motion-safe:animate-fade-in]="switched()" />
+                } @placeholder {
+                  @if (brickStyles() === 'failed') {
+                    <cw-home-views-error />
+                  } @else {
+                    <cw-home-views-loading
+                      class="animate-[fade-in_150ms_ease-out_300ms_both]"
+                      i18n-label="@@home.views.board.loading"
+                      label="Loading the board"
+                    />
+                  }
                 } @loading (after 300ms; minimum 400ms) {
                   <cw-home-views-loading
                     i18n-label="@@home.views.board.loading"
@@ -120,8 +130,18 @@
             </cw-tab-panel>
             <cw-tab-panel value="calendar" class="h-100 overflow-auto">
               @if (selected() === 'calendar') {
-                @defer (on immediate) {
+                @defer (when brickStyles() === 'ready'; prefetch on immediate) {
                   <cw-home-views-calendar [class.motion-safe:animate-fade-in]="switched()" />
+                } @placeholder {
+                  @if (brickStyles() === 'failed') {
+                    <cw-home-views-error />
+                  } @else {
+                    <cw-home-views-loading
+                      class="animate-[fade-in_150ms_ease-out_300ms_both]"
+                      i18n-label="@@home.views.calendar.loading"
+                      label="Loading the calendar"
+                    />
+                  }
                 } @loading (after 300ms; minimum 400ms) {
                   <cw-home-views-loading
                     i18n-label="@@home.views.calendar.loading"
@@ -134,8 +154,18 @@
             </cw-tab-panel>
             <cw-tab-panel value="gantt" class="h-100">
               @if (selected() === 'gantt') {
-                @defer (on immediate) {
+                @defer (when brickStyles() === 'ready'; prefetch on immediate) {
                   <cw-home-views-gantt [class.motion-safe:animate-fade-in]="switched()" />
+                } @placeholder {
+                  @if (brickStyles() === 'failed') {
+                    <cw-home-views-error />
+                  } @else {
+                    <cw-home-views-loading
+                      class="animate-[fade-in_150ms_ease-out_300ms_both]"
+                      i18n-label="@@home.views.gantt.loading"
+                      label="Loading the Gantt chart"
+                    />
+                  }
                 } @loading (after 300ms; minimum 400ms) {
                   <cw-home-views-loading
                     i18n-label="@@home.views.gantt.loading"
@@ -148,8 +178,18 @@
             </cw-tab-panel>
             <cw-tab-panel value="workload" class="h-100 overflow-auto">
               @if (selected() === 'workload') {
-                @defer (on immediate) {
+                @defer (when brickStyles() === 'ready'; prefetch on immediate) {
                   <cw-home-views-workload [class.motion-safe:animate-fade-in]="switched()" />
+                } @placeholder {
+                  @if (brickStyles() === 'failed') {
+                    <cw-home-views-error />
+                  } @else {
+                    <cw-home-views-loading
+                      class="animate-[fade-in_150ms_ease-out_300ms_both]"
+                      i18n-label="@@home.views.workload.loading"
+                      label="Loading the workload"
+                    />
+                  }
                 } @loading (after 300ms; minimum 400ms) {
                   <cw-home-views-loading
                     i18n-label="@@home.views.workload.loading"
