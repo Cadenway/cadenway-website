@@ -318,10 +318,16 @@ test.describe('on a phone', () => {
   });
 
   test('with a larger default font, the header still fits and keeps the menu', async ({ page }) => {
+    const browser = await page.context().newCDPSession(page);
+    await browser.send('Page.enable');
+    await browser.send('Page.setFontSizes', { fontSizes: { standard: 20 } });
     await page.goto('./help');
-    await page.addStyleTag({ content: 'html { font-size: 20px; }' });
     const summary = page.getByRole('banner').locator('summary');
 
+    await expect(summary).toBeVisible();
+    expect(await page.evaluate(() => getComputedStyle(document.documentElement).fontSize)).toBe(
+      '20px',
+    );
     const box = await summary.boundingBox();
     expect((box?.x ?? Infinity) + (box?.width ?? 0)).toBeLessThanOrEqual(390);
   });

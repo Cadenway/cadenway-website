@@ -3,9 +3,10 @@ import { resolve } from 'node:path';
 import { defineConfig, devices } from '@playwright/test';
 
 const workspace = resolve(__dirname, '../..');
-// The dev server serves one locale build: English at its root from `pnpm start`, French below
-// `/fr/` from `pnpm serve:fr`.
-const localOrigins = { en: 'http://localhost:4300', fr: 'http://localhost:4301' } as const;
+// The test dev servers serve one locale build each: English at its root, French below `/fr/`. They
+// use their own ports, not those of `pnpm start` (4300) and `pnpm serve:fr` (4301), so a server a
+// developer started with hot module replacement is never reused by the tests.
+const localOrigins = { en: 'http://localhost:4310', fr: 'http://localhost:4311' } as const;
 // The origin of a site that serves both locales already (the image, the ops stack).
 const externalOrigin = process.env['E2E_BASE_URL']?.replace(/\/+$/u, '');
 
@@ -37,19 +38,21 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'], baseURL: localeBase('fr') },
     },
   ],
-  // A running dev server is reused and left running: never stop a server you did not start.
+  // A test server already running on its port is reused and left running: never stop a server you
+  // did not start. These servers run without hot module replacement, which loads every `@defer`
+  // block eagerly (NG0751) and would defeat the incremental hydration checks.
   webServer:
     externalOrigin === undefined
       ? [
           {
-            command: 'pnpm start',
+            command: 'pnpm exec ng serve --port 4310 --no-hmr',
             cwd: workspace,
             url: localeBase('en'),
             reuseExistingServer: true,
             timeout: 120_000,
           },
           {
-            command: 'pnpm serve:fr',
+            command: 'pnpm exec ng serve --configuration fr --port 4311 --no-hmr',
             cwd: workspace,
             url: localeBase('fr'),
             reuseExistingServer: true,

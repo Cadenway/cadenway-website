@@ -1,0 +1,346 @@
+import { expect, type Page, type Route, test } from '@playwright/test';
+
+const tabNames = ['List', 'Board', 'Calendar', 'Gantt', 'Workload', 'Sheet'];
+
+test.describe('without JavaScript', () => {
+  test.use({ javaScriptEnabled: false });
+
+  test('the prerendered views section shows its copy, its tabs and the list view', async ({
+    page,
+  }) => {
+    await page.goto('./');
+    const section = page.locator('section#views');
+
+    await expect(section.getByRole('heading', { level: 2 })).toHaveText(
+      'Everyone works in their own view, on the same tasks.',
+    );
+    await expect(section).toContainText('A task exists only once');
+    await expect(section.getByRole('tablist', { name: 'Views of the list' })).toBeVisible();
+    await expect(section.getByRole('tab')).toHaveText(tabNames);
+    await expect(section.getByRole('tab', { name: 'List' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    const panel = section.getByRole('tabpanel', { name: 'List' });
+    await expect(panel).toContainText('Redesign the SSO sign-in screen');
+    await expect(panel).toContainText('In progress');
+    await expect(section).toContainText(
+      'Also in every space: a public request form, the activity feed and the timesheet.',
+    );
+    await expect(
+      page.getByRole('banner').getByRole('link', { name: 'Product' }).first(),
+    ).toHaveAttribute('href', '/#views');
+    await expect(
+      page.getByRole('contentinfo').getByRole('link', { name: 'Views' }),
+    ).toHaveAttribute('href', '/#views');
+  });
+});
+
+/**
+ * Function holdScripts
+ *
+ * @description
+ * Holds every script request from now on until the returned function is called, so a deferred
+ * chunk cannot load before the test releases it. The route stays in place, letting later requests
+ * through: removing it while a request is held would answer that request twice.
+ *
+ * @param {Page} page - The Playwright page.
+ * @returns {Promise<{ release: () => void; held: () => number }>} Releases the held requests, and
+ * counts the script requests held so far.
+ */
+async function holdScripts(page: Page): Promise<{ release: () => void; held: () => number }> {
+  let release: () => void = () => undefined;
+  let count = 0;
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const hold = async (route: Route): Promise<void> => {
+    if (route.request().resourceType() === 'script') {
+      count += 1;
+      await gate;
+    }
+    await route.continue();
+  };
+  await page.route('**/*', hold);
+  return { release, held: () => count };
+}
+
+test('key presses before the views demo hydrates are replayed once each on the prerendered tabs', async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on('console', (message) => {
+    if (message.type() === 'error' || /NG0\d{3}/u.test(message.text())) errors.push(message.text());
+  });
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.goto('./');
+  await page.waitForLoadState('networkidle');
+  await page.evaluate(() => {
+    (window as unknown as { prerenderedTablist?: Element | null }).prerenderedTablist =
+      document.querySelector('#views [role="tablist"]');
+  });
+  const { release, held } = await holdScripts(page);
+  const list = page.getByRole('tab', { name: 'List' });
+
+  await list.focus();
+  await page.keyboard.press('ArrowRight');
+  await expect.poll(held, 'the key press requests the deferred chunk').toBeGreaterThan(0);
+  await page.keyboard.press('ArrowRight');
+  await expect(list).toHaveAttribute('aria-selected', 'true');
+  release();
+
+  const calendar = page.getByRole('tab', { name: 'Calendar' });
+  await expect(calendar).toHaveAttribute('aria-selected', 'true');
+  await expect(calendar).toBeFocused();
+  await expect(page.getByRole('tab', { name: 'Board' })).toHaveAttribute('aria-selected', 'false');
+  expect(
+    await page.evaluate(
+      () =>
+        document.querySelector('#views [role="tablist"]') ===
+        (window as unknown as { prerenderedTablist?: Element | null }).prerenderedTablist,
+    ),
+    'the hydrated demo keeps the prerendered tab list',
+  ).toBe(true);
+  expect(errors).toEqual([]);
+});
+
+test('an arrow key pressed before the page boots is replayed on the prerendered tabs', async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on('console', (message) => {
+    if (message.type() === 'error' || /NG0\d{3}/u.test(message.text())) errors.push(message.text());
+  });
+  page.on('pageerror', (error) => errors.push(error.message));
+  const { release, held } = await holdScripts(page);
+  await page.goto('./', { waitUntil: 'commit' });
+  const list = page.getByRole('tab', { name: 'List' });
+  await expect(list).toBeVisible();
+
+  await list.focus();
+  await page.keyboard.press('ArrowRight');
+  expect(held(), 'the application has not booted yet').toBeGreaterThan(0);
+  release();
+
+  const board = page.getByRole('tab', { name: 'Board' });
+  await expect(board).toHaveAttribute('aria-selected', 'true');
+  await expect(board).toBeFocused();
+  expect(errors).toEqual([]);
+});
+
+test('a key press replayed after the visitor tabbed into the view keeps focus in the view', async ({
+  page,
+}) => {
+  await page.goto('./');
+  await page.waitForLoadState('networkidle');
+  const { release, held } = await holdScripts(page);
+  const list = page.getByRole('tab', { name: 'List' });
+
+  await list.focus();
+  await page.keyboard.press('ArrowRight');
+  await expect.poll(held, 'the key press requests the deferred chunk').toBeGreaterThan(0);
+  await page.keyboard.press('Tab');
+  await expect(
+    page.locator('#home-views-panel').getByRole('region', { name: 'List' }),
+  ).toBeFocused();
+  release();
+
+  await expect(page.getByRole('tab', { name: 'Board' })).toHaveAttribute('aria-selected', 'true');
+  await expect(
+    page.locator('#home-views-panel').getByRole('region', { name: 'Board' }),
+  ).toBeFocused();
+});
+
+test('a click before the views demo hydrates is replayed once on the prerendered tab', async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on('console', (message) => {
+    if (message.type() === 'error' || /NG0\d{3}/u.test(message.text())) errors.push(message.text());
+  });
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.goto('./');
+  await page.waitForLoadState('networkidle');
+  await page.evaluate(() => {
+    (window as unknown as { prerenderedTablist?: Element | null }).prerenderedTablist =
+      document.querySelector('#views [role="tablist"]');
+  });
+  const { release, held } = await holdScripts(page);
+  const board = page.getByRole('tab', { name: 'Board' });
+
+  await board.click();
+  await expect.poll(held, 'the click requests the deferred chunk').toBeGreaterThan(0);
+  await expect(board).toHaveAttribute('aria-selected', 'false');
+  release();
+
+  await expect(board).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('tabpanel', { name: 'Board' })).toContainText('Done');
+  expect(
+    await page.evaluate(
+      () =>
+        document.querySelector('#views [role="tablist"]') ===
+        (window as unknown as { prerenderedTablist?: Element | null }).prerenderedTablist,
+    ),
+    'the hydrated demo keeps the prerendered tab list',
+  ).toBe(true);
+  expect(errors).toEqual([]);
+});
+
+test('Tab from the selected tab enters every view', async ({ page }) => {
+  await page.goto('./');
+  await page.waitForLoadState('networkidle');
+
+  for (const view of ['List', 'Board', 'Calendar', 'Gantt', 'Workload', 'Sheet']) {
+    const tab = page.getByRole('tab', { name: view });
+    await tab.click();
+    await expect(
+      page.locator('#home-views-panel').getByRole('region', { name: view }),
+    ).toBeVisible();
+    await tab.focus();
+    await page.keyboard.press('Tab');
+    expect(
+      await page.evaluate(() => {
+        const active: Element | null = document.activeElement;
+        return document.getElementById('home-views-panel')?.contains(active)
+          ? 'inside'
+          : `${active?.tagName ?? ''} ${active?.textContent.slice(0, 40) ?? ''}`;
+      }),
+      `Tab enters the ${view} view`,
+    ).toBe('inside');
+  }
+});
+
+test('the Gantt gives each task and the milestone their dates in words', async ({ page }) => {
+  await page.goto('./');
+  await page.waitForLoadState('networkidle');
+  await page.getByRole('tab', { name: 'Gantt' }).click();
+  const region = page.locator('#home-views-panel').getByRole('region', { name: 'Gantt' });
+
+  await expect(
+    region.locator('span.line-clamp-2', { hasText: 'Redesign the SSO sign-in screen' }),
+  ).toContainText('from Wednesday, November 4 to Thursday, November 12');
+  await expect(region.locator('span.line-clamp-2', { hasText: 'Feature freeze' })).toContainText(
+    'Friday, November 13',
+  );
+});
+
+test('the tabs switch views by click and by arrow keys, wrapping at both ends', async ({
+  page,
+}) => {
+  await page.goto('./');
+  await page.waitForLoadState('networkidle');
+  const section = page.locator('section#views');
+
+  await section.getByRole('tab', { name: 'Board' }).click();
+  await expect(section.getByRole('tab', { name: 'Board' })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+  await expect(section.getByRole('tabpanel', { name: 'Board' })).toContainText('Done');
+
+  await section.getByRole('tab', { name: 'List' }).click();
+  await page.keyboard.press('ArrowLeft');
+  const sheet = section.getByRole('tab', { name: 'Sheet' });
+  await expect(sheet).toBeFocused();
+  await expect(sheet).toHaveAttribute('aria-selected', 'true');
+  await expect(sheet).toHaveAttribute('tabindex', '0');
+  await expect(
+    section.getByRole('table', { name: 'Sprint 14 as a sheet' }).getByRole('columnheader'),
+  ).toHaveText(['Task', 'Status', 'Priority', 'Estimate', 'Due date', 'Assignee']);
+
+  await page.keyboard.press('ArrowRight');
+  await expect(section.getByRole('tab', { name: 'List' })).toBeFocused();
+  await expect(section.getByRole('tabpanel', { name: 'List' })).toBeVisible();
+});
+
+test('the Product link of the header reaches the views section and becomes current', async ({
+  page,
+}) => {
+  await page.goto('./');
+  await page.waitForLoadState('networkidle');
+  const product = page.getByRole('banner').getByRole('link', { name: 'Product' }).first();
+
+  await product.click();
+
+  await expect(page).toHaveURL(/\/#views$/u);
+  await expect(page.locator('section#views')).toBeInViewport();
+  await expect(product).toHaveAttribute('aria-current', 'location');
+  await expect(page.locator('section#views')).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('tab', { name: 'List' })).toBeFocused();
+});
+
+test('the list view names the priority of each task to assistive technology', async ({ page }) => {
+  await page.goto('./');
+  const row = page
+    .locator('#home-views-panel')
+    .getByText('Redesign the SSO sign-in screen')
+    .locator('..');
+
+  await expect(row.getByText('High', { exact: true })).toHaveClass(/sr-only/u);
+});
+
+test.describe('on a phone', () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test('the list view keeps the status, the title and the priority of each task', async ({
+    page,
+  }) => {
+    await page.goto('./');
+    const row = page
+      .locator('#home-views-panel')
+      .getByText('Redesign the SSO sign-in screen')
+      .locator('..');
+
+    await expect(row.getByText('CAD-482')).toBeHidden();
+    await expect(row.getByText('Nov 12')).toBeHidden();
+    await expect(page.getByRole('tab', { name: 'List' })).toBeVisible();
+  });
+
+  test('at 320 px the Gantt task names leave most of the timeline in view', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 700 });
+    await page.goto('./');
+    await page.waitForLoadState('networkidle');
+    await page.getByRole('tab', { name: 'Gantt' }).click();
+    const region = page.locator('#home-views-panel').getByRole('region', { name: 'Gantt' });
+    const names = region.locator('.sticky');
+
+    const regionBox = await region.boundingBox();
+    const namesBox = await names.boundingBox();
+    expect(namesBox?.width ?? Infinity).toBeLessThanOrEqual((regionBox?.width ?? 0) / 2);
+  });
+
+  for (const view of ['Calendar', 'Gantt']) {
+    test(`the ${view.toLowerCase()} scrolls sideways and shows each task name in full`, async ({
+      page,
+    }) => {
+      await page.goto('./');
+      await page.waitForLoadState('networkidle');
+      await page.getByRole('tab', { name: view }).click();
+      const region = page.locator('#home-views-panel').getByRole('region', { name: view });
+
+      expect(
+        await region.evaluate((element: Element) => element.scrollWidth > element.clientWidth),
+      ).toBe(true);
+      await expect(region.getByText('Redesign the SSO sign-in screen').first()).toBeAttached();
+      expect(
+        await region.evaluate((element: Element) =>
+          Array.from(element.querySelectorAll('span'))
+            .filter(
+              (span: HTMLSpanElement) =>
+                !span.classList.contains('sr-only') &&
+                span.textContent.trim().length > 0 &&
+                !span.closest('[style*="grid-column"]'),
+            )
+            .filter(
+              (span: HTMLSpanElement) =>
+                span.scrollWidth > span.clientWidth + 1 ||
+                span.scrollHeight > span.clientHeight + 1,
+            )
+            .map((span: HTMLSpanElement) => span.textContent),
+        ),
+        'no task name is clipped',
+      ).toEqual([]);
+    });
+  }
+});
