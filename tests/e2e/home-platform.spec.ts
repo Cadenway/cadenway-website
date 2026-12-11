@@ -1,6 +1,13 @@
 import { expect, test } from '@playwright/test';
 
-const rowTitles = ['Documents', 'Goals', 'Inbox', 'Automations', 'Dashboards', 'GitHub and GitLab'];
+const rowTitles = [
+  'Documents',
+  'Goals',
+  'Inbox',
+  'Automations',
+  'Dashboards and reports',
+  'GitHub and GitLab',
+];
 
 test.describe('without JavaScript', () => {
   test.use({ javaScriptEnabled: false });

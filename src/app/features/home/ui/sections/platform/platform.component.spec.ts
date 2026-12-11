@@ -66,7 +66,7 @@ describe('HomePlatform', () => {
       'Goals',
       'Inbox',
       'Automations',
-      'Dashboards',
+      'Dashboards and reports',
       'GitHub and GitLab',
     ]);
     for (const row of rows) {
