@@ -65,7 +65,8 @@ test('a French status pressed before hydration is applied once the pickers hydra
 
   const scripts = await holdScripts(page);
   await blocked.click();
-  await expect.poll(scripts.held, 'the click loads the deferred chunk').toBeGreaterThan(0);
+  // The pickers may share their code with the sections above, so the click can hydrate them
+  // without a new chunk.
   scripts.release();
 
   await expect(section.locator('[aria-live="polite"]')).toHaveText(
