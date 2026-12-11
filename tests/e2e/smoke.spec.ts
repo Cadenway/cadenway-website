@@ -24,7 +24,7 @@ test('the English landing page links to the help page and updates the metadata',
   );
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
     'href',
-    'https://cadenway.com/',
+    'https://cadenway.com/en/',
   );
   await expect(page.locator('link[rel="alternate"][hreflang="fr"]')).toHaveAttribute(
     'href',
@@ -41,7 +41,7 @@ test('the English landing page links to the help page and updates the metadata',
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Help');
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
     'href',
-    'https://cadenway.com/help',
+    'https://cadenway.com/en/help',
   );
   await expect(page.locator('link[rel="alternate"][hreflang="fr"]')).toHaveAttribute(
     'href',
@@ -78,7 +78,7 @@ for (const { path, link, title, section, placeholder } of [
     await expect(page.getByText(placeholder).first()).toBeVisible();
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
       'href',
-      `https://cadenway.com/${path}`,
+      `https://cadenway.com/en/${path}`,
     );
 
     const sections = page.getByRole('navigation', { name: 'Legal and help' });
@@ -102,7 +102,7 @@ test('the privacy page sends a data question to the contact section of the help 
 
   await expect(
     page.getByRole('main').getByRole('link', { name: 'Contact support' }),
-  ).toHaveAttribute('href', '/help#contact');
+  ).toHaveAttribute('href', '/en/help#contact');
 });
 
 test('the footer links to the equivalent French page, named in French', async ({ page }) => {
@@ -120,16 +120,57 @@ test('the footer links to the equivalent French page, named in French', async ({
 });
 
 // The English and French builds are separate dev servers; only a site that serves both (the image,
-// the ops stack: E2E_BASE_URL) can follow the link and the former /aide address.
+// the ops stack: E2E_BASE_URL) has the root redirects and can follow the language link.
 test.describe('against a site serving both locales', () => {
   test.skip(process.env['E2E_BASE_URL'] === undefined, 'needs E2E_BASE_URL');
+  const origin: string = process.env['E2E_BASE_URL']?.replace(/\/+$/u, '') ?? '';
 
-  test('the former /aide address reaches /help, and the language links switch locale', async ({
+  test('the former root addresses and /aide move below /en/, query and fragment kept', async ({
     page,
   }) => {
-    await page.goto('./aide');
-    await expect(page).toHaveURL(/\/help$/);
+    for (const [path, target] of [
+      ['/aide', '/en/help'],
+      ['/help', '/en/help'],
+      ['/privacy?ref=newsletter', '/en/privacy?ref=newsletter'],
+      ['/terms', '/en/terms'],
+    ] as const) {
+      const response = await page.request.get(`${origin}${path}`, { maxRedirects: 0 });
+      expect(response.status(), path).toBe(301);
+      expect(response.headers()['location'], path).toBe(target);
+    }
 
+    await page.goto(`${origin}/help#contact`);
+    await expect(page).toHaveURL(`${origin}/en/help#contact`);
+  });
+
+  test('the bare root chooses the locale from ?lang=, the cookie, then the browser language', async ({
+    browser,
+  }) => {
+    const french = await browser.newContext({ locale: 'fr-FR' });
+    const fromBrowser = await french.newPage();
+    await fromBrowser.goto(`${origin}/#pricing`);
+    await expect(fromBrowser).toHaveURL(`${origin}/fr/#pricing`);
+    await french.close();
+
+    const english = await browser.newContext({ locale: 'en-US' });
+    const page = await english.newPage();
+    await page.goto(`${origin}/?lang=fr`);
+    await expect(page).toHaveURL(`${origin}/fr/`);
+    await page.goto(`${origin}/`);
+    await expect(page).toHaveURL(`${origin}/fr/`);
+
+    await page
+      .getByRole('contentinfo')
+      .getByRole('link', { name: selfName('en') })
+      .click();
+    await expect(page).toHaveURL(`${origin}/en/`);
+    await page.goto(`${origin}/`);
+    await expect(page).toHaveURL(`${origin}/en/`);
+    await english.close();
+  });
+
+  test('the language links switch locale on the same page', async ({ page }) => {
+    await page.goto('./help');
     await page
       .getByRole('contentinfo')
       .getByRole('link', { name: selfName('fr') })
@@ -141,7 +182,7 @@ test.describe('against a site serving both locales', () => {
       .getByRole('contentinfo')
       .getByRole('link', { name: selfName('en') })
       .click();
-    await expect(page).toHaveURL(/\/help$/);
+    await expect(page).toHaveURL(/\/en\/help$/);
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   });
 });
@@ -159,7 +200,7 @@ test('the page preloads the Inter face its headings use, fetched once', async ({
   const href = await page
     .locator('link[rel="preload"][as="font"]')
     .evaluate((link: HTMLLinkElement) => link.href);
-  expect(new URL(href).pathname).toBe('/media/inter-latin-opsz-normal.woff2');
+  expect(new URL(href).pathname).toBe('/en/media/inter-latin-opsz-normal.woff2');
   expect(
     await page.evaluate(() =>
       Array.from(document.fonts).some(

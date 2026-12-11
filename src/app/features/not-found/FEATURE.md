@@ -12,10 +12,10 @@ Own the page shown for an address the site does not serve.
   `<meta name="robots" content="noindex">`.
 - `**` shows the same page when the browser router meets an address no other feature matches. The
   application registers these routes last; the build skips the wildcard and prerenders `/404` only.
-- Both exist in each locale: English at the root (`/404/index.html`) and French below `/fr/`
-  (`/fr/404/index.html`). The static server (`deploy/nginx.conf.template`) answers every unknown
-  address with that file and the 404 status, the French one below `/fr/`, and answers `/404` itself
-  with the 404 status too. The page is not in the sitemap.
+- Both exist in each locale, below its segment: `/en/404/index.html` and `/fr/404/index.html`.
+  The static server (`deploy/nginx.conf.template`) answers every unknown address with that file and
+  the 404 status, the French one below `/fr/`, and answers `/en/404` and `/fr/404` themselves with
+  the 404 status too. An address without a segment is redirected below `/en/` first. The page is not in the sitemap.
 
 ## Public entry points
 

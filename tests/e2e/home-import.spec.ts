@@ -25,10 +25,10 @@ test.describe('without JavaScript', () => {
     await expect(preview).toContainText('Import 912 tasks');
     await expect(
       page.getByRole('banner').getByRole('link', { name: 'Import' }).first(),
-    ).toHaveAttribute('href', '/#import');
+    ).toHaveAttribute('href', '/en/#import');
     await expect(
       page.getByRole('contentinfo').getByRole('link', { name: 'Import your projects' }),
-    ).toHaveAttribute('href', '/#import');
+    ).toHaveAttribute('href', '/en/#import');
   });
 });
 

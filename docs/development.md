@@ -32,7 +32,7 @@ Requirements: Node.js LTS and pnpm (versions in `package.json`), and Docker.
 
    ```bash
    pnpm install
-   pnpm start                  # http://localhost:4300
+   pnpm start                  # http://localhost:4300/en/
    ```
 
 ## Minimum checks by change
@@ -41,8 +41,8 @@ Start with the [checks by change](../AGENTS.md#commands-and-quality-gates).
 
 ## Locales
 
-`pnpm start` serves the English build on port 4300 and `pnpm serve:fr` the French build below `/fr/` on
-port 4301. After changing copy, run `pnpm i18n:extract` and add the French text to
+`pnpm start` serves the English build below `/en/` on port 4300 and `pnpm serve:fr` the French build
+below `/fr/` on port 4301. Neither serves the root redirects: the image's nginx does. After changing copy, run `pnpm i18n:extract` and add the French text to
 `src/locale/messages.fr.json`; `pnpm i18n:check` fails on a stale source catalog or a missing or
 mismatched French message. The e2e suite runs both locales (`*.fr.spec.ts` for French). It starts its own
 dev servers without hot module replacement on ports 4310 and 4311, so the servers above are never

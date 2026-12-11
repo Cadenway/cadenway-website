@@ -37,7 +37,7 @@ test.describe('without JavaScript', () => {
     await expect(section.getByText('Pick a status: the task changes beside it.')).toBeVisible();
     await expect(
       page.getByRole('contentinfo').getByRole('link', { name: 'Statuses' }),
-    ).toHaveAttribute('href', '/#statuses');
+    ).toHaveAttribute('href', '/en/#statuses');
   });
 });
 

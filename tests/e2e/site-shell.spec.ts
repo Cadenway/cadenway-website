@@ -13,7 +13,10 @@ test.describe('without JavaScript', () => {
     await page.goto('./help');
 
     const banner = page.getByRole('banner');
-    await expect(banner.getByRole('link', { name: 'Cadenway, home' })).toHaveAttribute('href', '/');
+    await expect(banner.getByRole('link', { name: 'Cadenway, home' })).toHaveAttribute(
+      'href',
+      '/en/',
+    );
     await expect(banner.getByRole('link', { name: 'Sign in' })).toHaveAttribute(
       'href',
       `${webappOrigin}/en/login`,
@@ -24,15 +27,18 @@ test.describe('without JavaScript', () => {
     );
     await expect(page.getByRole('link', { name: 'Skip to content' })).toHaveAttribute(
       'href',
-      '/help#main',
+      '/en/help#main',
     );
     await expect(page.getByRole('main')).toHaveCount(1);
     const footer = page.getByRole('contentinfo');
-    await expect(footer.getByRole('link', { name: 'Help' })).toHaveAttribute('href', '/help');
-    await expect(footer.getByRole('link', { name: 'Privacy' })).toHaveAttribute('href', '/privacy');
+    await expect(footer.getByRole('link', { name: 'Help' })).toHaveAttribute('href', '/en/help');
+    await expect(footer.getByRole('link', { name: 'Privacy' })).toHaveAttribute(
+      'href',
+      '/en/privacy',
+    );
     await expect(footer.getByRole('link', { name: 'Terms of use' })).toHaveAttribute(
       'href',
-      '/terms',
+      '/en/terms',
     );
   });
 });

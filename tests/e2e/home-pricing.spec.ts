@@ -47,7 +47,7 @@ test.describe('without JavaScript', () => {
     );
     await expect(section.getByRole('link', { name: 'Contact the team' })).toHaveAttribute(
       'href',
-      '/help#contact',
+      '/en/help#contact',
     );
   });
 
@@ -90,15 +90,15 @@ test.describe('without JavaScript', () => {
       page.getByRole('navigation', { name: 'Sections' }).first().getByRole('link', {
         name: 'Pricing',
       }),
-    ).toHaveAttribute('href', '/#pricing');
+    ).toHaveAttribute('href', '/en/#pricing');
     const footer = page.getByRole('contentinfo');
     await expect(footer.getByRole('link', { name: 'Pricing' })).toHaveAttribute(
       'href',
-      '/#pricing',
+      '/en/#pricing',
     );
     await expect(footer.getByRole('link', { name: 'Security' })).toHaveAttribute(
       'href',
-      '/#compare',
+      '/en/#compare',
     );
   });
 });

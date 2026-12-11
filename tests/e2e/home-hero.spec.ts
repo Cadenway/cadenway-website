@@ -26,7 +26,7 @@ test.describe('without JavaScript', () => {
     );
     await expect(hero.getByRole('link', { name: 'See the product' })).toHaveAttribute(
       'href',
-      '/#views',
+      '/en/#views',
     );
     await expect(
       hero.getByText(
