@@ -1,0 +1,168 @@
+<cw-legal-layout current="terms" [draft]="!inForce">
+  <article
+    class="flex flex-col gap-6 rounded-xl border border-border bg-card p-6 text-sm leading-6 sm:p-8"
+    aria-labelledby="terms-title"
+  >
+    <header class="flex flex-col gap-1 border-b border-border pb-5">
+      <h1 id="terms-title" class="text-lg font-semibold" i18n="@@legal.terms.title">
+        Terms of use
+      </h1>
+      <p class="text-sm text-muted-foreground" i18n="@@legal.terms.effective">
+        In force from
+        <span class="rounded-[4px] bg-muted px-1 py-px font-mono text-xs text-foreground"
+          >[EFFECTIVE DATE]</span
+        >. Creating an account or signing in means you accept these terms and the privacy policy.
+      </p>
+    </header>
+
+    <section class="flex flex-col gap-3" aria-labelledby="terms-purpose">
+      <h2 id="terms-purpose" class="text-base font-semibold" i18n="@@legal.terms.purpose.title">
+        1. Purpose
+      </h2>
+      <p i18n="@@legal.terms.purpose.text">
+        These terms govern the use of the Cadenway service, published by
+        <span class="rounded-[4px] bg-muted px-1 py-px font-mono text-xs">[COMPANY NAME]</span>
+        (“Cadenway”). Cadenway is a project management tool: spaces, lists, tasks, boards, comments
+        and files shared within organizations.
+      </p>
+    </section>
+
+    <section class="flex flex-col gap-3" aria-labelledby="terms-account">
+      <h2 id="terms-account" class="text-base font-semibold" i18n="@@legal.terms.account.title">
+        2. Account and security
+      </h2>
+      <ul class="list-disc space-y-1.5 pl-5 marker:text-muted-foreground">
+        <li i18n="@@legal.terms.account.person">
+          An account belongs to a single person. You give accurate information and keep it up to
+          date.
+        </li>
+        <li i18n="@@legal.terms.account.password">
+          Your password stays confidential. It has at least 12 characters.
+        </li>
+        <li i18n="@@legal.terms.account.two-step">
+          Turn on two-step verification (authenticator app or security key) and keep your backup
+          codes somewhere safe: each one works only once. An organization can require it of its
+          members.
+        </li>
+        <li i18n="@@legal.terms.account.lockout">
+          After several failed sign-ins, the account is locked for 15 minutes.
+        </li>
+        <li i18n="@@legal.terms.account.report">
+          Report any suspicious use to your organization's administrator without delay, then close
+          your other sessions from your profile.
+        </li>
+      </ul>
+    </section>
+
+    <section class="flex flex-col gap-3" aria-labelledby="terms-use">
+      <h2 id="terms-use" class="text-base font-semibold" i18n="@@legal.terms.use.title">
+        3. Acceptable use
+      </h2>
+      <p i18n="@@legal.terms.use.intro">You agree not to:</p>
+      <ul class="list-disc space-y-1.5 pl-5 marker:text-muted-foreground">
+        <li i18n="@@legal.terms.use.content">
+          publish unlawful, hateful or defamatory content, or content that infringes the rights of
+          others;
+        </li>
+        <li i18n="@@legal.terms.use.access">
+          try to access the data of an organization you are not a member of, or get around the
+          security measures;
+        </li>
+        <li i18n="@@legal.terms.use.malware">spread malware or phishing links;</li>
+        <li i18n="@@legal.terms.use.load">
+          overload the service, for example with automated API calls beyond your organization's
+          quotas;
+        </li>
+        <li i18n="@@legal.terms.use.sharing">share your account or your API tokens.</li>
+      </ul>
+    </section>
+
+    <section class="flex flex-col gap-3" aria-labelledby="terms-content">
+      <h2 id="terms-content" class="text-base font-semibold" i18n="@@legal.terms.content.title">
+        4. Ownership of content
+      </h2>
+      <p i18n="@@legal.terms.content.rights">
+        You keep the rights to what you publish. You grant Cadenway only the right to host it, back
+        it up and show it to the people allowed to see it, to run the service.
+      </p>
+      <p i18n="@@legal.terms.content.organization">
+        Content added to an organization is visible to its members according to their rights. If you
+        leave the organization or delete your account, your tasks and comments remain there,
+        attributed to “Former member”. License of the Cadenway software:
+        <span class="rounded-[4px] bg-muted px-1 py-px font-mono text-xs">[SOFTWARE LICENSE]</span>.
+      </p>
+    </section>
+
+    <section class="flex flex-col gap-3" aria-labelledby="terms-availability">
+      <h2
+        id="terms-availability"
+        class="text-base font-semibold"
+        i18n="@@legal.terms.availability.title"
+      >
+        5. Availability
+      </h2>
+      <p i18n="@@legal.terms.availability.text">
+        Cadenway runs, updates and backs up the service. Cadenway strives to keep it available
+        without guaranteeing uninterrupted operation; availability commitment:
+        <span class="rounded-[4px] bg-muted px-1 py-px font-mono text-xs"
+          >[AVAILABILITY COMMITMENT]</span
+        >. Planned maintenance is announced in advance by
+        <span class="rounded-[4px] bg-muted px-1 py-px font-mono text-xs"
+          >[ANNOUNCEMENT CHANNEL]</span
+        >.
+      </p>
+    </section>
+
+    <section class="flex flex-col gap-3" aria-labelledby="terms-liability">
+      <h2 id="terms-liability" class="text-base font-semibold" i18n="@@legal.terms.liability.title">
+        6. Liability
+      </h2>
+      <p i18n="@@legal.terms.liability.text">
+        Cadenway takes reasonable measures to protect the service and your data. Within the limits
+        set by law, it cannot be held liable for indirect damage, nor for a use of the service
+        contrary to these terms. You are responsible for the content you publish and for the use
+        made of your account.
+      </p>
+    </section>
+
+    <section class="flex flex-col gap-3" aria-labelledby="terms-suspension">
+      <h2
+        id="terms-suspension"
+        class="text-base font-semibold"
+        i18n="@@legal.terms.suspension.title"
+      >
+        7. Suspension and closure
+      </h2>
+      <p i18n="@@legal.terms.suspension.text">
+        If these terms are breached, an administrator can suspend an account or access to an
+        organization, after informing you, except in an emergency. You can close your account at any
+        time from your profile.
+      </p>
+    </section>
+
+    <section class="flex flex-col gap-3" aria-labelledby="terms-changes">
+      <h2 id="terms-changes" class="text-base font-semibold" i18n="@@legal.terms.changes.title">
+        8. Changes
+      </h2>
+      <p i18n="@@legal.terms.changes.text">
+        Cadenway may change these terms. You are informed by email or by a banner in the application
+        at least
+        <span class="rounded-[4px] bg-muted px-1 py-px font-mono text-xs">[NOTICE PERIOD]</span>
+        before they take effect; continuing to use the service means you accept them.
+      </p>
+    </section>
+
+    <section class="flex flex-col gap-3" aria-labelledby="terms-law">
+      <h2 id="terms-law" class="text-base font-semibold" i18n="@@legal.terms.law.title">
+        9. Governing law
+      </h2>
+      <p i18n="@@legal.terms.law.text">
+        These terms are governed by
+        <span class="rounded-[4px] bg-muted px-1 py-px font-mono text-xs">[GOVERNING LAW]</span>. In
+        the event of a dispute, and after an attempt at an amicable settlement, jurisdiction lies
+        with
+        <span class="rounded-[4px] bg-muted px-1 py-px font-mono text-xs">[COMPETENT COURT]</span>.
+      </p>
+    </section>
+  </article>
+</cw-legal-layout>

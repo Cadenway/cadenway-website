@@ -86,6 +86,45 @@ export class WebappLinks {
   }
 
   /**
+   * Method passwordResetAddress
+   *
+   * @description
+   * Address of the web application's "Forgot password?" screen in the language of the page, where
+   * a person asks for a reset link (cadenway-webapp 0.2.0 and later).
+   *
+   * @returns {string} The absolute address, `<origin>/<locale>/forgot`.
+   */
+  public passwordResetAddress(): string {
+    return this.address('forgot');
+  }
+
+  /**
+   * Method emailCodeAddress
+   *
+   * @description
+   * Address of the web application's screen that sends a sign-in code by email, in the language of
+   * the page (cadenway-webapp 0.2.0 and later).
+   *
+   * @returns {string} The absolute address, `<origin>/<locale>/login/code`.
+   */
+  public emailCodeAddress(): string {
+    return this.address('login/code');
+  }
+
+  /**
+   * Method organizationsAddress
+   *
+   * @description
+   * Address of the web application's "Choose an organization" screen in the language of the page,
+   * which lists pending invitations once the person is signed in (cadenway-webapp 0.2.0 and later).
+   *
+   * @returns {string} The absolute address, `<origin>/<locale>/organizations`.
+   */
+  public organizationsAddress(): string {
+    return this.address('organizations');
+  }
+
+  /**
    * Method address
    *
    * @description

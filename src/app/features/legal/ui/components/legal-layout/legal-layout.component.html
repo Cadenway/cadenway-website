@@ -1,0 +1,50 @@
+<div class="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 pt-6 pb-16 sm:px-6 md:pt-10">
+  <div class="flex flex-col gap-6 md:flex-row md:items-start md:gap-8">
+    <div class="flex shrink-0 flex-col gap-4 md:sticky md:top-20 md:w-56">
+      <nav
+        class="flex items-stretch gap-x-4 overflow-x-auto border-b border-border md:flex-col md:gap-0.5 md:overflow-visible md:border-b-0 md:border-l"
+        i18n-aria-label="@@legal.nav.label"
+        aria-label="Legal and help"
+      >
+        @for (link of links; track link.section) {
+          <a
+            [routerLink]="link.path"
+            [attr.aria-current]="link.section === current() ? 'page' : null"
+            class="relative inline-flex h-9 items-center gap-1.5 rounded-md text-sm font-medium whitespace-nowrap text-muted-foreground transition-colors after:absolute after:inset-x-0 after:-bottom-px after:h-0.5 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none aria-[current=page]:text-foreground aria-[current=page]:after:bg-foreground md:px-3 md:after:inset-x-auto md:after:inset-y-1 md:after:-left-px md:after:h-auto md:after:w-0.5 md:hover:bg-accent"
+          >
+            <ng-icon
+              [name]="link.section === current() ? link.currentIcon : link.icon"
+              size="1rem"
+              class="shrink-0"
+              [class.text-primary]="link.section === current()"
+              aria-hidden="true"
+            />{{ link.label }}
+          </a>
+        }
+      </nav>
+      <div
+        class="hidden flex-col gap-1.5 rounded-lg border border-border px-3 py-2.5 text-xs text-muted-foreground md:flex"
+      >
+        <span class="flex items-center gap-1.5 font-medium text-foreground">
+          <ng-icon name="phosphorHardDrivesBold" size="0.875rem" aria-hidden="true" />
+          <ng-container i18n="@@legal.hosting.title">Hosted in France</ng-container>
+        </span>
+        <span i18n="@@legal.hosting.text"
+          >Accounts, content and logs are hosted in France, on servers run for Cadenway.</span
+        >
+      </div>
+    </div>
+
+    <div class="flex max-w-3xl min-w-0 flex-1 flex-col gap-6">
+      @if (draft()) {
+        <cw-alert variant="warning">
+          <cw-alert-title i18n="@@legal.draft.title">Draft</cw-alert-title>
+          <cw-alert-description i18n="@@legal.draft.text">
+            This document is not in force yet: the values in brackets are still to be set.
+          </cw-alert-description>
+        </cw-alert>
+      }
+      <ng-content />
+    </div>
+  </div>
+</div>

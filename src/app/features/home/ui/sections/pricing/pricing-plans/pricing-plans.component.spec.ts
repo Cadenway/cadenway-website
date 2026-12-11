@@ -275,7 +275,7 @@ describe('HomePricingPlans', () => {
     expect(links).toEqual([
       { text: 'Create a workspace', href: 'http://app.cadenway.localhost/en/signup' },
       { text: 'Upgrade to Pro', href: 'http://app.cadenway.localhost/en/signup' },
-      { text: 'Contact the team', href: '/help' },
+      { text: 'Contact the team', href: '/help#contact' },
     ]);
   });
 

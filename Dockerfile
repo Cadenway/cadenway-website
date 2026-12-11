@@ -27,6 +27,8 @@ FROM nginxinc/nginx-unprivileged:1.30.6-alpine3.24@sha256:f5116ed4606f3eb015dd4a
 # The image renders the template at start-up: WEBAPP_ORIGIN is the origin of the web application
 # (default: a local stack).
 ENV WEBAPP_ORIGIN=http://app.cadenway.localhost
+# API_ORIGIN is the API gateway the contact form posts to (default: a local stack).
+ENV API_ORIGIN=http://api.cadenway.localhost
 COPY deploy/nginx.conf.template /etc/nginx/templates/default.conf.template
 COPY --from=build /app/dist/cadenway-website/browser /usr/share/nginx/html
 EXPOSE 8080

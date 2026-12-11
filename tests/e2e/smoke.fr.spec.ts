@@ -54,11 +54,13 @@ test('the French landing page serves the French catalog and links within /fr/', 
   );
 });
 
-for (const { path, footerId } of [
-  { path: 'privacy', footerId: 'site.footer.privacy' },
-  { path: 'terms', footerId: 'site.footer.terms' },
+for (const { path, footerId, navId } of [
+  { path: 'privacy', footerId: 'site.footer.privacy', navId: 'legal.nav.privacy' },
+  { path: 'terms', footerId: 'site.footer.terms', navId: 'legal.nav.terms' },
 ]) {
-  test(`the French footer reaches the provisional /fr/${path} page`, async ({ page }) => {
+  test(`the French footer reaches the /fr/${path} page, its facts still placeholders`, async ({
+    page,
+  }) => {
     const title = fr(`legal.${path}.title`);
     await page.goto('./');
     await page
@@ -68,18 +70,23 @@ for (const { path, footerId } of [
       .click();
 
     await expect(page).toHaveURL(new RegExp(`/fr/${path}$`));
-    await expect(page).toHaveTitle(`${title} — Cadenway`);
+    await expect(page).toHaveTitle(fr(`legal.${path}.meta-title`));
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(title);
-    await expect(page.getByText(fr('legal.provisional.notice'))).toBeVisible();
+    const effectiveDate =
+      /\{\$START_TAG_SPAN\}(.*?)\{\$CLOSE_TAG_SPAN\}/u.exec(fr(`legal.${path}.effective`))?.[1] ??
+      '';
+    await expect(page.getByText(effectiveDate)).toBeVisible();
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
       'href',
       `https://cadenway.com/fr/${path}`,
     );
 
-    await page
-      .getByRole('main')
-      .getByRole('link', { name: fr('legal.provisional.help-link') })
-      .click();
+    const sections = page.getByRole('navigation', { name: fr('legal.nav.label') });
+    await expect(sections.getByRole('link', { name: fr(navId) })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+    await sections.getByRole('link', { name: fr('legal.nav.help') }).click();
     await expect(page).toHaveURL(/\/fr\/help$/);
   });
 }

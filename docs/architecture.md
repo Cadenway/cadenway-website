@@ -6,7 +6,10 @@
 
 The Angular build prerenders the home, help, privacy and terms routes in English (served at the root of the
 site) and in French (below `/fr/`), plus the not-found page at `/404` in each locale. Privacy and
-terms are provisional pages until their text is approved; the public forms are still pending.
+terms carry the full text of the mockup's `Legal.dc.html`, with bracketed placeholders (company
+name, data protection officer, retention periods, hosting provider, processors, governing law and
+the like) that approved values replace before launch. The help page holds the contact form; the
+newsletter form is still pending.
 
 ## Locales
 
@@ -46,6 +49,28 @@ sets `WEBAPP_ORIGIN` to `${PUBLIC_SCHEME:-https}://app.${DOMAIN}`, the host the 
 on in each environment, followed by `:${TRAEFIK_HTTP_PORT}` when a local stack runs Traefik on a
 port other than 80 (empty in staging and production); the image defaults to the local stack.
 
+## API gateway origin
+
+The contact form posts to the public contact route of the API gateway of the same environment
+(`api.<domain>`), on another origin than the site. The build carries the local gateway
+(`http://api.cadenway.localhost`, the `cw-api-origin` meta tag of `src/index.html`);
+`siteApiInterceptor` (`src/app/core/api`) sends the relative `/v1/` requests of
+`@cadenway/api-client` there, without credentials, and the image swaps the tag with `API_ORIGIN`
+like `WEBAPP_ORIGIN`. `deploy/compose.yaml` sets `API_ORIGIN` to
+`${PUBLIC_SCHEME:-https}://api.${DOMAIN}`, with the local Traefik port when one is set; the gateway's
+`ALLOWED_ORIGINS` must list the site's origin (`${PUBLIC_SCHEME:-https}://${DOMAIN}`), as the
+staging definition and the local stack of cadenway-ops already do for the default ports. A local
+stack on another Traefik port (`TRAEFIK_HTTP_PORT`) sends that port in the `Origin` header, which the
+local allowlist of cadenway-ops does not list yet, so the form fails there until it does.
+
+The contact form needs a backend that accepts it before the site ships to an environment: the API
+gateway and the notification service at `0.4.0` or later (the first versions with the public
+contact route), and `SITE_CONTACT_SUPPORT_ADDRESS` set for the notification service, which refuses
+submissions without it. The release declares both floors (`# cadenway.requires-api-gateway: 0.4.0`
+and `# cadenway.requires-notification-service: 0.4.0` in `deploy/compose.yaml`), which the deploy
+gate below enforces like the webapp floor; it cannot read the support address, so check it and send
+a test message there before the first deploy of a release with the form.
+
 ## Deployment requirements
 
 - **Requires cadenway-webapp 0.2.0 or later deployed in the same environment.** The sign-in call to
@@ -58,6 +83,8 @@ port other than 80 (empty in staging and production); the image defaults to the 
   the version is written, `.github/workflows/deploy-webapp-gate.mjs` compares `WEBAPP_VERSION` of
   `environments/<env>/versions.env` in that exact snapshot with the line read from the release's
   compose file, and fails the deployment (no retry) when it is older, missing or not a version. A
+  release declares other services the same way (`# cadenway.requires-<service>: <version>`, read
+  against `<SERVICE>_VERSION`), and every declared floor must hold. A
   release without the line has no requirement, so a rollback to an older tag, such as one that
   predates the localized links, passes. The script is taken from the workflow's own commit, never
   from the tag, and prints versions only. `tests/deploy/webapp-gate.test.mjs` (`pnpm test:deploy`)

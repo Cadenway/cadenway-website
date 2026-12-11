@@ -1,32 +1,41 @@
 import { Component, inject } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { NgIcon, provideIcons } from '@ng-icons/core';
+import { phosphorEnvelopeSimpleBold, phosphorHardDrivesBold } from '@ng-icons/phosphor-icons/bold';
 
 import { PageMetadata } from '@core/seo';
-import { ProvisionalDocument } from '../../components/provisional-document/provisional-document.component';
+import { LEGAL_DOCUMENTS_IN_FORCE } from '../../../constants/legal-documents/legal-documents.constants';
+import { LegalLayout } from '../../components/legal-layout/legal-layout.component';
 
 /**
  * Component PrivacyPage
  *
  * @description
- * Provisional page for the privacy policy until its text is approved; it only says the
- * document is being written.
+ * The privacy policy of the `Legal.dc.html` artboard, inside the legal frame. The facts the
+ * publisher has not approved yet (company name, data protection officer, retention periods,
+ * hosting provider, processors, transfers, effective date) are bracketed placeholders, shown in a
+ * code face so nobody mistakes them for final wording; approved values replace them before launch.
+ * The periods it does state (sessions, sign-in codes, reset links) are those of the identity
+ * contract (`openapi/public/auth.yaml` of cadenway-api-contracts).
  */
 @Component({
   selector: 'cw-privacy-page',
-  imports: [ProvisionalDocument],
-  template: '<cw-provisional-document [title]="title" />',
+  imports: [LegalLayout, NgIcon, RouterLink],
+  providers: [provideIcons({ phosphorEnvelopeSimpleBold, phosphorHardDrivesBold })],
+  templateUrl: './privacy-page.component.html',
 })
 export class PrivacyPage {
   // #region Properties
   /**
-   * Property title
+   * Property inForce
    *
    * @description
-   * Title of the document in the language of the build.
+   * Whether the document is approved; until then the page says it is a draft and is not indexed.
    *
-   * @type {string}
+   * @type {boolean}
    * @readonly
    */
-  protected readonly title: string = $localize`:@@legal.privacy.title:Privacy policy`;
+  protected readonly inForce: boolean = LEGAL_DOCUMENTS_IN_FORCE;
   // #endregion
 
   // #region Constructor
@@ -40,9 +49,10 @@ export class PrivacyPage {
    */
   public constructor() {
     inject(PageMetadata).apply(
-      `${this.title} — Cadenway`,
-      $localize`:@@legal.privacy.description:The Cadenway privacy policy is being written and will be published before launch.`,
+      $localize`:@@legal.privacy.meta-title:Privacy policy — Cadenway`,
+      $localize`:@@legal.privacy.description:How Cadenway processes the data of its users and organizations: data, purposes, retention, hosting and your rights.`,
       '/privacy',
+      LEGAL_DOCUMENTS_IN_FORCE,
     );
   }
   // #endregion

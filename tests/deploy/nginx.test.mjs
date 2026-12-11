@@ -64,6 +64,27 @@ test('nginx swaps the local web application origin for WEBAPP_ORIGIN in every HT
   );
 });
 
+test('nginx swaps the local API gateway origin for API_ORIGIN in every HTML page', () => {
+  const config = read('deploy/nginx.conf.template');
+  const search = /sub_filter '([^']+)' '\$\{API_ORIGIN\}';/.exec(config)?.[1];
+  assert.equal(search, 'http://api.cadenway.localhost');
+  assert.ok(
+    read('src/index.html').includes(`<meta name="cw-api-origin" content="${search}" />`),
+    'index.html must carry the gateway origin the server looks for',
+  );
+  assert.ok(
+    read('src/app/core/api/interceptors/site-api/site-api.interceptor.ts').includes(
+      `API_ORIGIN_DEFAULT: string = '${search}'`,
+    ),
+    'the interceptor falls back to the same local gateway',
+  );
+  assert.match(read('Dockerfile'), /ENV API_ORIGIN=http:\/\/api\.cadenway\.localhost/);
+  assert.match(
+    read('deploy/compose.yaml'),
+    /API_ORIGIN: \$\{PUBLIC_SCHEME:-https\}:\/\/api\.\$\{DOMAIN\}\$\{TRAEFIK_HTTP_PORT:\+:\$\{TRAEFIK_HTTP_PORT\}\}/,
+  );
+});
+
 test('the locale builds take their base href from the sub path, never from a build option', () => {
   const build = JSON.parse(read('angular.json')).projects['cadenway-website'].architect.build;
   assert.equal(build.options.baseHref, undefined);

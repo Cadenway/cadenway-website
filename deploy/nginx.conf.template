@@ -16,6 +16,10 @@ server {
   # the WEBAPP_ORIGIN environment variable (nginx-unprivileged runs envsubst on /etc/nginx/templates)
   # and swaps that origin in every HTML page, so the prerendered HTML is right without JavaScript.
   sub_filter 'http://app.cadenway.localhost' '${WEBAPP_ORIGIN}';
+  # The contact form posts to the API gateway of the same environment, named the same way: the build
+  # carries the local gateway (API_ORIGIN_DEFAULT, the cw-api-origin meta tag) and API_ORIGIN
+  # replaces it.
+  sub_filter 'http://api.cadenway.localhost' '${API_ORIGIN}';
   sub_filter_once off;
 
   # An unknown address answers the 404 status with the prerendered not-found page of its locale, sent

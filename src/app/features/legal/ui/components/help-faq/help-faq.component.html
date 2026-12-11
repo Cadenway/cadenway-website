@@ -1,0 +1,128 @@
+<section class="flex flex-col gap-4" aria-labelledby="help-faq-title">
+  <div class="flex flex-col gap-1">
+    <h2 id="help-faq-title" class="text-lg font-semibold" i18n="@@legal.help.faq-title">
+      Frequently asked questions
+    </h2>
+    <p class="text-sm text-muted-foreground" i18n="@@legal.help.faq-lede">
+      Sign-in, security and organizations.
+    </p>
+  </div>
+
+  <div class="flex flex-col gap-2">
+    <div class="relative w-full">
+      <ng-icon
+        name="phosphorMagnifyingGlassBold"
+        size="1rem"
+        class="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-muted-foreground"
+        aria-hidden="true"
+      />
+      <input
+        #search
+        cwInput
+        id="help-search"
+        type="search"
+        class="pl-8"
+        autocomplete="off"
+        aria-describedby="help-search-count"
+        i18n-aria-label="@@legal.help.search.label"
+        aria-label="Search the help"
+        i18n-placeholder="@@legal.help.search.placeholder"
+        placeholder="Search: SSO, code, session…"
+        (input)="type($event)"
+        (keydown.escape)="escape($event)"
+      />
+    </div>
+    <p
+      id="help-search-count"
+      class="text-xs whitespace-nowrap text-muted-foreground tabular-nums"
+      aria-live="polite"
+    >
+      @if (!searching()) {
+        <ng-container i18n="@@legal.help.search.count-all">{total, plural,
+          =1 {1 question}
+          other {{{total}} questions}
+        }</ng-container>
+      } @else if (hits().length === 0) {
+        <ng-container i18n="@@legal.help.search.count-none">No results</ng-container>
+      } @else {
+        <ng-container i18n="@@legal.help.search.count-some">{hits().length, plural,
+          =1 {1 question of {{ total }}}
+          other {{{ hits().length }} questions of {{ total }}}
+        }</ng-container>
+      }
+    </p>
+  </div>
+
+  @if (hits().length > 0) {
+    <cw-accordion
+      type="multiple"
+      variant="card"
+      [value]="open()"
+      (valueChange)="openChange($event)"
+    >
+      @for (entry of hits(); track entry.id) {
+        <cw-accordion-item [value]="entry.id" [id]="'help-faq-' + entry.id">
+          <button cwAccordionTrigger>{{ entry.question }}</button>
+          <cw-accordion-content>
+            <div class="flex flex-col items-start gap-2 text-sm text-muted-foreground">
+              @for (paragraph of entry.answer; track $index) {
+                <p>{{ paragraph }}</p>
+              }
+              @if (entry.link; as link) {
+                <a cwButton variant="ghost" size="sm" class="-ml-2" [href]="href(link.to)">
+                  {{ link.label }}
+                  <ng-icon name="phosphorArrowRightBold" size="0.875rem" aria-hidden="true" />
+                </a>
+              }
+              @if (entry.action; as action) {
+                <button
+                  cwButton
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  class="-ml-2"
+                  (click)="act(entry)"
+                >
+                  <ng-icon
+                    [name]="
+                      action.kind === 'theme' ? 'phosphorMoonBold' : 'phosphorEnvelopeSimpleBold'
+                    "
+                    size="0.875rem"
+                    aria-hidden="true"
+                  />
+                  {{ action.label }}
+                </button>
+              }
+            </div>
+          </cw-accordion-content>
+        </cw-accordion-item>
+      }
+    </cw-accordion>
+  } @else {
+    <cw-empty variant="outline">
+      <cw-empty-header>
+        <cw-empty-media>
+          <ng-icon name="phosphorMagnifyingGlassBold" size="1rem" aria-hidden="true" />
+        </cw-empty-media>
+        <cw-empty-title i18n="@@legal.help.empty.title"
+          >No question matches “{{ query() }}”</cw-empty-title
+        >
+        <cw-empty-description i18n="@@legal.help.empty.text">
+          Try another word, or write to support with the form below.
+        </cw-empty-description>
+      </cw-empty-header>
+      <cw-empty-content>
+        <button
+          cwButton
+          type="button"
+          variant="outline"
+          size="sm"
+          (click)="clear()"
+          i18n="@@legal.help.empty.clear"
+        >
+          Clear the search
+        </button>
+      </cw-empty-content>
+    </cw-empty>
+  }
+</section>

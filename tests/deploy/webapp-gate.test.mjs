@@ -7,6 +7,8 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 import {
+  declaredMinimums,
+  requirementProblems,
   compareVersions,
   declaredWebappMinimum,
   readWebappVersion,
@@ -125,4 +127,36 @@ test('the deploy job runs the gate inside the retry loop, on the snapshot about 
     /ENVIRONMENT: \$\{\{ inputs\.environment == 'production' && 'prod' \|\| 'staging' \}\}\n/,
     'production writes environments/prod, staging environments/staging',
   );
+});
+
+test('a release declares other service floors, each read against its own version line', () => {
+  const compose = [
+    '# cadenway.requires-webapp: 0.2.0',
+    '# cadenway.requires-api-gateway: 0.4.0',
+    '# cadenway.requires-notification-service: 0.4.0',
+  ].join('\n');
+  assert.deepEqual(
+    declaredMinimums(compose).map(({ service }) => service),
+    ['webapp', 'api-gateway', 'notification-service'],
+  );
+  const ready =
+    'WEBAPP_VERSION=0.2.0\nAPI_GATEWAY_VERSION=0.4.1\nNOTIFICATION_SERVICE_VERSION=0.4.0\n';
+  assert.deepEqual(requirementProblems(ready, compose), []);
+  const behind = 'WEBAPP_VERSION=0.2.0\nAPI_GATEWAY_VERSION=0.1.0\n';
+  const problems = requirementProblems(behind, compose);
+  assert.equal(problems.length, 2);
+  assert.match(problems[0], /cadenway-api-gateway 0\.1\.0, this website release needs 0\.4\.0/);
+  assert.match(problems[1], /no NOTIFICATION_SERVICE_VERSION/);
+});
+
+test("the release's own compose file declares the backend of the contact form", () => {
+  const compose = readFileSync(
+    fileURLToPath(new URL('../../deploy/compose.yaml', import.meta.url)),
+    'utf8',
+  );
+  assert.deepEqual(declaredMinimums(compose), [
+    { service: 'webapp', minimum: '0.2.0' },
+    { service: 'api-gateway', minimum: '0.4.0' },
+    { service: 'notification-service', minimum: '0.4.0' },
+  ]);
 });

@@ -4,8 +4,7 @@ import type { Routes } from '@angular/router';
  * Constant LEGAL_ROUTES
  *
  * @description
- * Serves the public help page and the provisional privacy and terms pages independently of the
- * landing page. The paths are English because the web application links to `/privacy`, `/terms`
+ * Serves the public help, privacy and terms pages independently of the landing page. The paths are English because the web application links to `/privacy`, `/terms`
  * and `/help`. The pages render inside the public site shell.
  *
  * @type {Routes}

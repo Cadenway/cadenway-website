@@ -2,9 +2,11 @@
 // environment (its sign-in links open <app>/<locale>/login, routes of webapp 0.2.0 and later). The
 // release declares that floor in its own deploy/compose.yaml with a line
 // `# cadenway.requires-webapp: 0.2.0`; a release without the line has no requirement, so a rollback
-// to an older tag is judged by what that tag needs. Usage:
+// to an older tag is judged by what that tag needs. Other services of the environment are declared
+// the same way, `# cadenway.requires-<service>: <version>` read against `<SERVICE>_VERSION` (for
+// example `# cadenway.requires-api-gateway: 0.4.0` against API_GATEWAY_VERSION). Usage:
 //   node deploy-webapp-gate.mjs <versions.env> <compose.yaml of the release>
-// It reads the WEBAPP_VERSION line of the first file and prints versions only.
+// It reads the *_VERSION lines of the first file and prints versions only.
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
@@ -124,6 +126,64 @@ export function webappProblem(versionsText, composeText) {
   return null;
 }
 
+/**
+ * Lists every service floor a release declares in its deploy/compose.yaml.
+ *
+ * @param {string} text Content of the release's compose file.
+ * @returns {{ service: string, minimum: string }[]} The declarations, in file order.
+ */
+export function declaredMinimums(text) {
+  return text
+    .split(/\r?\n/)
+    .map((entry) => /^#\s*cadenway\.requires-([a-z][a-z-]*):(.*)$/.exec(entry))
+    .filter((match) => match !== null)
+    .map((match) => ({ service: match[1], minimum: match[2].trim() }));
+}
+
+/**
+ * Checks one service version of an environment against a declared floor.
+ *
+ * @param {string} versionsText Content of the environment's versions.env.
+ * @param {string} service Service name as declared (`api-gateway`).
+ * @param {string} minimum The declared floor.
+ * @returns {string | null} Why the release may not be deployed, or null when it may.
+ */
+function serviceProblem(versionsText, service, minimum) {
+  const key = `${service.replaceAll('-', '_').toUpperCase()}_VERSION`;
+  if (parse(minimum) === null) {
+    return `deploy/compose.yaml declares cadenway.requires-${service}: ${minimum}, which is not a version`;
+  }
+  const line = versionsText.split(/\r?\n/).find((entry) => entry.startsWith(`${key}=`));
+  const version = line === undefined ? '' : line.slice(key.length + 1).trim();
+  if (version === '') {
+    return `versions.env has no ${key}: deploy cadenway-${service} ${minimum} there first`;
+  }
+  if (parse(version) === null) {
+    return `${key}=${version} is not a version`;
+  }
+  if (compareVersions(version, minimum) < 0) {
+    return `the environment runs cadenway-${service} ${version}, this website release needs ${minimum} or later: deploy cadenway-${service} ${minimum} there first`;
+  }
+  return null;
+}
+
+/**
+ * Checks every service floor a release declares against the environment's versions.
+ *
+ * @param {string} versionsText Content of the environment's versions.env.
+ * @param {string} composeText Content of the release's deploy/compose.yaml.
+ * @returns {string[]} Why the release may not be deployed; empty when it may.
+ */
+export function requirementProblems(versionsText, composeText) {
+  return declaredMinimums(composeText).flatMap(({ service, minimum }) => {
+    const problem =
+      service === 'webapp'
+        ? webappProblem(versionsText, composeText)
+        : serviceProblem(versionsText, service, minimum);
+    return problem === null ? [] : [problem];
+  });
+}
+
 if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const [versionsFile, composeFile] = process.argv.slice(2);
   if (versionsFile === undefined || composeFile === undefined) {
@@ -131,15 +191,19 @@ if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.a
     process.exit(2);
   }
   const compose = readFileSync(composeFile, 'utf8');
-  const problem = webappProblem(readFileSync(versionsFile, 'utf8'), compose);
-  if (problem !== null) {
-    console.error(`::error::${problem}`);
+  const problems = requirementProblems(readFileSync(versionsFile, 'utf8'), compose);
+  if (problems.length > 0) {
+    for (const problem of problems) console.error(`::error::${problem}`);
     process.exit(1);
   }
-  const minimum = declaredWebappMinimum(compose);
+  const minimums = declaredMinimums(compose);
   console.log(
-    minimum === null
-      ? 'this release declares no cadenway-webapp requirement'
-      : `${versionsFile}: cadenway-webapp is at least ${minimum}`,
+    minimums.length === 0
+      ? 'this release declares no service requirement'
+      : minimums
+          .map(
+            ({ service, minimum }) => `${versionsFile}: cadenway-${service} is at least ${minimum}`,
+          )
+          .join('\n'),
   );
 }

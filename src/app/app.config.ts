@@ -1,6 +1,9 @@
+import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { type ApplicationConfig, provideBrowserGlobalErrorListeners } from '@angular/core';
 import { provideClientHydration, withI18nSupport } from '@angular/platform-browser';
 import { provideRouter, withInMemoryScrolling } from '@angular/router';
+
+import { siteApiInterceptor } from '@core/api';
 
 import { APP_ROUTES } from './app.routes';
 
@@ -26,5 +29,8 @@ export const appConfig: ApplicationConfig = {
     // prerendered HTML until its `@defer` hydrate trigger fires (features/home/FEATURE.md,
     // "Sections"), and a click before hydration is replayed instead of lost.
     provideClientHydration(withI18nSupport()),
+    // The generated client of the public form routes (`@cadenway/api-client`), sent to the API gateway
+    // of the environment (`cw-api-origin` in `index.html`). Nothing is requested during prerender.
+    provideHttpClient(withInterceptors([siteApiInterceptor])),
   ],
 };

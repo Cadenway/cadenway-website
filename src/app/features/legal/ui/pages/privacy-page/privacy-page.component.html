@@ -1,0 +1,384 @@
+<cw-legal-layout current="privacy" [draft]="!inForce">
+  <article
+    class="flex flex-col gap-6 rounded-xl border border-border bg-card p-6 text-sm leading-6 sm:p-8"
+    aria-labelledby="privacy-title"
+  >
+    <header class="flex flex-col gap-1 border-b border-border pb-5">
+      <h1 id="privacy-title" class="text-lg font-semibold" i18n="@@legal.privacy.title">
+        Privacy policy
+      </h1>
+      <p class="text-sm text-muted-foreground" i18n="@@legal.privacy.effective">
+        In force from
+        <span class="rounded-[4px] bg-muted px-1 py-px font-mono text-xs text-foreground"
+          >[EFFECTIVE DATE]</span
+        >. It applies to the Cadenway service and to every organization that uses it.
+      </p>
+    </header>
+
+    <div
+      class="flex w-full items-start gap-3 rounded-lg border border-border bg-card px-4 py-3 text-card-foreground"
+    >
+      <ng-icon
+        name="phosphorHardDrivesBold"
+        size="1rem"
+        class="mt-0.5 shrink-0 text-primary"
+        aria-hidden="true"
+      />
+      <div class="flex flex-col gap-0.5">
+        <p class="leading-5 font-medium" i18n="@@legal.privacy.hosting.title">
+          Your data stays in France
+        </p>
+        <p class="leading-5 text-muted-foreground" i18n="@@legal.privacy.hosting.text">
+          Cadenway is hosted in France, on servers run on its behalf. Accounts, content and logs are
+          stored there.
+        </p>
+      </div>
+    </div>
+
+    <section class="flex flex-col gap-3" aria-labelledby="privacy-controller">
+      <h2
+        id="privacy-controller"
+        class="text-base font-semibold"
+        i18n="@@legal.privacy.controller.title"
+      >
+        1. Data controller
+      </h2>
+      <p i18n="@@legal.privacy.controller.text">
+        The data controller is the publisher of Cadenway, which runs the service. For the content of
+        your spaces, your organization is the controller and Cadenway acts as its processor.
+      </p>
+      <dl
+        class="grid grid-cols-1 gap-x-4 gap-y-1 rounded-lg border border-border px-4 py-3 sm:grid-cols-[11rem_minmax(0,1fr)] sm:gap-y-2"
+      >
+        <dt class="text-muted-foreground" i18n="@@legal.privacy.controller.name">Company name</dt>
+        <dd>
+          <span
+            class="rounded-[4px] bg-muted px-1 py-px font-mono text-xs"
+            i18n="@@legal.placeholder.company-name"
+            >[COMPANY NAME]</span
+          >
+        </dd>
+        <dt class="text-muted-foreground" i18n="@@legal.privacy.controller.office">
+          Registered office
+        </dt>
+        <dd>
+          <span
+            class="rounded-[4px] bg-muted px-1 py-px font-mono text-xs"
+            i18n="@@legal.placeholder.office-address"
+            >[REGISTERED OFFICE ADDRESS]</span
+          >
+        </dd>
+        <dt class="text-muted-foreground" i18n="@@legal.privacy.controller.registration">
+          Registration
+        </dt>
+        <dd>
+          <span
+            class="rounded-[4px] bg-muted px-1 py-px font-mono text-xs"
+            i18n="@@legal.placeholder.registration-number"
+            >[RCS OR SIREN NUMBER]</span
+          >
+        </dd>
+        <dt class="text-muted-foreground" i18n="@@legal.privacy.controller.dpo">
+          Data protection officer
+        </dt>
+        <dd>
+          <span
+            class="rounded-[4px] bg-muted px-1 py-px font-mono text-xs"
+            i18n="@@legal.placeholder.dpo-name"
+            >[DPO NAME]</span
+          >
+          ·
+          <span
+            class="rounded-[4px] bg-muted px-1 py-px font-mono text-xs"
+            i18n="@@legal.placeholder.dpo-email"
+            >[DPO EMAIL]</span
+          >
+        </dd>
+      </dl>
+    </section>
+
+    <section class="flex flex-col gap-3" aria-labelledby="privacy-data">
+      <h2 id="privacy-data" class="text-base font-semibold" i18n="@@legal.privacy.data.title">
+        2. Data processed
+      </h2>
+      <ul class="list-disc space-y-1.5 pl-5 marker:text-muted-foreground">
+        <li i18n="@@legal.privacy.data.account">
+          <span class="font-medium">Account:</span> name, email address, photo, preferences
+          (language, theme, notifications), password kept only as a hash, two-step verification
+          methods (authenticator app, security keys, backup codes).
+        </li>
+        <li i18n="@@legal.privacy.data.content">
+          <span class="font-medium">Content:</span> spaces, lists, tasks, comments, attachments and
+          files that you and your colleagues create in the organizations.
+        </li>
+        <li i18n="@@legal.privacy.data.logs">
+          <span class="font-medium">Logs:</span> IP address, browser and device, sign-in dates, open
+          sessions, sensitive actions (password change, invitation, role change, deletion).
+        </li>
+        <li i18n="@@legal.privacy.data.provider">
+          <span class="font-medium">Sign-in provider:</span> if you sign in with Google, GitHub,
+          Microsoft, GitLab or your company's SSO, that provider sends us your name and email
+          address; it also knows that you sign in to Cadenway.
+        </li>
+      </ul>
+    </section>
+
+    <section class="flex flex-col gap-3" aria-labelledby="privacy-purposes">
+      <h2
+        id="privacy-purposes"
+        class="text-base font-semibold"
+        i18n="@@legal.privacy.purposes.title"
+      >
+        3. Purposes
+      </h2>
+      <ul class="list-disc space-y-1.5 pl-5 marker:text-muted-foreground">
+        <li i18n="@@legal.privacy.purposes.access">
+          Give you access to the service: authentication, collaboration in the organizations, the
+          notifications you chose.
+        </li>
+        <li i18n="@@legal.privacy.purposes.security">
+          Secure the service: two-step verification, temporary lockout after several failures, the
+          organizations' audit log.
+        </li>
+        <li i18n="@@legal.privacy.purposes.emails">
+          Send service emails: sign-in codes, reset links, invitations, confirmations.
+        </li>
+        <li i18n="@@legal.privacy.purposes.requests">
+          Answer the requests you send to Cadenway support.
+        </li>
+      </ul>
+    </section>
+
+    <section class="flex flex-col gap-3" aria-labelledby="privacy-basis">
+      <h2 id="privacy-basis" class="text-base font-semibold" i18n="@@legal.privacy.basis.title">
+        4. Legal bases
+      </h2>
+      <ul class="list-disc space-y-1.5 pl-5 marker:text-muted-foreground">
+        <li i18n="@@legal.privacy.basis.contract">
+          <span class="font-medium">Performance of the contract</span> formed by the terms of use:
+          account, content, service emails.
+        </li>
+        <li i18n="@@legal.privacy.basis.interest">
+          <span class="font-medium">Legitimate interest</span> of Cadenway in protecting the
+          service: logs, abuse detection.
+        </li>
+        <li i18n="@@legal.privacy.basis.obligation">
+          <span class="font-medium">Legal obligation:</span> keeping some connection data when the
+          law requires it.
+        </li>
+        <li i18n="@@legal.privacy.basis.consent">
+          <span class="font-medium">Consent:</span> optional emails, which you can withdraw at any
+          time from your notification preferences.
+        </li>
+      </ul>
+    </section>
+
+    <section class="flex flex-col gap-3" aria-labelledby="privacy-retention">
+      <h2
+        id="privacy-retention"
+        class="text-base font-semibold"
+        i18n="@@legal.privacy.retention.title"
+      >
+        5. Retention periods
+      </h2>
+      <div class="relative w-full overflow-x-auto rounded-lg border border-border">
+        <table class="w-full text-sm">
+          <thead>
+            <tr class="border-b border-border">
+              <th
+                scope="col"
+                class="h-9 w-44 px-3 text-left align-middle text-xs font-medium whitespace-nowrap text-muted-foreground"
+                i18n="@@legal.privacy.retention.data"
+              >
+                Data
+              </th>
+              <th
+                scope="col"
+                class="h-9 px-3 text-left align-middle text-xs font-medium whitespace-nowrap text-muted-foreground"
+                i18n="@@legal.privacy.retention.period"
+              >
+                Period
+              </th>
+            </tr>
+          </thead>
+          <tbody class="[&_tr:last-child]:border-0">
+            <tr class="border-b border-border">
+              <th
+                scope="row"
+                class="px-3 py-2 text-left align-top font-medium"
+                i18n="@@legal.privacy.retention.account"
+              >
+                Account
+              </th>
+              <td class="px-3 py-2 align-top" i18n="@@legal.privacy.retention.account-period">
+                As long as the account is active, then
+                <span class="rounded-[4px] bg-muted px-1 py-px font-mono text-xs"
+                  >[DELETION PERIOD]</span
+                >
+                after it is closed.
+              </td>
+            </tr>
+            <tr class="border-b border-border">
+              <th
+                scope="row"
+                class="px-3 py-2 text-left align-top font-medium"
+                i18n="@@legal.privacy.retention.content"
+              >
+                Content
+              </th>
+              <td class="px-3 py-2 align-top" i18n="@@legal.privacy.retention.content-period">
+                As long as the organization exists. If you delete your account, your tasks and
+                comments remain, attributed to “Former member”.
+              </td>
+            </tr>
+            <tr class="border-b border-border">
+              <th
+                scope="row"
+                class="px-3 py-2 text-left align-top font-medium"
+                i18n="@@legal.privacy.retention.sessions"
+              >
+                Sessions
+              </th>
+              <td class="px-3 py-2 align-top" i18n="@@legal.privacy.retention.sessions-period">
+                Closed after the inactivity your organization's sign-in policy sets (1 hour, 12
+                hours, 7 days or 30 days), 12 hours without an organization.
+              </td>
+            </tr>
+            <tr class="border-b border-border">
+              <th
+                scope="row"
+                class="px-3 py-2 text-left align-top font-medium"
+                i18n="@@legal.privacy.retention.codes"
+              >
+                Codes and links
+              </th>
+              <td class="px-3 py-2 align-top" i18n="@@legal.privacy.retention.codes-period">
+                Sign-in code: 10 minutes. Reset link: 30 minutes, single use.
+              </td>
+            </tr>
+            <tr class="border-b border-border">
+              <th
+                scope="row"
+                class="px-3 py-2 text-left align-top font-medium"
+                i18n="@@legal.privacy.retention.logs"
+              >
+                Logs
+              </th>
+              <td class="px-3 py-2 align-top">
+                <span
+                  class="rounded-[4px] bg-muted px-1 py-px font-mono text-xs"
+                  i18n="@@legal.placeholder.log-retention"
+                  >[LOG RETENTION PERIOD]</span
+                >
+              </td>
+            </tr>
+            <tr class="border-b border-border">
+              <th
+                scope="row"
+                class="px-3 py-2 text-left align-top font-medium"
+                i18n="@@legal.privacy.retention.backups"
+              >
+                Backups
+              </th>
+              <td class="px-3 py-2 align-top">
+                <span
+                  class="rounded-[4px] bg-muted px-1 py-px font-mono text-xs"
+                  i18n="@@legal.placeholder.backup-retention"
+                  >[BACKUP RETENTION PERIOD]</span
+                >
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="flex flex-col gap-3" aria-labelledby="privacy-hosting">
+      <h2
+        id="privacy-hosting"
+        class="text-base font-semibold"
+        i18n="@@legal.privacy.recipients.title"
+      >
+        6. Hosting and recipients
+      </h2>
+      <p i18n="@@legal.privacy.recipients.host">
+        The data is hosted by
+        <span class="rounded-[4px] bg-muted px-1 py-px font-mono text-xs"
+          >[HOSTING PROVIDER AND SERVER COUNTRY]</span
+        >. It is neither sold nor used for advertising.
+      </p>
+      <p i18n="@@legal.privacy.recipients.access">
+        It can be accessed by: the members of your organizations, according to their rights; your
+        organization's administrators; the Cadenway teams, to run the service and for support;
+        Cadenway's technical processors, within the limits of their task:
+        <span class="rounded-[4px] bg-muted px-1 py-px font-mono text-xs">[LIST OF PROCESSORS]</span
+        >.
+      </p>
+      <p i18n="@@legal.privacy.recipients.transfers">
+        Transfers outside the European Union:
+        <span class="rounded-[4px] bg-muted px-1 py-px font-mono text-xs"
+          >[TRANSFERS OUTSIDE THE EU AND SAFEGUARDS]</span
+        >.
+      </p>
+    </section>
+
+    <section class="flex flex-col gap-3" aria-labelledby="privacy-rights">
+      <h2 id="privacy-rights" class="text-base font-semibold" i18n="@@legal.privacy.rights.title">
+        7. Your rights
+      </h2>
+      <p i18n="@@legal.privacy.rights.text">
+        You have the right to access, rectify, erase, restrict, object to and port your data, and
+        the right to set instructions for what happens to it after your death.
+      </p>
+      <ul class="list-disc space-y-1.5 pl-5 marker:text-muted-foreground">
+        <li i18n="@@legal.privacy.rights.profile">
+          <span class="font-medium">From your profile:</span> edit your information, close your
+          sessions, delete your account.
+        </li>
+        <li i18n="@@legal.privacy.rights.writing">
+          <span class="font-medium">In writing:</span> to
+          <span class="rounded-[4px] bg-muted px-1 py-px font-mono text-xs">[DPO EMAIL]</span> or
+          with the form of the help page. You get an answer within one month at most.
+        </li>
+        <li i18n="@@legal.privacy.rights.complaint">
+          <span class="font-medium">Complaint:</span> if the answer does not satisfy you, you can
+          refer the matter to the supervisory authority, in France the CNIL.
+        </li>
+      </ul>
+    </section>
+
+    <section class="flex flex-col gap-3" aria-labelledby="privacy-cookies">
+      <h2 id="privacy-cookies" class="text-base font-semibold" i18n="@@legal.privacy.cookies.title">
+        8. Cookies and local storage
+      </h2>
+      <p i18n="@@legal.privacy.cookies.text">
+        Cadenway only uses the cookies the service needs: session, form protection, “Stay signed in”
+        and trusted device. The light or dark theme is remembered in your browser's local storage.
+        No advertising or audience measurement tracker is set, which is why no consent banner is
+        shown.
+      </p>
+    </section>
+
+    <section
+      class="flex flex-col gap-3 border-t border-border pt-5"
+      aria-labelledby="privacy-contact"
+    >
+      <h2 id="privacy-contact" class="text-base font-semibold" i18n="@@legal.privacy.contact.title">
+        9. Contact
+      </h2>
+      <p i18n="@@legal.privacy.contact.text">
+        For any question about your data, write to the data protection officer,
+        <span class="rounded-[4px] bg-muted px-1 py-px font-mono text-xs">[DPO EMAIL]</span>, or to
+        Cadenway support.
+      </p>
+      <a
+        routerLink="/help"
+        fragment="contact"
+        class="inline-flex h-8 w-fit items-center justify-center gap-1.5 rounded-lg border border-input px-2.5 text-sm font-medium whitespace-nowrap transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card focus-visible:outline-none"
+      >
+        <ng-icon name="phosphorEnvelopeSimpleBold" size="1rem" aria-hidden="true" />
+        <ng-container i18n="@@legal.contact-support">Contact support</ng-container>
+      </a>
+    </section>
+  </article>
+</cw-legal-layout>

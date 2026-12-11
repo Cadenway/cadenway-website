@@ -49,27 +49,61 @@ test('the English landing page links to the help page and updates the metadata',
   );
 });
 
-for (const { path, link, title } of [
-  { path: 'privacy', link: 'Privacy', title: 'Privacy policy' },
-  { path: 'terms', link: 'Terms', title: 'Terms of use' },
+for (const { path, link, title, section, placeholder } of [
+  {
+    path: 'privacy',
+    link: 'Privacy',
+    title: 'Privacy policy',
+    section: 'Privacy',
+    placeholder: '[DPO EMAIL]',
+  },
+  {
+    path: 'terms',
+    link: 'Terms',
+    title: 'Terms of use',
+    section: 'Terms of use',
+    placeholder: '[GOVERNING LAW]',
+  },
 ]) {
-  test(`the footer reaches the provisional /${path} page`, async ({ page }) => {
+  test(`the footer reaches the /${path} page, its facts still placeholders`, async ({ page }) => {
     await page.goto('./');
     await page.getByRole('contentinfo').getByRole('link', { name: link }).first().click();
 
     await expect(page).toHaveURL(new RegExp(`/${path}$`));
     await expect(page).toHaveTitle(`${title} — Cadenway`);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(title);
-    await expect(page.getByText('This document is being written')).toBeVisible();
+    await expect(page.getByText('[EFFECTIVE DATE]')).toBeVisible();
+    await expect(page.getByRole('alert')).toContainText('This document is not in force yet');
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex');
+    await expect(page.getByText(placeholder).first()).toBeVisible();
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
       'href',
       `https://cadenway.com/${path}`,
     );
 
-    await page.getByRole('main').getByRole('link', { name: 'Help' }).click();
+    const sections = page.getByRole('navigation', { name: 'Legal and help' });
+    await expect(sections.getByRole('link', { name: section })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+    await sections.getByRole('link', { name: 'Help' }).click();
     await expect(page).toHaveURL(/\/help$/);
+    await expect(sections.getByRole('link', { name: 'Help' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
   });
 }
+
+test('the privacy page sends a data question to the contact section of the help page', async ({
+  page,
+}) => {
+  await page.goto('./privacy');
+
+  await expect(
+    page.getByRole('main').getByRole('link', { name: 'Contact support' }),
+  ).toHaveAttribute('href', '/help#contact');
+});
 
 test('the footer links to the equivalent French page, named in French', async ({ page }) => {
   for (const [path, href] of [
