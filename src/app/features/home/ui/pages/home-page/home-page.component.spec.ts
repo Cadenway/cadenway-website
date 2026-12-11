@@ -1,27 +1,20 @@
-import { LOCALE_ID } from '@angular/core';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
+import { Meta, Title } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
 import { describe, expect, it } from 'vitest';
 
 import { HomePage } from './home-page.component';
 
 describe('HomePage', () => {
-  it.each([
-    ['en-US', 'http://app.cadenway.localhost/en/login'],
-    ['fr', 'http://app.cadenway.localhost/fr/login'],
-  ])(
-    'builds the sign-in call to action as <app origin>/<locale>/login in %s',
-    async (localeId, href) => {
-      TestBed.configureTestingModule({
-        providers: [provideRouter([]), { provide: LOCALE_ID, useValue: localeId }],
-      });
-      const fixture: ComponentFixture<HomePage> = TestBed.createComponent(HomePage);
-      await fixture.whenStable();
+  it('opens with the hero and describes the page with its title and lede', async () => {
+    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+    const fixture: ComponentFixture<HomePage> = TestBed.createComponent(HomePage);
+    await fixture.whenStable();
 
-      const cta: Element | null = (fixture.nativeElement as HTMLElement).querySelector(
-        'a[href*="/login"]',
-      );
-      expect(cta?.getAttribute('href')).toBe(href);
-    },
-  );
+    expect((fixture.nativeElement as HTMLElement).firstElementChild?.tagName).toBe('CW-HOME-HERO');
+    expect(TestBed.inject(Title).getTitle()).toBe('Cadenway, project management for teams');
+    expect(TestBed.inject(Meta).getTag('name="description"')?.content).toBe(
+      'Cadenway brings together your team’s tasks, sprints, specs and goals. When someone changes a status, everyone sees it at once, and almost everything can be done from the keyboard.',
+    );
+  });
 });

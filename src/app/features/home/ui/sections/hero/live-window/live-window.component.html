@@ -1,0 +1,177 @@
+<figure
+  #figure
+  class="m-0 mt-12 grid grid-cols-[minmax(0,1fr)] overflow-hidden rounded-[14px] border border-line-strong bg-background text-[13px] shadow-[0_1px_2px_var(--shadow-contact),0_40px_80px_-48px_var(--shadow-ambient)] min-[760px]:mt-14 min-[760px]:h-117.5 min-[760px]:grid-cols-[200px_minmax(0,1fr)] min-[1100px]:grid-cols-[216px_minmax(0,1fr)_272px]"
+>
+  <figcaption class="sr-only" i18n="@@home.hero.window-caption">
+    App preview: Inès, Hugo and Camille change statuses in sprint 14, and the list updates live.
+  </figcaption>
+
+  <div
+    class="hidden flex-col gap-px border-r border-line bg-canvas p-2.5 min-[760px]:flex"
+    aria-hidden="true"
+  >
+    <div class="mb-1.5 flex h-9 items-center gap-2.25 px-1.5 font-semibold">
+      <span
+        class="inline-flex size-5.5 items-center justify-center rounded-md bg-foreground text-[10px] font-bold text-background"
+        >AN</span
+      >Atelier Nord
+    </div>
+    @for (item of shortcuts; track item.icon) {
+      <div
+        class="flex h-7.5 items-center gap-2.25 rounded-[7px] px-2 whitespace-nowrap text-muted-foreground"
+      >
+        <ng-icon [name]="item.icon" size="1rem" />
+        <span>{{ item.label }}</span>
+        <span class="ml-auto text-[11px] font-medium tabular-nums">{{ item.count }}</span>
+      </div>
+    }
+    <div
+      class="mx-2 mt-3.5 mb-1 text-[11px] font-medium text-muted-foreground"
+      i18n="@@home.hero.sidebar.spaces"
+    >
+      Spaces
+    </div>
+    @for (item of spaces; track $index) {
+      <div
+        class="flex h-7.5 items-center gap-2.25 rounded-[7px] px-2 whitespace-nowrap"
+        [class.pl-7.5]="item.nested"
+        [class]="item.current ? 'bg-selected font-medium text-foreground' : 'text-muted-foreground'"
+      >
+        <ng-icon [name]="item.icon" size="1rem" />
+        <span>{{ item.label }}</span>
+      </div>
+    }
+  </div>
+
+  <div class="flex min-w-0 flex-col">
+    <div
+      class="flex h-12 items-center gap-3.5 border-b border-line pr-2.5 pl-3.5 min-[760px]:pr-3.5 min-[760px]:pl-4.5"
+    >
+      <span class="flex items-center gap-1.75 font-semibold whitespace-nowrap" aria-hidden="true">
+        <span i18n="@@home.hero.space.product">Product</span>
+        <span class="font-normal text-muted-foreground">/</span>
+        <span i18n="@@home.hero.space.sprint-14">Sprint 14</span>
+      </span>
+      <span class="hidden gap-0.5 min-[760px]:flex" aria-hidden="true">
+        <span
+          class="inline-flex h-7 items-center gap-1.5 rounded-[7px] bg-selected px-2.25 font-medium text-foreground"
+          ><ng-icon name="phosphorListBulletsBold" size="1rem" /><span i18n="@@home.hero.tab.list"
+            >List</span
+          ></span
+        >
+        <span
+          class="inline-flex h-7 items-center gap-1.5 rounded-[7px] px-2.25 text-muted-foreground"
+          ><ng-icon name="phosphorKanbanBold" size="1rem" /><span i18n="@@home.hero.tab.board"
+            >Board</span
+          ></span
+        >
+        <span
+          class="inline-flex h-7 items-center gap-1.5 rounded-[7px] px-2.25 text-muted-foreground"
+          ><ng-icon name="phosphorChartBarHorizontalBold" size="1rem" /><span
+            i18n="@@home.hero.tab.gantt"
+            >Gantt</span
+          ></span
+        >
+      </span>
+      <span class="ml-auto flex items-center gap-3">
+        <span class="hidden min-[760px]:flex" aria-hidden="true">
+          <cw-avatar-group size="xs" [max]="online.length">
+            @for (person of online; track person.name) {
+              <cw-avatar
+                presence="online"
+                [name]="person.name"
+                [labels]="onlineLabels"
+                [class]="person.avatarClass"
+              />
+            }
+          </cw-avatar-group>
+        </span>
+        <button
+          cwButton
+          variant="outline"
+          size="sm"
+          type="button"
+          class="border-line! text-xs! text-muted-foreground hover:border-line-strong! hover:text-foreground motion-reduce:hidden!"
+          [attr.aria-pressed]="paused()"
+          (click)="togglePause()"
+        >
+          {{ pauseLabel() }}
+        </button>
+      </span>
+    </div>
+
+    <div class="overflow-hidden min-[760px]:flex-1" aria-hidden="true">
+      @for (group of groups(); track group.status) {
+        <div>
+          <div
+            class="flex h-9 items-center gap-2 border-b border-line bg-muted px-3.5 text-xs font-semibold min-[760px]:px-4.5"
+          >
+            <cw-status-icon [status]="group.status" size="4" />
+            <span>{{ group.label }}</span>
+            <span class="font-normal text-muted-foreground">{{ group.rows.length }}</span>
+          </div>
+          @for (row of group.rows; track row.task.id) {
+            <div
+              class="grid h-10.5 grid-cols-[16px_minmax(0,1fr)_auto] items-center gap-2.5 border-b border-line px-3.5 transition-colors duration-400 min-[760px]:grid-cols-[16px_62px_minmax(0,1fr)_52px_74px_16px] min-[760px]:gap-3 min-[760px]:px-4.5"
+              [class]="row.cursor?.rowClass ?? ''"
+            >
+              <cw-status-icon [status]="row.status" [from]="row.from" size="4" />
+              <span class="hidden font-mono text-xs text-muted-foreground min-[760px]:inline">{{
+                row.task.id
+              }}</span>
+              <span class="flex min-w-0 items-center gap-2">
+                <span class="truncate">{{ row.task.title }}</span>
+                @if (row.cursor; as cursor) {
+                  <span
+                    class="inline-flex h-5 shrink-0 animate-pop-in items-center gap-1 rounded-[3px_9px_9px_9px] pr-1.75 pl-1.25 text-[11px] font-semibold text-white"
+                    [class]="cursor.cursorClass"
+                    ><svg viewBox="0 0 10 10" class="size-2.5" aria-hidden="true">
+                      <path d="M1 1l8 3.2-3.4 1.2L4.4 9z" fill="currentColor" /></svg
+                    >{{ cursor.firstName }}</span
+                  >
+                }
+              </span>
+              <span class="hidden min-[760px]:flex">
+                <cw-avatar-group size="xs" [max]="row.people.length">
+                  @for (person of row.people; track person.name) {
+                    <cw-avatar [name]="person.name" [class]="person.avatarClass" />
+                  }
+                </cw-avatar-group>
+              </span>
+              <span
+                class="hidden text-xs whitespace-nowrap min-[760px]:inline"
+                [class]="row.task.dueToday ? 'font-medium text-primary' : 'text-muted-foreground'"
+                >{{ row.task.due }}</span
+              >
+              <cw-priority-icon [priority]="row.task.priority" size="4" />
+            </div>
+          }
+        </div>
+      }
+    </div>
+  </div>
+
+  <div class="hidden min-w-0 flex-col border-l border-line min-[1100px]:flex" aria-hidden="true">
+    <div class="flex h-12 items-center gap-2 border-b border-line px-4 font-semibold">
+      <ng-icon name="phosphorPulseBold" size="1rem" />
+      <span i18n="@@home.hero.feed.title">Activity</span>
+      <small
+        class="ml-auto text-xs font-normal text-muted-foreground"
+        i18n="@@home.hero.space.sprint-14"
+        >Sprint 14</small
+      >
+    </div>
+    @for (entry of feed(); track entry.key) {
+      <div
+        class="flex gap-2.5 border-b border-line px-4 py-3 leading-[1.45]"
+        [class.animate-row-in]="entry.fresh"
+      >
+        <cw-avatar size="xs" [name]="entry.person.name" [class]="entry.person.avatarClass" />
+        <span
+          ><b class="font-semibold">{{ entry.person.name }}</b> {{ entry.text
+          }}<small class="mt-0.5 block text-xs text-muted-foreground">{{ entry.time }}</small></span
+        >
+      </div>
+    }
+  </div>
+</figure>

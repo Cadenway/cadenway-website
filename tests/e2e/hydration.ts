@@ -129,3 +129,127 @@ export async function expectPagesToHydrate(page: Page, paths: readonly string[])
   }
   expect(errors).toEqual([]);
 }
+
+/**
+ * Function holdComponentChunk
+ *
+ * @description
+ * Holds the lazy chunk that defines a deferred component until the returned function is called, so
+ * a test can act on the prerendered HTML of a `@defer` block before its code runs. Every script
+ * is fetched once and passed on unchanged; only the one whose compiled definition declares the
+ * selector (`selectors:[["<selector>"]]`) waits. The parent chunk, which only creates the element,
+ * is not held.
+ *
+ * @param {Page} page - The Playwright page, before it navigates.
+ * @param {string} selector - Element selector of the deferred component, such as `cw-home-live-window`.
+ * @returns {Promise<{ requested: Promise<void>; release: () => void }>} `requested` resolves when
+ *   the browser asks for the chunk; `release` lets it through.
+ */
+export async function holdComponentChunk(
+  page: Page,
+  selector: string,
+): Promise<{ requested: Promise<void>; release: () => void }> {
+  let release: () => void = () => undefined;
+  let requestedNow: () => void = () => undefined;
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const requested = new Promise<void>((resolve) => {
+    requestedNow = resolve;
+  });
+  const definition = new RegExp(`selectors:\\[\\[["'\`]${selector}["'\`]\\]\\]`, 'u');
+  await page.route('**/*.js', async (route: Route) => {
+    const response = await route.fetch();
+    const body = await response.text();
+    if (definition.test(body)) {
+      requestedNow();
+      await held;
+    }
+    await route.fulfill({ response, body });
+  });
+  return { requested, release };
+}
+
+/**
+ * Function expectEarlyClickAppliedOnce
+ *
+ * @description
+ * Checks event replay on a deferred section: with the chunk of `component` held, the page loads and
+ * hydrates around the still dehydrated block, the test keeps the prerendered `component` host and
+ * `control` nodes, and clicks the control once, before the component's code exists. That click is
+ * what wakes the block: the chunk is requested, and the control must not change while it is held.
+ * Once the chunk is released, the control must reach the expected attribute value (the click was
+ * replayed) and keep it a moment later (it was applied exactly once: a second application would
+ * undo a toggle), and both nodes must be the prerendered ones (hydration kept the DOM instead of
+ * rendering it again). Any console error, `NG0xxx` message or uncaught error fails the check.
+ *
+ * The block must not have started hydrating before the click: Angular 22 replays a click on a
+ * dehydrated block only when that click starts its hydration, and drops one that lands while
+ * another trigger's hydration is in flight. For a block that hydrates on viewport, the caller
+ * therefore keeps it below the fold (a short viewport) and the click is dispatched without
+ * scrolling.
+ *
+ * @param {Page} page - The Playwright page, pointed at a locale build.
+ * @param {{ path: string; component: string; control: string; attribute: string; value: string }} check -
+ *   The page path, the deferred component's selector, a CSS selector of the control inside it, and
+ *   the attribute and value one click gives the control.
+ * @returns {Promise<void>} Resolves once checked.
+ */
+export async function expectEarlyClickAppliedOnce(
+  page: Page,
+  check: { path: string; component: string; control: string; attribute: string; value: string },
+): Promise<void> {
+  const errors: string[] = [];
+  page.on('console', (message) => {
+    if (message.type() === 'error' || /NG0\d{3}/u.test(message.text())) errors.push(message.text());
+  });
+  page.on('pageerror', (error) => errors.push(error.message));
+  const chunk = await holdComponentChunk(page, check.component);
+  let requested = false;
+  void chunk.requested.then(() => {
+    requested = true;
+  });
+
+  await page.goto(check.path);
+  await page.waitForFunction(() => {
+    const contracts = (window as unknown as { _ejsas?: Record<string, unknown> })._ejsas;
+    return (
+      contracts !== undefined &&
+      Object.keys(contracts).length > 0 &&
+      Object.values(contracts).every((contract) => contract === undefined)
+    );
+  });
+  expect(requested, 'the block has not started hydrating before the click').toBe(false);
+  const selectors = { host: check.component, control: `${check.component} ${check.control}` };
+  await page.evaluate((keep: { host: string; control: string }) => {
+    const store = window as unknown as { prerenderedNodes?: (Element | null)[] };
+    store.prerenderedNodes = [
+      document.querySelector(keep.host),
+      document.querySelector(keep.control),
+    ];
+  }, selectors);
+  const control = page.locator(selectors.control);
+  expect(await control.getAttribute(check.attribute)).not.toBe(check.value);
+
+  await control.dispatchEvent('click');
+  await chunk.requested;
+  expect(await control.getAttribute(check.attribute), 'nothing applies while held').not.toBe(
+    check.value,
+  );
+  chunk.release();
+
+  await expect(control).toHaveAttribute(check.attribute, check.value);
+  await page.waitForTimeout(500);
+  await expect(control).toHaveAttribute(check.attribute, check.value);
+  expect(
+    await page.evaluate((keep: { host: string; control: string }) => {
+      const kept = (window as unknown as { prerenderedNodes?: (Element | null)[] })
+        .prerenderedNodes;
+      return [document.querySelector(keep.host), document.querySelector(keep.control)].map(
+        (node, index) => node !== null && node === kept?.[index],
+      );
+    }, selectors),
+    'hydration keeps the prerendered host and control',
+  ).toEqual([true, true]);
+  expect(errors).toEqual([]);
+}
