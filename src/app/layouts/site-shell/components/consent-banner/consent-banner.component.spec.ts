@@ -140,6 +140,19 @@ describe('ConsentBanner', () => {
     expect(new Set(all.map((button: HTMLButtonElement) => button.className)).size).toBe(1);
   });
 
+  it('offers no Accept all and says why in a browser without Web Locks', async () => {
+    Reflect.deleteProperty(navigator, 'locks');
+    const fixture: ComponentFixture<ConsentBanner> = await bannerWith(CATEGORIES);
+
+    expect(buttons(fixture).map((button: HTMLButtonElement) => button.textContent.trim())).toEqual([
+      'Reject all',
+      'Customize',
+    ]);
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain(
+      'This browser cannot store this choice safely, so optional cookies stay off.',
+    );
+  });
+
   it('records a refusal of every category', async () => {
     const fixture: ComponentFixture<ConsentBanner> = await bannerWith(CATEGORIES);
     const consent: SiteConsent = TestBed.inject(SiteConsent);

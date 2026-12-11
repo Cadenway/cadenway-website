@@ -15,6 +15,11 @@
           agree, and you can change your choice at any time with the Cookies link at the bottom of
           every page.
         </p>
+        @if (!consent.grantsStorable) {
+          <p class="text-muted-foreground" i18n="@@site.consent.preferences.unsafe-storage">
+            This browser cannot store this choice safely, so optional cookies stay off.
+          </p>
+        }
       } @else {
         <p class="text-muted-foreground" i18n="@@site.consent.banner.info">
           Cadenway only stores what the site needs to work: your language, theme and accessibility
@@ -33,15 +38,17 @@
         >
           Reject all
         </button>
-        <button
-          cwButton
-          type="button"
-          variant="outline"
-          (click)="void consent.acceptAll()"
-          i18n="@@site.consent.accept-all"
-        >
-          Accept all
-        </button>
+        @if (consent.grantsStorable) {
+          <button
+            cwButton
+            type="button"
+            variant="outline"
+            (click)="void consent.acceptAll()"
+            i18n="@@site.consent.accept-all"
+          >
+            Accept all
+          </button>
+        }
         <button
           cwButton
           type="button"

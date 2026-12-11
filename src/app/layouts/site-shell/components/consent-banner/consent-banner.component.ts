@@ -14,7 +14,9 @@ import { type ConsentCategory, SiteConsent } from '@core/consent';
  *
  * With non-essential categories declared, it names them and offers Accept all, Reject all and
  * Customize as three buttons of the same variant and size, so refusing is as easy as accepting
- * (CNIL); Customize opens the preferences, where no category is on in advance. With none declared
+ * (CNIL); Customize opens the preferences, where no category is on in advance. In a browser that
+ * cannot store a grant safely (`SiteConsent.grantsStorable` false, no Web Locks API), Accept all
+ * is left out, since it could not grant anything, and a short note says why. With none declared
  * (the `always` display policy only), it is an information banner: what the site stores, OK, and
  * Details, which opens the preferences.
  */
