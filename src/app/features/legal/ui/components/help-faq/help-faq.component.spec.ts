@@ -139,7 +139,7 @@ describe('HelpFaq', () => {
       button?.click();
     }
 
-    expect(toggle).toHaveBeenCalledTimes(1);
+    expect(toggle).toHaveBeenCalledExactlyOnceWith({ x: 0, y: 0 });
     expect(contact).toHaveBeenCalledTimes(1);
   });
 });

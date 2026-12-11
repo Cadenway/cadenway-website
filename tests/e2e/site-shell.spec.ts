@@ -246,6 +246,116 @@ test('the theme toggle switches to dark and the choice applies before any script
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
 });
 
+/**
+ * Records, in the page, each view transition the site starts and the reveal it animates, so a test
+ * can tell an animated theme switch from an instant one.
+ */
+function recordThemeTransitions(): void {
+  const calls = { transitions: 0, reveals: [] as string[] };
+  Object.assign(window, { themeTransitions: calls });
+  const start = document.startViewTransition.bind(document);
+  document.startViewTransition = ((update: ViewTransitionUpdateCallback) => {
+    calls.transitions += 1;
+    return start(update);
+  }) as typeof document.startViewTransition;
+  const animate = Object.getOwnPropertyDescriptor(Element.prototype, 'animate')
+    ?.value as Element['animate'];
+  Element.prototype.animate = function (
+    this: Element,
+    keyframes: Keyframe[] | PropertyIndexedKeyframes | null,
+    options?: number | KeyframeAnimationOptions,
+  ): Animation {
+    const clipPath = (keyframes as PropertyIndexedKeyframes | null)?.['clipPath'];
+    if (typeof options === 'object' && options.pseudoElement === '::view-transition-new(root)') {
+      calls.reveals.push(Array.isArray(clipPath) ? String(clipPath[0]) : '');
+    }
+    return animate.call(this, keyframes, options);
+  };
+}
+
+test('the theme toggle reveals the dark theme from the toggle, without an error', async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('console', (message) => {
+    if (message.type() === 'error') errors.push(message.text());
+  });
+  await page.addInitScript(recordThemeTransitions);
+  await page.goto('./');
+  await page.waitForLoadState('networkidle');
+  const toggle = page.getByRole('button', { name: 'Switch to dark theme' });
+  const box = await toggle.boundingBox();
+
+  await toggle.click();
+
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await expect(page.getByRole('button', { name: 'Switch to light theme' })).toBeVisible();
+  await expect(page.locator('html')).not.toHaveAttribute('data-cw-theme-transition');
+  const calls = await page.evaluate(
+    () =>
+      (window as unknown as { themeTransitions: { transitions: number; reveals: string[] } })
+        .themeTransitions,
+  );
+  expect(calls.transitions).toBe(1);
+  expect(calls.reveals).toHaveLength(1);
+  const origin = /^circle\(0% at (?<x>[\d.]+)px (?<y>[\d.]+)px\)$/u.exec(calls.reveals[0] ?? '');
+  expect(Number(origin?.groups?.['x'])).toBeCloseTo((box?.x ?? 0) + (box?.width ?? 0) / 2, 0);
+  expect(Number(origin?.groups?.['y'])).toBeCloseTo((box?.y ?? 0) + (box?.height ?? 0) / 2, 0);
+  expect(errors).toEqual([]);
+});
+
+test.describe('with reduced motion', () => {
+  test.use({ reducedMotion: 'reduce' });
+
+  test('the theme switches at once, without a view transition', async ({ page }) => {
+    await page.addInitScript(recordThemeTransitions);
+    await page.goto('./');
+    await page.waitForLoadState('networkidle');
+
+    const shown = await page
+      .getByRole('button', { name: 'Switch to dark theme' })
+      .evaluate((toggle: HTMLElement) => {
+        toggle.click();
+        return document.documentElement.getAttribute('data-theme');
+      });
+
+    expect(shown).toBe('dark');
+    expect(
+      await page.evaluate(
+        () =>
+          (window as unknown as { themeTransitions: { transitions: number } }).themeTransitions
+            .transitions,
+      ),
+    ).toBe(0);
+  });
+});
+
+test('under the site Reduce motion setting the theme switches at once', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('cadenway-accessibility', JSON.stringify({ reducedMotion: true }));
+  });
+  await page.addInitScript(recordThemeTransitions);
+  await page.goto('./');
+  await page.waitForLoadState('networkidle');
+
+  const shown = await page
+    .getByRole('button', { name: 'Switch to dark theme' })
+    .evaluate((toggle: HTMLElement) => {
+      toggle.click();
+      return document.documentElement.getAttribute('data-theme');
+    });
+
+  expect(shown).toBe('dark');
+  expect(
+    await page.evaluate(
+      () =>
+        (window as unknown as { themeTransitions: { transitions: number } }).themeTransitions
+          .transitions,
+    ),
+  ).toBe(0);
+});
+
 test.describe('with a dark system preference', () => {
   test.use({ colorScheme: 'dark' });
 

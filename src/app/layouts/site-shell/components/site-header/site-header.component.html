@@ -64,7 +64,7 @@
         class="text-muted-foreground"
         [disabled]="!ready()"
         [attr.aria-label]="themeLabel()"
-        (click)="toggleTheme()"
+        (click)="toggleTheme($event)"
       >
         <ng-icon name="phosphorMoonBold" class="dark:hidden!" aria-hidden="true" />
         <ng-icon name="phosphorSunBold" class="hidden! dark:inline-block!" aria-hidden="true" />
