@@ -153,9 +153,11 @@ describe('SiteHeader', () => {
       'Product /#views',
       'Platform /#platform',
       'Import /#import',
+      'Pricing /#pricing',
       'Product /#views',
       'Platform /#platform',
       'Import /#import',
+      'Pricing /#pricing',
     ]);
     expect(host.querySelector('[aria-current]')).toBeNull();
   });

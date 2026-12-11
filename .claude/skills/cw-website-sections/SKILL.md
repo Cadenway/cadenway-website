@@ -17,7 +17,7 @@ The home page follows `docs/maquette/source/Vitrine.dc.html` (and `VitrineMobile
 | 5 | Keyboard (`keyboard`) | A static command palette (`inert`) beside the list of shortcuts |
 | 6 | Platform (`platform`) | An index of six rows (Documents, Goals, Inbox, Automations, Dashboards, GitHub and GitLab), each with a static snippet |
 | 7 | Import (`import`) | Trello, Jira and CSV buttons switch the mapping preview |
-| 8 | Pricing (`pricing`, comparison `security`) | Monthly or yearly (2 months free), plans Free, Pro (highlighted) and Business, a seat calculator on Team, then the plan comparison table |
+| 8 | Pricing (`pricing`, comparison `compare`) | Monthly or yearly (2 months free), plans Free, Pro (highlighted) and Business, a seat calculator on Pro, then the plan comparison table |
 | 9 | FAQ (`faq`) | Accordion, the first answer open |
 | 10 | Final call | Create a free workspace, Compare plans |
 | 11 | Footer | Logo and newsletter form (email check, confirmation message), columns Product, Resources, Legal |

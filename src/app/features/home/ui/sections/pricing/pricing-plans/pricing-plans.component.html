@@ -1,0 +1,221 @@
+<div class="mb-10 flex flex-wrap items-end justify-between gap-6">
+  <div class="site-reveal max-w-180">
+    <h2
+      id="home-pricing-title"
+      class="text-[clamp(30px,3.5vw,46px)] leading-[1.08] font-semibold tracking-[-0.036em] text-balance"
+      i18n="@@home.pricing.title"
+    >
+      Pricing
+    </h2>
+    <p class="mt-4.5 max-w-[60ch] text-[17px] leading-[1.6] text-pretty text-muted-foreground">
+      {{ lede }}
+    </p>
+  </div>
+  <div
+    class="inline-flex gap-0.5 rounded-[10px] bg-muted p-0.75"
+    role="group"
+    i18n-aria-label="@@home.pricing.billing"
+    aria-label="Billing"
+  >
+    <button
+      type="button"
+      [class]="billingButtonClass"
+      [attr.aria-pressed]="billing() === 'month'"
+      (click)="billing.set('month')"
+      i18n="@@home.pricing.billing.monthly"
+    >
+      Monthly
+    </button>
+    <button
+      type="button"
+      [class]="billingButtonClass"
+      [attr.aria-pressed]="billing() === 'year'"
+      (click)="billing.set('year')"
+    >
+      <span i18n="@@home.pricing.billing.yearly">Yearly</span>&ngsp;
+      @if (freeMonths > 0) {
+        <em
+          class="text-xs font-normal text-muted-foreground not-italic"
+          i18n="@@home.pricing.billing.free-months"
+          >{freeMonths, plural, =1 {1 month free} other {{{ freeMonths }} months free}}</em
+        >
+      }
+    </button>
+  </div>
+</div>
+
+<div
+  class="site-reveal grid grid-cols-[minmax(0,1fr)] overflow-hidden rounded-[14px] border border-line-strong bg-background min-[1000px]:grid-cols-3"
+>
+  <article
+    class="flex flex-col gap-5.5 px-5.5 py-6.5 min-[760px]:px-7.5 min-[760px]:py-8"
+    aria-labelledby="home-pricing-plan-free"
+  >
+    <div>
+      <h3 id="home-pricing-plan-free" class="text-lg font-semibold tracking-[-0.02em]">
+        {{ free.name }}
+      </h3>
+      <p class="mt-1.5 text-sm leading-normal text-muted-foreground min-[760px]:min-h-10.5">
+        {{ freeAudience }}
+      </p>
+    </div>
+    <div>
+      <p class="flex min-h-12 items-baseline gap-2">
+        <b class="text-[44px] leading-none font-semibold tracking-[-0.045em] tabular-nums">{{
+          freePrice
+        }}</b>
+      </p>
+      <p class="mt-2 min-h-5 text-[13px] text-muted-foreground" i18n="@@home.pricing.free.billed">
+        No time limit, no card.
+      </p>
+    </div>
+    <a
+      cwButton
+      variant="outline"
+      [class]="cardButtonClass"
+      [href]="signUpAddress"
+      i18n="@@home.pricing.free.cta"
+      >Create a workspace</a
+    >
+    <ul [class]="featureListClass">
+      @for (line of cardLines.free; track line.id) {
+        <li class="flex gap-2.5 leading-[1.45]">
+          <ng-icon
+            name="phosphorCheckBold"
+            size="14px"
+            class="mt-0.75 shrink-0 text-muted-foreground"
+            aria-hidden="true"
+          />
+          <span>{{ line.label }}</span>
+        </li>
+      }
+    </ul>
+  </article>
+
+  <article
+    class="flex flex-col gap-5.5 border-t border-line px-5.5 py-6.5 shadow-[inset_0_3px_0_var(--primary)] min-[760px]:px-7.5 min-[760px]:py-8 min-[1000px]:border-t-0 min-[1000px]:border-l"
+    aria-labelledby="home-pricing-plan-team"
+  >
+    <div>
+      <h3 id="home-pricing-plan-team" class="text-lg font-semibold tracking-[-0.02em]">
+        {{ team.name }}
+      </h3>
+      <p
+        class="mt-1.5 text-sm leading-normal text-muted-foreground min-[760px]:min-h-10.5"
+        i18n="@@home.pricing.team.audience"
+      >
+        For growing teams that need to manage access.
+      </p>
+    </div>
+    <div>
+      <p class="flex min-h-12 items-baseline gap-2">
+        <b class="text-[44px] leading-none font-semibold tracking-[-0.045em] tabular-nums">{{
+          teamPrice()
+        }}</b>
+        <span
+          class="text-sm leading-[1.35] text-muted-foreground"
+          i18n="@@home.pricing.team.per-member"
+          >per member per month</span
+        >
+      </p>
+      <p class="mt-2 min-h-5 text-[13px] text-muted-foreground">{{ teamBilled() }}</p>
+    </div>
+    <div class="flex flex-col gap-2 rounded-[10px] bg-muted p-3.5">
+      <div class="flex items-center justify-between gap-3">
+        <label for="home-pricing-seats" class="text-sm font-medium" i18n="@@home.pricing.seats"
+          >Members</label
+        >
+        <cw-number-field
+          id="home-pricing-seats"
+          size="lg"
+          class="bg-background"
+          [min]="seatsMin"
+          [max]="seatsMax"
+          [value]="seats()"
+          (valueChange)="setSeats($event)"
+          [ariaDescribedBy]="'home-pricing-seats-total'"
+          [decrementLabel]="removeSeatLabel"
+          [incrementLabel]="addSeatLabel"
+        />
+      </div>
+      <p id="home-pricing-seats-total" class="text-[13px] text-muted-foreground" aria-live="polite">
+        {{ seatsTotal() }}
+      </p>
+    </div>
+    <a cwButton [class]="cardButtonClass" [href]="signUpAddress" i18n="@@home.pricing.team.cta"
+      >Upgrade to {{ team.name }}</a
+    >
+    <ul [class]="featureListClass">
+      <li class="text-[13px] text-muted-foreground" i18n="@@home.pricing.team.includes">
+        Everything in {{ free.name }}, plus:
+      </li>
+      @for (line of cardLines.team; track line.id) {
+        <li class="flex gap-2.5 leading-[1.45]">
+          <ng-icon
+            name="phosphorCheckBold"
+            size="14px"
+            class="mt-0.75 shrink-0 text-muted-foreground"
+            aria-hidden="true"
+          />
+          <span>{{ line.label }}</span>
+        </li>
+      }
+    </ul>
+  </article>
+
+  <article
+    class="flex flex-col gap-5.5 border-t border-line px-5.5 py-6.5 min-[760px]:px-7.5 min-[760px]:py-8 min-[1000px]:border-t-0 min-[1000px]:border-l"
+    aria-labelledby="home-pricing-plan-enterprise"
+  >
+    <div>
+      <h3 id="home-pricing-plan-enterprise" class="text-lg font-semibold tracking-[-0.02em]">
+        {{ enterprise.name }}
+      </h3>
+      <p
+        class="mt-1.5 text-sm leading-normal text-muted-foreground min-[760px]:min-h-10.5"
+        i18n="@@home.pricing.enterprise.audience"
+      >
+        For organizations with compliance requirements.
+      </p>
+    </div>
+    <div class="min-[1000px]:pb-7">
+      <p class="flex min-h-12 items-baseline gap-2">
+        <b
+          class="text-[44px] leading-none font-semibold tracking-[-0.045em]"
+          i18n="@@home.pricing.enterprise.price"
+          >On quote</b
+        >
+      </p>
+      <p
+        class="mt-2 min-h-5 text-[13px] text-muted-foreground"
+        i18n="@@home.pricing.enterprise.term"
+      >
+        Annual contract, sized to the organization.
+      </p>
+    </div>
+    <a
+      cwButton
+      variant="outline"
+      routerLink="/help"
+      [class]="cardButtonClass"
+      i18n="@@home.pricing.enterprise.cta"
+      >Contact the team</a
+    >
+    <ul [class]="featureListClass">
+      <li class="text-[13px] text-muted-foreground" i18n="@@home.pricing.enterprise.includes">
+        Everything in {{ team.name }}, plus:
+      </li>
+      @for (line of cardLines.enterprise; track line.id) {
+        <li class="flex gap-2.5 leading-[1.45]">
+          <ng-icon
+            name="phosphorCheckBold"
+            size="14px"
+            class="mt-0.75 shrink-0 text-muted-foreground"
+            aria-hidden="true"
+          />
+          <span>{{ line.label }}</span>
+        </li>
+      }
+    </ul>
+  </article>
+</div>

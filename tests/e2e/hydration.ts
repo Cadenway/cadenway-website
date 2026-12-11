@@ -285,3 +285,51 @@ export async function holdScripts(
     release: open,
   };
 }
+
+/**
+ * Function expectClickReplayedOnHydration
+ *
+ * @description
+ * Checks a control inside a `@defer (hydrate on interaction)` block: once the page has settled,
+ * every script request is held and the prerendered control is clicked, which starts the block's
+ * hydration. Once the scripts are released, the replayed click must have set the expected
+ * attribute value on the prerendered control (hydration kept the node instead of rendering it
+ * again). Any console error or uncaught error fails the check.
+ *
+ * @param {Page} page - The Playwright page, pointed at a locale build.
+ * @param {{ path: string; control: string; attribute: string; value: string }} check - The page
+ *   path, a CSS selector of the control, and the attribute and value one click gives the control.
+ * @returns {Promise<void>} Resolves once checked.
+ */
+export async function expectClickReplayedOnHydration(
+  page: Page,
+  check: { path: string; control: string; attribute: string; value: string },
+): Promise<void> {
+  const errors: string[] = [];
+  page.on('console', (message) => {
+    if (message.type() === 'error') errors.push(message.text());
+  });
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.goto(check.path);
+  await page.waitForLoadState('networkidle');
+  const control = page.locator(check.control);
+  await control.evaluate((element: Element) => {
+    (window as unknown as { prerenderedControl?: Element }).prerenderedControl = element;
+  });
+  expect(await control.getAttribute(check.attribute)).not.toBe(check.value);
+
+  const scripts = await holdScripts(page);
+  await control.click();
+  scripts.release();
+  await page.waitForLoadState('networkidle');
+
+  await expect(control).toHaveAttribute(check.attribute, check.value);
+  expect(
+    await control.evaluate(
+      (element: Element) =>
+        element === (window as unknown as { prerenderedControl?: Element }).prerenderedControl,
+    ),
+    'hydration keeps the prerendered control',
+  ).toBe(true);
+  expect(errors).toEqual([]);
+}

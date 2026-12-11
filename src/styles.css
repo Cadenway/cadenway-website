@@ -29,6 +29,7 @@
 @source '../node_modules/@cadenway/ui/fesm2022/cadenway-ui-components-priority-icon.mjs';
 @source '../node_modules/@cadenway/ui/fesm2022/cadenway-ui-components-meter.mjs';
 @source '../node_modules/@cadenway/ui/fesm2022/cadenway-ui-components-status-icon.mjs';
+@source '../node_modules/@cadenway/ui/fesm2022/cadenway-ui-components-number-field.mjs';
 
 body {
   background: var(--canvas);

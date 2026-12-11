@@ -104,6 +104,7 @@ export const SITE_NAV_LINKS: readonly SiteNavLink[] = [
   },
   { anchor: 'platform', label: $localize`:@@site.nav.platform:Platform`, sections: ['platform'] },
   { anchor: 'import', label: $localize`:@@site.nav.import:Import`, sections: ['import'] },
+  { anchor: 'pricing', label: $localize`:@@site.nav.pricing:Pricing`, sections: ['pricing'] },
 ];
 
 /**
@@ -132,4 +133,6 @@ export const SITE_FOOTER_LINKS: readonly SiteFooterLink[] = [
     label: $localize`:@@site.footer.import:Import your projects`,
     column: 'resources',
   },
+  { anchor: 'pricing', label: $localize`:@@site.footer.pricing:Pricing`, column: 'product' },
+  { anchor: 'compare', label: $localize`:@@site.footer.security:Security`, column: 'resources' },
 ];

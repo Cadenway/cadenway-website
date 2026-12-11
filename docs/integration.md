@@ -21,19 +21,19 @@ Source: `cw-seo-basics` ([Claude](../.claude/skills/cw-seo-basics/SKILL.md), [Co
 
 Source: `cw-website-sections` ([Claude](../.claude/skills/cw-website-sections/SKILL.md), [Codex](../.codex/skills/cw-website-sections/SKILL.md)).
 
-| #   | Section (anchor)                | Behavior                                                                                           |
-| --- | ------------------------------- | -------------------------------------------------------------------------------------------------- |
-| 1   | Header                          | Anchor navigation with scroll-spy, theme toggle, mobile menu, Sign in, Create a workspace          |
-| 2   | Hero (`top`)                    | Live app window replaying status changes, with a pause button                                      |
-| 3   | Views (`views`)                 | Tabs List, Board, Calendar, Gantt, Workload, Sheet                                                 |
-| 4   | Statuses (`statuses`)           | Ten statuses in three categories update a task card                                                |
-| 5   | Keyboard (`keyboard`)           | Command palette and shortcuts                                                                      |
-| 6   | Platform (`platform`)           | Index of six capabilities with snippets                                                            |
-| 7   | Import (`import`)               | Trello, Jira, CSV mapping preview                                                                  |
-| 8   | Pricing (`pricing`, `security`) | Monthly or yearly, Free, Pro, Business from the billing catalog, seat calculator, comparison table |
-| 9   | FAQ (`faq`)                     | Accordion                                                                                          |
-| 10  | Final call                      | Buttons                                                                                            |
-| 11  | Footer                          | Newsletter, Product, Resources and Legal columns                                                   |
+| #   | Section (anchor)               | Behavior                                                                                           |
+| --- | ------------------------------ | -------------------------------------------------------------------------------------------------- |
+| 1   | Header                         | Anchor navigation with scroll-spy, theme toggle, mobile menu, Sign in, Create a workspace          |
+| 2   | Hero (`top`)                   | Live app window replaying status changes, with a pause button                                      |
+| 3   | Views (`views`)                | Tabs List, Board, Calendar, Gantt, Workload, Sheet                                                 |
+| 4   | Statuses (`statuses`)          | Ten statuses in three categories update a task card                                                |
+| 5   | Keyboard (`keyboard`)          | Command palette and shortcuts                                                                      |
+| 6   | Platform (`platform`)          | Index of six capabilities with snippets                                                            |
+| 7   | Import (`import`)              | Trello, Jira, CSV mapping preview                                                                  |
+| 8   | Pricing (`pricing`, `compare`) | Monthly or yearly, Free, Pro, Business from the billing catalog, seat calculator, comparison table |
+| 9   | FAQ (`faq`)                    | Accordion                                                                                          |
+| 10  | Final call                     | Buttons                                                                                            |
+| 11  | Footer                         | Newsletter, Product, Resources and Legal columns                                                   |
 
 ## References
 

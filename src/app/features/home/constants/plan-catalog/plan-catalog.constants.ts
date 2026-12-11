@@ -19,6 +19,32 @@ export type PlanKey = 'free' | 'team' | 'enterprise';
 export type PlanInterval = 'month' | 'year';
 
 /**
+ * Type PlanFeature
+ *
+ * @description
+ * Capability a plan card lists (`BillingPlanFeature`). A plan includes the features of the smaller
+ * plans and lists only its own.
+ *
+ * @type {'social-sign-in' | 'all-views-and-documents' | 'on-demand-seats' | 'unlimited-members' | 'enforceable-two-step-verification' | 'oidc-sso' | 'space-roles' | 'email-support' | 'saml-sso' | 'scim-provisioning' | 'unlimited-audit-log' | 'siem-export' | 'uptime-sla' | 'migration-assistance' | 'priority-support'}
+ */
+export type PlanFeature =
+  | 'social-sign-in'
+  | 'all-views-and-documents'
+  | 'on-demand-seats'
+  | 'unlimited-members'
+  | 'enforceable-two-step-verification'
+  | 'oidc-sso'
+  | 'space-roles'
+  | 'email-support'
+  | 'saml-sso'
+  | 'scim-provisioning'
+  | 'unlimited-audit-log'
+  | 'siem-export'
+  | 'uptime-sla'
+  | 'migration-assistance'
+  | 'priority-support';
+
+/**
  * Interface PlanPrice
  *
  * @description
@@ -103,6 +129,18 @@ export interface PlanLimits {
    * @readonly
    */
   readonly apiCallsPerMonth: number | null;
+
+  /**
+   * Property auditLogRetentionDays
+   *
+   * @description
+   * Days the organization's audit log keeps an entry; `null` when a feature names the allowance
+   * (`unlimited-audit-log`).
+   *
+   * @type {number | null}
+   * @readonly
+   */
+  readonly auditLogRetentionDays: number | null;
   // #endregion
 }
 
@@ -161,6 +199,17 @@ export interface PlanOffer {
   readonly limits: PlanLimits;
 
   /**
+   * Property features
+   *
+   * @description
+   * Capabilities the plan adds to the smaller plans, in the order its card lists them.
+   *
+   * @type {readonly PlanFeature[]}
+   * @readonly
+   */
+  readonly features: readonly PlanFeature[];
+
+  /**
    * Property prices
    *
    * @description
@@ -181,10 +230,16 @@ export interface PlanOffer {
  * The plans of the public site, from the smallest to the largest, and the only place their display
  * names live. Keys, limits and prices come from the billing catalog of `cadenway-api-contracts`
  * (`components/billing-plans.yaml`, example `AtelierNordCatalog`): Free (`free`) includes ten
- * members, 5 GB and 10,000 API calls a month; Pro (`team`) costs 6 EUR per member per month billed monthly,
- * or 60 EUR per member per year (shown as 5 EUR a month), with 100 GB and 500,000 API calls a month;
- * Business (`enterprise`) is sold on quote, with 1 TB. Every amount excludes taxes. The hero's fine print and the pricing
- * section read their numbers here.
+ * members, 5 GB and 10,000 API calls a month; Pro (`team`) costs 6 EUR per member per month billed
+ * monthly, or 60 EUR per member per year (shown as 5 EUR a month), with 100 GB and 500,000 API calls
+ * a month; Business (`enterprise`) is sold on quote, with 1 TB and its API allowance set by
+ * contract. Every amount excludes taxes. The audit log retention is the one organization-service
+ * enforces (`openapi/public/organizations.yaml`: 90 days, two years on `enterprise`), shorter than
+ * the billing catalog's example (one year on `team`, unlimited on `enterprise`), so the site never
+ * promises entries the service deletes. The features keep every catalog key, including those no
+ * contract delivers yet (`oidc-sso`, `scim-provisioning`, `siem-export`), which the pricing section
+ * does not show. The hero's fine print and the pricing section read their names, numbers and
+ * features here.
  *
  * @type {Readonly<Record<PlanKey, PlanOffer>>}
  */
@@ -193,14 +248,33 @@ export const PLAN_CATALOG: Readonly<Record<PlanKey, PlanOffer>> = {
     plan: 'free',
     name: 'Free',
     availability: 'included',
-    limits: { seatLimit: 10, storageByteLimit: 5_000_000_000, apiCallsPerMonth: 10_000 },
+    limits: {
+      seatLimit: 10,
+      storageByteLimit: 5_000_000_000,
+      apiCallsPerMonth: 10_000,
+      auditLogRetentionDays: 90,
+    },
+    features: ['social-sign-in', 'all-views-and-documents'],
     prices: {},
   },
   team: {
     plan: 'team',
     name: 'Pro',
     availability: 'self-service',
-    limits: { seatLimit: null, storageByteLimit: 100_000_000_000, apiCallsPerMonth: 500_000 },
+    limits: {
+      seatLimit: null,
+      storageByteLimit: 100_000_000_000,
+      apiCallsPerMonth: 500_000,
+      auditLogRetentionDays: 90,
+    },
+    features: [
+      'on-demand-seats',
+      'unlimited-members',
+      'enforceable-two-step-verification',
+      'oidc-sso',
+      'space-roles',
+      'email-support',
+    ],
     prices: {
       month: { unitAmountMinorUnits: 600, monthlyUnitAmountMinorUnits: 600, currency: 'EUR' },
       year: { unitAmountMinorUnits: 6000, monthlyUnitAmountMinorUnits: 500, currency: 'EUR' },
@@ -210,7 +284,21 @@ export const PLAN_CATALOG: Readonly<Record<PlanKey, PlanOffer>> = {
     plan: 'enterprise',
     name: 'Business',
     availability: 'contact-sales',
-    limits: { seatLimit: null, storageByteLimit: 1_000_000_000_000, apiCallsPerMonth: null },
+    limits: {
+      seatLimit: null,
+      storageByteLimit: 1_000_000_000_000,
+      apiCallsPerMonth: null,
+      auditLogRetentionDays: 730,
+    },
+    features: [
+      'saml-sso',
+      'scim-provisioning',
+      'unlimited-audit-log',
+      'siem-export',
+      'uptime-sla',
+      'migration-assistance',
+      'priority-support',
+    ],
     prices: {},
   },
 };
