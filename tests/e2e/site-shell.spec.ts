@@ -121,6 +121,42 @@ test.describe('on a phone', () => {
     await expect(page.locator('html')).not.toHaveCSS('overflow', 'hidden');
   });
 
+  test('the menu closes when the keyboard focus leaves it', async ({ page }) => {
+    await page.goto('./help');
+    await page.waitForLoadState('networkidle');
+    const menu = page.getByRole('banner').locator('details');
+
+    await menu.locator('summary').click();
+    await menu.getByRole('link', { name: 'Create a workspace' }).focus();
+    await page.keyboard.press('Tab');
+
+    await expect(menu).not.toHaveAttribute('open');
+    await expect(page.locator('html')).not.toHaveCSS('overflow', 'hidden');
+  });
+
+  test('a menu opened before hydration stays open once hydrated', async ({ page }) => {
+    let release: () => void = () => undefined;
+    const held: Promise<void> = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await page.route(/\/main(?:-[^/]*)?\.js$/u, async (route) => {
+      await held;
+      await route.continue();
+    });
+    await page.goto('./help', { waitUntil: 'commit' });
+    const menu = page.getByRole('banner').locator('details');
+    await expect(menu.locator('summary')).toBeVisible();
+
+    await menu.locator('summary').click();
+    await expect(menu).toHaveAttribute('open', '');
+    release();
+    await page.waitForLoadState('networkidle');
+
+    await expect(menu).toHaveAttribute('open', '');
+    await expect(menu.getByRole('link', { name: 'Sign in' })).toBeVisible();
+    await expect(page.locator('html')).toHaveCSS('overflow', 'hidden');
+  });
+
   test.describe('without JavaScript', () => {
     test.use({ javaScriptEnabled: false });
 

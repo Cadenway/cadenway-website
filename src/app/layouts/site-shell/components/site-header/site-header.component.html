@@ -57,7 +57,12 @@
         i18n="@@site.header.create-workspace"
         >Create a workspace</a
       >
-      <details #menu class="group lg:hidden" [open]="menuOpen()" (toggle)="syncMenu(menu.open)">
+      <details
+        #menu
+        class="group lg:hidden"
+        (toggle)="syncMenu(menu.open)"
+        (focusout)="leaveMenu($event)"
+      >
         <summary
           #menuButton
           class="inline-flex size-8 cursor-pointer list-none items-center justify-center rounded-lg transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none [&::-webkit-details-marker]:hidden"
@@ -99,10 +104,19 @@
             </nav>
           }
           <div class="mt-4 grid grid-cols-2 gap-2">
-            <a cwButton variant="outline" [href]="signInAddress" i18n="@@site.header.sign-in"
+            <a
+              cwButton
+              variant="outline"
+              [href]="signInAddress"
+              i18n="@@site.header.sign-in"
+              (click)="closeMenu(false)"
               >Sign in</a
             >
-            <a cwButton [href]="signUpAddress" i18n="@@site.header.create-workspace"
+            <a
+              cwButton
+              [href]="signUpAddress"
+              i18n="@@site.header.create-workspace"
+              (click)="closeMenu(false)"
               >Create a workspace</a
             >
           </div>
