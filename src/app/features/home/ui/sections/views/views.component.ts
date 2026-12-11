@@ -1,9 +1,14 @@
 import {
+  afterNextRender,
   Component,
   computed,
   ElementRef,
+  inject,
+  Injector,
+  LOCALE_ID,
   signal,
   type Signal,
+  viewChild,
   viewChildren,
   type WritableSignal,
 } from '@angular/core';
@@ -47,6 +52,59 @@ import {
   type HomeViewsWorkloadRow,
   type HomeViewTab,
 } from './views.constants';
+
+/**
+ * Function ganttSchedulesIn
+ *
+ * @description
+ * Writes the dates of each Gantt row in the page's locale, such as "from Monday, November 2 to
+ * Friday, November 6", or the day alone for the milestone.
+ *
+ * @param {string} locale - The locale of the page.
+ * @returns {ReadonlyMap<string, string>} The dates of each row, keyed by row.
+ */
+function ganttSchedulesIn(locale: string): ReadonlyMap<string, string> {
+  const format: Intl.DateTimeFormat = new Intl.DateTimeFormat(locale, {
+    weekday: 'long',
+    month: 'long',
+    day: 'numeric',
+    timeZone: 'UTC',
+  });
+  const dateOf: (day: number) => string = (day: number): string =>
+    format.format(new Date(Date.UTC(2026, 10, day)));
+  return new Map<string, string>(
+    HOME_VIEWS_GANTT_ROWS.map((row: HomeViewsGanttRow): [string, string] => [
+      row.key,
+      row.firstDay === row.lastDay
+        ? dateOf(row.firstDay)
+        : $localize`:@@home.views.gantt.schedule:from ${dateOf(row.firstDay)}:start: to ${dateOf(row.lastDay)}:end:`,
+    ]),
+  );
+}
+
+/**
+ * Function calendarDatesIn
+ *
+ * @description
+ * Writes the full date of each calendar cell in the page's locale, such as "Tuesday, November 10".
+ *
+ * @param {string} locale - The locale of the page.
+ * @returns {ReadonlyMap<string, string>} The date of each cell, keyed by its ISO date.
+ */
+function calendarDatesIn(locale: string): ReadonlyMap<string, string> {
+  const format: Intl.DateTimeFormat = new Intl.DateTimeFormat(locale, {
+    weekday: 'long',
+    month: 'long',
+    day: 'numeric',
+    timeZone: 'UTC',
+  });
+  return new Map<string, string>(
+    HOME_VIEWS_CALENDAR_DAYS.map((day: HomeViewsCalendarDay): [string, string] => [
+      day.key,
+      format.format(new Date(`${day.key}T00:00:00Z`)),
+    ]),
+  );
+}
 
 /**
  * Component HomeViews
@@ -171,6 +229,45 @@ export class HomeViews {
   protected readonly ganttRows: readonly HomeViewsGanttRow[] = HOME_VIEWS_GANTT_ROWS;
 
   /**
+   * Property ganttSchedules
+   *
+   * @description
+   * The dates of each Gantt row in words, keyed by row: the dates a bar covers or the milestone's
+   * day, read by assistive technology beside the task name since the timeline only places them.
+   *
+   * @type {ReadonlyMap<string, string>}
+   * @readonly
+   */
+  protected readonly ganttSchedules: ReadonlyMap<string, string> = ganttSchedulesIn(
+    inject(LOCALE_ID),
+  );
+
+  /**
+   * Property calendarDates
+   *
+   * @description
+   * The full date of each calendar cell in the page's locale, keyed by cell, read by assistive
+   * technology in place of the bare day number, since the grid spans three months.
+   *
+   * @type {ReadonlyMap<string, string>}
+   * @readonly
+   */
+  protected readonly calendarDates: ReadonlyMap<string, string> = calendarDatesIn(
+    inject(LOCALE_ID),
+  );
+
+  /**
+   * Property injector
+   *
+   * @description
+   * Runs the focus move after a view switch has rendered.
+   *
+   * @type {Injector}
+   * @readonly
+   */
+  private readonly injector: Injector = inject(Injector);
+
+  /**
    * Property workloadDays
    *
    * @description
@@ -282,6 +379,18 @@ export class HomeViews {
   protected readonly selectedTabId: Signal<string> = computed(() => this.tabId(this.selected()));
 
   /**
+   * Property panel
+   *
+   * @description
+   * The tab panel that holds the selected view.
+   *
+   * @type {Signal<ElementRef<HTMLElement> | undefined>}
+   * @readonly
+   */
+  private readonly panel: Signal<ElementRef<HTMLElement> | undefined> =
+    viewChild<ElementRef<HTMLElement>>('panel');
+
+  /**
    * Property tabButtons
    *
    * @description
@@ -314,14 +423,25 @@ export class HomeViews {
    * Method select
    *
    * @description
-   * Shows a view.
+   * Shows a view. When focus was inside the view being replaced, as after a key press or click
+   * replayed once the visitor had tabbed into the view, it moves to the new view instead of
+   * falling back to the page.
    *
    * @param {HomeViewKey} key - View to show.
    */
   protected select(key: HomeViewKey): void {
     if (key === this.selected()) return;
+    const panel: HTMLElement | undefined = this.panel()?.nativeElement;
+    const focusInPanel: boolean = panel?.contains(panel.ownerDocument.activeElement) ?? false;
     this.switched.set(true);
     this.selected.set(key);
+    if (panel === undefined || !focusInPanel) return;
+    afterNextRender(
+      () => {
+        panel.querySelector<HTMLElement>('[role="region"]')?.focus();
+      },
+      { injector: this.injector },
+    );
   }
 
   /**
@@ -329,18 +449,33 @@ export class HomeViews {
    *
    * @description
    * Moves the selection and the focus to the previous (Left) or next (Right) tab, wrapping at the
-   * ends. Other keys keep their default behavior.
+   * ends. Each step starts from the selected tab, not from the tab that received the key, so
+   * presses replayed together after hydration (all aimed at the prerendered tab) still advance one
+   * tab each. Focus follows only while it is still on a tab: a press replayed after the visitor
+   * tabbed away changes the view without pulling focus back. Event replay forbids
+   * `preventDefault()` (it throws) on a press made before the page booted, so the selection is
+   * applied first and that call comes last. Other keys keep their default behavior.
    *
    * @param {KeyboardEvent} event - Key press on a tab.
-   * @param {number} index - Position of the tab that received it.
    */
-  protected onTabKeydown(event: KeyboardEvent, index: number): void {
+  protected onTabKeydown(event: KeyboardEvent): void {
     if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
-    event.preventDefault();
     const step: number = event.key === 'ArrowRight' ? 1 : this.tabs.length - 1;
-    const next: number = (index + step) % this.tabs.length;
+    const current: number = this.tabs.findIndex((tab: HomeViewTab) => tab.key === this.selected());
+    const next: number = (current + step) % this.tabs.length;
+    const buttons: HTMLButtonElement[] = this.tabButtons().map(
+      (button: ElementRef<HTMLButtonElement>) => button.nativeElement,
+    );
+    const focusInTabs: boolean = buttons.some(
+      (button: HTMLButtonElement) => button === button.ownerDocument.activeElement,
+    );
     this.select(this.tabs[next].key);
-    this.tabButtons()[next]?.nativeElement.focus();
+    if (focusInTabs) buttons[next]?.focus();
+    try {
+      event.preventDefault();
+    } catch {
+      return;
+    }
   }
 
   /**

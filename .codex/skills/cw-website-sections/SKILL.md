@@ -11,13 +11,13 @@ The home page follows `docs/maquette/source/Vitrine.dc.html` (and `VitrineMobile
 | # | Section (anchor) | Behavior |
 | --- | --- | --- |
 | 1 | Header | Sticky, blurred canvas. Links Product (`views`, `statuses`, `keyboard`), Platform, Import, Pricing, FAQ with scroll-spy; theme toggle; Sign in; Create a workspace; menu button below 1 024 px |
-| 2 | Hero (`top`) | Heading, lede, Create a free workspace and See the product, fine print with the free limit and the Team price. A live app window replays three status changes made by teammates (cursor, then the change, then the activity feed entry) every 2.2 s while visible, with a pause button; the window is decorative (`aria-hidden`) with a text caption; the settled state (every change applied, no cursor) under reduced motion |
+| 2 | Hero (`top`) | Heading, lede, Create a free workspace and See the product, fine print with the free limit and the Pro price. A live app window replays three status changes made by teammates (cursor, then the change, then the activity feed entry) every 2.2 s while visible, with a pause button; the window is decorative (`aria-hidden`) with a text caption; the settled state (every change applied, no cursor) under reduced motion |
 | 3 | Views (`views`) | Tabs List, Board, Calendar, Gantt, Workload, Sheet over the same sprint tasks; arrow keys move between tabs |
 | 4 | Statuses (`statuses`) | A task card beside the ten statuses in three categories; choosing a status or a priority updates the card |
 | 5 | Keyboard (`keyboard`) | A static command palette (`inert`) beside the list of shortcuts |
 | 6 | Platform (`platform`) | An index of six rows (Documents, Goals, Inbox, Automations, Dashboards, GitHub and GitLab), each with a static snippet |
 | 7 | Import (`import`) | Trello, Jira and CSV buttons switch the mapping preview |
-| 8 | Pricing (`pricing`, comparison `security`) | Monthly or yearly (2 months free), plans Starter, Team (highlighted) and Enterprise, a seat calculator on Team, then the plan comparison table |
+| 8 | Pricing (`pricing`, comparison `compare`) | Monthly or yearly (2 months free), plans Free, Pro (highlighted) and Business, a seat calculator on Pro, then the plan comparison table |
 | 9 | FAQ (`faq`) | Accordion, the first answer open |
 | 10 | Final call | Create a free workspace, Compare plans |
 | 11 | Footer | Logo and newsletter form (email check, confirmation message), columns Product, Resources, Legal |
@@ -31,13 +31,13 @@ There are no logos, testimonials, key figures or other social proof: do not add 
   active Stripe prices and the catalog's amounts are examples: the site shows the mockup's amounts
   below, and a release that shows them first checks they match the target environment's active
   Billing offers (interval, amount, currency, tax behavior), and that the environment already
-  enforces the ten-member, 5 GB Starter allowance (`BILLING_NEW_FREE_LIMITS_ENABLED` in
+  enforces the ten-member, 5 GB Free allowance (`BILLING_NEW_FREE_LIMITS_ENABLED` in
   cadenway-ops, existing organizations migrated). The catalog keys are `free`,
-  `team` and `enterprise`; the displayed names (Starter, Team, Enterprise) live in one source of the
+  `team` and `enterprise`; the displayed names (Free, Pro, Business) live in one source of the
   pricing feature.
-- Free (Starter): 10 members, 5 GB of storage, 10,000 API calls a month, without time limit or card.
-- Team: €6 per member per month billed monthly, or €60 per member per year (€5 a month, two months
+- Free (`free`): 10 members, 5 GB of storage, 10,000 API calls a month, without time limit or card.
+- Pro (`team`): €6 per member per month billed monthly, or €60 per member per year (€5 a month, two months
   free); seats on demand, free guests; 100 GB; 500,000 API calls a month.
-- Enterprise: on quote, annual contract.
+- Business (`enterprise`): on quote, annual contract.
 - Seat calculator: 1 to 5,000 members, buttons and arrow keys ±1, totals in whole euros excluding
   tax.

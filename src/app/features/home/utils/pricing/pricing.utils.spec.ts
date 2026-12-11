@@ -14,7 +14,7 @@ import {
  * Constant monthly
  *
  * @description
- * The monthly Team price of the catalog.
+ * The monthly Pro price of the catalog.
  *
  * @type {PlanPrice}
  */
@@ -24,7 +24,7 @@ const monthly: PlanPrice = PLAN_CATALOG.team.prices.month ?? fail('month');
  * Constant yearly
  *
  * @description
- * The yearly Team price of the catalog.
+ * The yearly Pro price of the catalog.
  *
  * @type {PlanPrice}
  */
@@ -34,13 +34,13 @@ const yearly: PlanPrice = PLAN_CATALOG.team.prices.year ?? fail('year');
  * Function fail
  *
  * @description
- * Stops the suite when the catalog has no Team price for an interval.
+ * Stops the suite when the catalog has no Pro price for an interval.
  *
  * @param {string} interval - The missing interval.
  * @returns {never} Never returns.
  */
 function fail(interval: string): never {
-  throw new Error(`The catalog has no ${interval} Team price.`);
+  throw new Error(`The catalog has no ${interval} Pro price.`);
 }
 
 describe('clampSeats', () => {
@@ -63,7 +63,7 @@ describe('clampSeats', () => {
 });
 
 describe('quoteSeats', () => {
-  it('bills 12 members 720 EUR a year on the yearly Team price, 60 EUR a month', () => {
+  it('bills 12 members 720 EUR a year on the yearly Pro price, 60 EUR a month', () => {
     expect(quoteSeats(yearly, 'year', 12)).toEqual({
       seats: 12,
       interval: 'year',
@@ -73,7 +73,7 @@ describe('quoteSeats', () => {
     });
   });
 
-  it('bills 12 members 72 EUR a month on the monthly Team price', () => {
+  it('bills 12 members 72 EUR a month on the monthly Pro price', () => {
     expect(quoteSeats(monthly, 'month', 12)).toEqual({
       seats: 12,
       interval: 'month',

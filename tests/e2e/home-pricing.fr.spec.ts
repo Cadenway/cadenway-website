@@ -30,9 +30,9 @@ test.describe('without JavaScript', () => {
     await expect(
       section.getByText(
         fr('home.pricing.lede')
-          .replace('{$FREE_PLAN}', 'Starter')
+          .replace('{$FREE_PLAN}', 'Free')
           .replace('{$SEATS}', '10')
-          .replace('{$TEAM_PLAN}', 'Team'),
+          .replace('{$TEAM_PLAN}', 'Pro'),
       ),
     ).toBeVisible();
     const billing = section.getByRole('group', { name: fr('home.pricing.billing') });
@@ -60,7 +60,7 @@ test.describe('without JavaScript', () => {
     ).toHaveAttribute('href', '/fr/help');
 
     const table = page
-      .locator('#security')
+      .locator('#compare')
       .getByRole('table', { name: fr('home.pricing.compare.table') });
     await expect(
       table.getByRole('row', { name: new RegExp(`^${fr('home.pricing.compare.api-calls')}`, 'u') }),
@@ -73,7 +73,7 @@ test.describe('without JavaScript', () => {
     const footer = page.getByRole('contentinfo');
     await expect(footer.getByRole('link', { name: fr('site.footer.security') })).toHaveAttribute(
       'href',
-      '/fr/#security',
+      '/fr/#compare',
     );
   });
 });

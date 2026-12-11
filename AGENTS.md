@@ -10,7 +10,7 @@ the skills relevant to the task.
   `VitrineMobile.dc.html` or `Legal.dc.html`) or the live mockup and its integration guide section.
 - For home page changes, use `cw-website-sections` for section order and calculator limits. Stop
   scroll reveals and the demo under `prefers-reduced-motion` as required by the sections rule.
-  Limits come from the billing catalog; before a release shows prices or the Starter allowance,
+  Limits come from the billing catalog; before a release shows prices or the Free allowance,
   check them against the target environment's active Billing offers and free-plan rollout. See the
   [pricing notes](docs/integration.md#public-site-boundaries).
 - For ownership decisions, consult the website section of the repositories document.

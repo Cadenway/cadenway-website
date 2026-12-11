@@ -16,7 +16,7 @@ test.describe('without JavaScript', () => {
     await expect(section).toHaveAttribute('aria-labelledby', 'home-pricing-title');
     await expect(section.getByRole('heading', { level: 2 })).toHaveText('Pricing');
     await expect(
-      section.getByText('Starter is free for up to 10 members, with no time limit.'),
+      section.getByText('The Free plan costs nothing for up to 10 members, with no time limit.'),
     ).toBeVisible();
 
     const billing = section.getByRole('group', { name: 'Billing' });
@@ -41,7 +41,7 @@ test.describe('without JavaScript', () => {
       'href',
       `${webappOrigin}/en/signup`,
     );
-    await expect(section.getByRole('link', { name: 'Upgrade to Team' })).toHaveAttribute(
+    await expect(section.getByRole('link', { name: 'Upgrade to Pro' })).toHaveAttribute(
       'href',
       `${webappOrigin}/en/signup`,
     );
@@ -56,7 +56,7 @@ test.describe('without JavaScript', () => {
   }) => {
     await page.goto('./');
 
-    const comparison = page.locator('#security');
+    const comparison = page.locator('#compare');
     await expect(comparison.getByRole('heading', { level: 3 })).toHaveText('Compare plans');
     await expect(comparison.getByRole('region', { name: 'Compare plans' })).toHaveAttribute(
       'tabindex',
@@ -65,9 +65,9 @@ test.describe('without JavaScript', () => {
     const table = comparison.getByRole('table', { name: 'Plan comparison' });
     await expect(table.getByRole('columnheader')).toHaveText([
       'Feature',
-      'Starter',
-      'Team',
-      'Enterprise',
+      'Free',
+      'Pro',
+      'Business',
     ]);
     await expect(table.getByRole('row', { name: /^API calls per month/u })).toContainText(
       '500,000',
@@ -83,7 +83,7 @@ test.describe('without JavaScript', () => {
     await expect(page.locator('section#pricing')).not.toContainText('$');
   });
 
-  test('the header and footer lead to the pricing and security anchors', async ({ page }) => {
+  test('the header and footer lead to the pricing and comparison anchors', async ({ page }) => {
     await page.goto('./');
 
     await expect(
@@ -98,12 +98,12 @@ test.describe('without JavaScript', () => {
     );
     await expect(footer.getByRole('link', { name: 'Security' })).toHaveAttribute(
       'href',
-      '/#security',
+      '/#compare',
     );
   });
 });
 
-test('the billing switch and the seat calculator update the Team price and total', async ({
+test('the billing switch and the seat calculator update the Pro price and total', async ({
   page,
 }) => {
   await page.goto('./#pricing');
@@ -137,8 +137,8 @@ test('the billing switch and the seat calculator update the Team price and total
 
 test('the comparison scrolls inside its focusable region on a narrow screen', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto('./#security');
-  const region = page.locator('#security').getByRole('region', { name: 'Compare plans' });
+  await page.goto('./#compare');
+  const region = page.locator('#compare').getByRole('region', { name: 'Compare plans' });
 
   expect(
     await region.evaluate((element: Element) => element.scrollWidth > element.clientWidth),

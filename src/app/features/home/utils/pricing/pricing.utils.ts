@@ -41,7 +41,7 @@ export const DEFAULT_SEATS: number = 12;
  *
  * @description
  * Billing interval the pricing section shows first, the interval Checkout uses by default
- * (`defaultCheckoutInterval` of the Team plan in the billing catalog).
+ * (`defaultCheckoutInterval` of the Pro plan in the billing catalog).
  *
  * @type {PlanInterval}
  */
@@ -172,7 +172,7 @@ export function quoteSeats(
  *
  * @description
  * Months a year of the yearly price saves against twelve monthly payments, rounded to the nearest
- * whole month: two with the Team prices (60 EUR instead of 72 EUR).
+ * whole month: two with the Pro prices (60 EUR instead of 72 EUR).
  *
  * @param {PlanPrice} monthly - Per-seat price billed every month.
  * @param {PlanPrice} yearly - Per-seat price billed every year.

@@ -8,7 +8,7 @@ import type {
  * Constant UPTIME_COMMITMENT_RATIO
  *
  * @description
- * Uptime the Enterprise plan commits to, as the billing catalog describes its `uptime-sla` feature
+ * Uptime the Business plan commits to, as the billing catalog describes its `uptime-sla` feature
  * ("99.9% uptime commitment"). The catalog publishes no number field for it.
  *
  * @type {number}
@@ -38,8 +38,8 @@ export type PlanCardItem =
  * Constant PLAN_CARD_ITEMS
  *
  * @description
- * Feature lists of the three plan cards (mockup `FEAT_FREE`, `FEAT_TEAM`, `FEAT_ENT`). The Team and
- * Enterprise lists follow an "Everything in …, plus:" header, so each card lists only what its plan
+ * Feature lists of the three plan cards (mockup `FEAT_FREE`, `FEAT_TEAM`, `FEAT_ENT`). The Pro and
+ * Business lists follow an "Everything in …, plus:" header, so each card lists only what its plan
  * adds, as the catalog does.
  *
  * @type {Readonly<Record<PlanKey, readonly PlanCardItem[]>>}
@@ -260,7 +260,7 @@ const LIMIT: ComparisonCell = { kind: 'limit' };
  * The plan comparison (mockup `CMP`), limited to what the billing catalog of
  * `cadenway-api-contracts` publishes: limits come from `PLAN_CATALOG`, and each capability row
  * names the catalog feature it stands for. Per-account two-step verification is open to every
- * account in the auth contract (`openapi/public/auth.yaml`); making it mandatory is the Team
+ * account in the auth contract (`openapi/public/auth.yaml`); making it mandatory is the Pro
  * feature `enforceable-two-step-verification`.
  *
  * @type {readonly ComparisonGroup[]}

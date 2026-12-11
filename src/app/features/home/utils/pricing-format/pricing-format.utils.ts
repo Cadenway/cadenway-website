@@ -24,7 +24,7 @@ const BYTES_PER_GIGABYTE: number = 1_000_000_000;
  * Constant DAYS_PER_YEAR
  *
  * @description
- * Days of a retention the catalog counts as one year (`auditLogRetentionDays` 365 on Team).
+ * Days of a retention the catalog counts as one year (`auditLogRetentionDays` 365 on Pro).
  *
  * @type {number}
  */

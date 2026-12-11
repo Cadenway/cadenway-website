@@ -452,6 +452,28 @@ export interface HomeViewsGanttRow {
   readonly status: HomeViewsStatus;
 
   /**
+   * Property firstDay
+   *
+   * @description
+   * Day of November 2026 the bar starts on, or the milestone's day.
+   *
+   * @type {number}
+   * @readonly
+   */
+  readonly firstDay: number;
+
+  /**
+   * Property lastDay
+   *
+   * @description
+   * Day of November 2026 the bar ends on, or the milestone's day.
+   *
+   * @type {number}
+   * @readonly
+   */
+  readonly lastDay: number;
+
+  /**
    * Property columns
    *
    * @description
@@ -1008,17 +1030,20 @@ export const HOME_VIEWS_GANTT_DAYS: readonly HomeViewsGanttDay[] = Array.from(
  * Draws a task on the Gantt.
  *
  * @param {string} id - Task key.
- * @param {string} columns - CSS `grid-column` of the bar on the timeline.
+ * @param {number} column - Timeline column the bar starts in, 1 for Monday November 2.
+ * @param {number} span - Number of days the bar covers.
  * @returns {HomeViewsGanttRow} The Gantt row.
  */
-function barOf(id: string, columns: string): HomeViewsGanttRow {
+function barOf(id: string, column: number, span: number): HomeViewsGanttRow {
   const item: HomeViewsTask = task(id);
   return {
     key: item.id,
     id: item.id,
     title: item.title,
     status: item.status,
-    columns,
+    firstDay: column + 1,
+    lastDay: column + span,
+    columns: `${String(column)} / span ${String(span)}`,
     tone: STATUS_TONES[item.status],
   };
 }
@@ -1032,17 +1057,19 @@ function barOf(id: string, columns: string): HomeViewsGanttRow {
  * @type {readonly HomeViewsGanttRow[]}
  */
 export const HOME_VIEWS_GANTT_ROWS: readonly HomeViewsGanttRow[] = [
-  barOf('CAD-471', '1 / span 5'),
-  barOf('CAD-482', '3 / span 9'),
-  barOf('CAD-479', '8 / span 2'),
-  barOf('CAD-475', '5 / span 9'),
-  barOf('CAD-484', '8 / span 5'),
-  barOf('CAD-488', '10 / span 5'),
+  barOf('CAD-471', 1, 5),
+  barOf('CAD-482', 3, 9),
+  barOf('CAD-479', 8, 2),
+  barOf('CAD-475', 5, 9),
+  barOf('CAD-484', 8, 5),
+  barOf('CAD-488', 10, 5),
   {
     key: 'milestone',
     id: null,
     title: $localize`:@@home.views.gantt.feature-freeze:Feature freeze`,
     status: 'todo',
+    firstDay: 13,
+    lastDay: 13,
     columns: '12 / span 1',
     tone: null,
   },
