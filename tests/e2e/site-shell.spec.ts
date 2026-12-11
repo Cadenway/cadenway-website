@@ -68,10 +68,22 @@ test('the header stays at the top of the viewport while the page scrolls', async
   await page.waitForLoadState('networkidle');
 
   await page.evaluate(() => {
-    window.scrollTo(0, document.documentElement.scrollHeight);
+    window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' });
   });
-  await expect.poll(async () => (await page.getByRole('banner').boundingBox())?.y).toBe(0);
-  expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+
+  expect((await page.getByRole('banner').boundingBox())?.y).toBe(0);
+});
+
+test('a footer link to another page moves the focus to its content', async ({ page }) => {
+  await page.goto('./help');
+  await page.waitForLoadState('networkidle');
+
+  await page.getByRole('contentinfo').getByRole('link', { name: 'Privacy' }).focus();
+  await page.keyboard.press('Enter');
+
+  await expect(page).toHaveURL(/\/privacy$/u);
+  await expect(page.getByRole('main')).toBeFocused();
 });
 
 test('the theme toggle switches to dark and the choice applies before any script on reload', async ({

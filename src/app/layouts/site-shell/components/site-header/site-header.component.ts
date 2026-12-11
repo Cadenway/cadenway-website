@@ -275,8 +275,10 @@ export class SiteHeader {
       const view: Window | null = this.browser.window;
       if (!view) return;
       this.theme.sync();
-      if (this.menu()?.nativeElement.open) this.syncMenu(true);
       const wide: MediaQueryList | null = this.browser.mediaQuery('(min-width: 64rem)');
+      const details: HTMLDetailsElement | undefined = this.menu()?.nativeElement;
+      if (details?.open && wide?.matches) details.open = false;
+      else if (details?.open) this.syncMenu(true);
       const onWide: () => void = (): void => {
         if (wide?.matches) this.closeMenu(false);
       };
