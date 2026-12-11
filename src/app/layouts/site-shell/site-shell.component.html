@@ -10,3 +10,11 @@
   <router-outlet />
 </main>
 <cw-site-footer />
+@defer (when consent.bannerVisible()) {
+  @if (consent.bannerVisible()) {
+    <cw-consent-banner />
+  }
+}
+@defer (when consent.preferencesRequested()) {
+  <cw-consent-preferences />
+}

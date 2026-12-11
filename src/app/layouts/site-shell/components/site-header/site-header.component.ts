@@ -19,11 +19,13 @@ import { NgIcon, provideIcons } from '@ng-icons/core';
 import {
   phosphorListBold,
   phosphorMoonBold,
+  phosphorPersonArmsSpreadBold,
   phosphorSunBold,
   phosphorXBold,
 } from '@ng-icons/phosphor-icons/bold';
 import { filter, type Subscription } from 'rxjs';
 
+import { SiteAccessibility } from '@core/accessibility';
 import { BrowserEnvironment } from '@core/browser';
 import { SiteTheme } from '@core/theme';
 import { WebappLinks } from '@core/webapp';
@@ -31,19 +33,28 @@ import {
   SITE_NAV_LINKS,
   type SiteNavLink,
 } from '../../constants/site-sections/site-sections.constants';
+import { AccessibilityPanel } from '../accessibility-panel/accessibility-panel.component';
 
 /**
  * Component SiteHeader
  *
  * @description
  * Sticky header of every public page: the logo back to the home page, the anchor navigation to the
- * home sections (`SITE_NAV_LINKS`, hidden while empty), the theme toggle, and the Sign in and
- * Create a workspace links to the web application in the language of the page.
+ * home sections (`SITE_NAV_LINKS`, hidden while empty), the Accessibility settings button, the
+ * theme toggle, and the Sign in and Create a workspace links to the web application in the language
+ * of the page.
  *
  * Behavior after hydration, in the browser only:
  * - on the home page, the link whose sections include the one crossing the middle of the viewport
  *   carries `aria-current="location"` (scroll-spy), observed again after each navigation;
- * - the theme toggle names the theme it switches to, once `SiteTheme` knows the applied one.
+ * - the theme toggle names the theme it switches to, once `SiteTheme` knows the applied one;
+ * - the Accessibility settings button opens `AccessibilityPanel`, whose code (a `@defer` block on
+ *   the first opening) never loads with the page; `SiteAccessibility` reads the stored settings
+ *   the inline script of `index.html` already applied.
+ *
+ * The Create a workspace link leaves the row below 23rem and the section links give way to the
+ * menu below 64rem; at the larger text sizes of the accessibility settings both happen at wider
+ * viewports (`site-header-cta`, `site-header-nav` and `site-header-menu` in `src/styles.css`).
  *
  * Below 64rem (1024 px at the default font size) a native disclosure (`details` and `summary`) opens the same links and both web
  * application links in a panel, so the menu and its Sign in link work before hydration and without
@@ -53,8 +64,16 @@ import {
  */
 @Component({
   selector: 'cw-site-header',
-  imports: [RouterLink, CwButton, CwLogo, NgIcon],
-  providers: [provideIcons({ phosphorListBold, phosphorMoonBold, phosphorSunBold, phosphorXBold })],
+  imports: [RouterLink, CwButton, CwLogo, NgIcon, AccessibilityPanel],
+  providers: [
+    provideIcons({
+      phosphorListBold,
+      phosphorMoonBold,
+      phosphorPersonArmsSpreadBold,
+      phosphorSunBold,
+      phosphorXBold,
+    }),
+  ],
   host: { class: 'sticky top-0 z-40 block', '(document:keydown.escape)': 'closeMenu(true)' },
   templateUrl: './site-header.component.html',
 })
@@ -130,6 +149,40 @@ export class SiteHeader {
    * @readonly
    */
   protected readonly menuLabel: string = $localize`:@@site.header.menu:Menu`;
+
+  /**
+   * Property accessibilityOpen
+   *
+   * @description
+   * Whether the accessibility settings panel is open; the panel binds it two-way.
+   *
+   * @type {WritableSignal<boolean>}
+   * @readonly
+   */
+  protected readonly accessibilityOpen: WritableSignal<boolean> = signal(false);
+
+  /**
+   * Property accessibilityRequested
+   *
+   * @description
+   * Whether the visitor opened the accessibility settings once on this page, which loads the
+   * panel's code; it stays true so the panel can play its closing animation.
+   *
+   * @type {WritableSignal<boolean>}
+   * @readonly
+   */
+  protected readonly accessibilityRequested: WritableSignal<boolean> = signal(false);
+
+  /**
+   * Property accessibility
+   *
+   * @description
+   * The accessibility settings, synchronized once hydrated.
+   *
+   * @type {SiteAccessibility}
+   * @readonly
+   */
+  private readonly accessibility: SiteAccessibility = inject(SiteAccessibility);
 
   /**
    * Property menuOpen
@@ -277,6 +330,7 @@ export class SiteHeader {
       const view: Window | null = this.browser.window;
       if (!view) return;
       this.theme.sync();
+      this.accessibility.sync();
       this.ready.set(true);
       const wide: MediaQueryList | null = this.browser.mediaQuery('(min-width: 64rem)');
       const details: HTMLDetailsElement | undefined = this.menu()?.nativeElement;
@@ -327,6 +381,17 @@ export class SiteHeader {
    */
   protected toggleTheme(): void {
     this.theme.toggle();
+  }
+
+  /**
+   * Method openAccessibility
+   *
+   * @description
+   * Opens the accessibility settings panel, loading its code the first time.
+   */
+  protected openAccessibility(): void {
+    this.accessibilityRequested.set(true);
+    this.accessibilityOpen.set(true);
   }
 
   /**

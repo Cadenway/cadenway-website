@@ -88,6 +88,27 @@ and `# cadenway.requires-notification-service: 0.4.0` in `deploy/compose.yaml`),
 gate below enforces like the webapp floor; it cannot read the support address, so check it and send
 a test message there before the first deploy of a release with the form.
 
+## Browser storage, consent and accessibility settings
+
+The site stores only what it needs to work, exempt from consent under CNIL guidance: the
+`cw_locale` cookie (nginx), and in the local storage the theme (`cadenway-theme`), the
+accessibility settings (`cadenway-accessibility`) and, once given, the cookie consent
+(`cadenway-consent`). `NECESSARY_STORAGE_ITEMS` (`src/app/core/consent`) lists them for the cookie
+preferences, opened by the footer's Cookies link; a new item goes there and in section 8 of the
+privacy policy.
+
+A non-essential cookie or tracker is declared in `OPTIONAL_CONSENT_CATEGORIES`, with a raised
+`CONSENT_POLICY_VERSION`, and its code loads nothing until `SiteConsent.granted(id)` answers true;
+it stops and clears what it set when that signal turns false. An answer holds for six months and
+for one policy version. `CONSENT_BANNER_DISPLAY_POLICY` is the one switch for the banner: it shows
+only while a non-essential category is declared (`optional-categories`, the owner's choice), or
+to every new visitor as an information banner (`always`).
+
+The accessibility settings (`SiteAccessibility`, `src/app/core/accessibility`) and the theme are
+applied before the first paint by inline scripts of `src/index.html`, as attributes of the root
+element that `src/styles.css` reads. The site sends no Content Security Policy today; one that
+does must allow these inline scripts (by hash), or they must move to a file.
+
 ## Deployment requirements
 
 - **Requires cadenway-webapp 0.2.0 or later deployed in the same environment.** The sign-in call to

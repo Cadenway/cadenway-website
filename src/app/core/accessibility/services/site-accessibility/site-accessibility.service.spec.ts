@@ -1,0 +1,187 @@
+import { PLATFORM_ID } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { afterEach, describe, expect, it, type MockInstance, vi } from 'vitest';
+
+import {
+  ACCESSIBILITY_STORAGE_KEY,
+  DEFAULT_ACCESSIBILITY_SETTINGS,
+} from '../../constants/accessibility-settings/accessibility-settings.constants';
+import { SiteAccessibility } from './site-accessibility.service';
+
+/**
+ * Constant ROOT_ATTRIBUTES
+ *
+ * @description
+ * Every attribute the settings may set on the root element.
+ *
+ * @type {readonly string[]}
+ */
+const ROOT_ATTRIBUTES: readonly string[] = [
+  'data-text-size',
+  'data-contrast',
+  'data-reduced-motion',
+  'data-underline-links',
+  'data-text-spacing',
+  'data-readable-font',
+  'data-focus',
+];
+
+/**
+ * Function accessibilityOn
+ *
+ * @description
+ * Creates the service for a platform: `browser` in a browser, `server` while prerendering.
+ *
+ * @param {'browser' | 'server'} platform - Platform id the service runs on.
+ * @returns {SiteAccessibility} The service.
+ */
+function accessibilityOn(platform: 'browser' | 'server'): SiteAccessibility {
+  TestBed.configureTestingModule({ providers: [{ provide: PLATFORM_ID, useValue: platform }] });
+  return TestBed.inject(SiteAccessibility);
+}
+
+/**
+ * Function rootAttributes
+ *
+ * @description
+ * The setting attributes present on the root element, with their values.
+ *
+ * @returns {Record<string, string>} Value by attribute name.
+ */
+function rootAttributes(): Record<string, string> {
+  const root: HTMLElement = document.documentElement;
+  return Object.fromEntries(
+    ROOT_ATTRIBUTES.filter((name: string) => root.hasAttribute(name)).map((name: string) => [
+      name,
+      root.getAttribute(name) ?? '',
+    ]),
+  );
+}
+
+describe('SiteAccessibility', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    localStorage.clear();
+    for (const name of ROOT_ATTRIBUTES) document.documentElement.removeAttribute(name);
+    TestBed.resetTestingModule();
+  });
+
+  it('keeps the defaults and touches nothing during prerender', () => {
+    localStorage.setItem(ACCESSIBILITY_STORAGE_KEY, JSON.stringify({ contrast: true }));
+    const accessibility: SiteAccessibility = accessibilityOn('server');
+
+    accessibility.sync();
+    accessibility.setSwitch('underlineLinks', true);
+    accessibility.reset();
+    expect(accessibility.settings()).toEqual(DEFAULT_ACCESSIBILITY_SETTINGS);
+    expect(rootAttributes()).toEqual({});
+  });
+
+  it('starts at the defaults and adopts the stored settings once synced', () => {
+    localStorage.setItem(
+      ACCESSIBILITY_STORAGE_KEY,
+      JSON.stringify({ textSize: 130, contrast: true, reducedMotion: true, strongFocus: true }),
+    );
+    const accessibility: SiteAccessibility = accessibilityOn('browser');
+
+    expect(accessibility.settings()).toEqual(DEFAULT_ACCESSIBILITY_SETTINGS);
+    accessibility.sync();
+    expect(accessibility.settings()).toEqual({
+      ...DEFAULT_ACCESSIBILITY_SETTINGS,
+      textSize: 130,
+      contrast: true,
+      reducedMotion: true,
+      strongFocus: true,
+    });
+    expect(accessibility.customized()).toBe(true);
+    expect(rootAttributes()).toEqual({
+      'data-text-size': '130',
+      'data-contrast': 'more',
+      'data-reduced-motion': '',
+      'data-focus': 'strong',
+    });
+  });
+
+  it('ignores a damaged or unknown stored value', () => {
+    localStorage.setItem(
+      ACCESSIBILITY_STORAGE_KEY,
+      JSON.stringify({ textSize: 400, contrast: 'yes', underlineLinks: true }),
+    );
+    const accessibility: SiteAccessibility = accessibilityOn('browser');
+    accessibility.sync();
+    expect(accessibility.settings()).toEqual({
+      ...DEFAULT_ACCESSIBILITY_SETTINGS,
+      underlineLinks: true,
+    });
+
+    localStorage.setItem(ACCESSIBILITY_STORAGE_KEY, '{not json');
+    accessibility.sync();
+    expect(accessibility.settings()).toEqual(DEFAULT_ACCESSIBILITY_SETTINGS);
+    expect(rootAttributes()).toEqual({});
+  });
+
+  it('applies and stores each change, then forgets everything on reset', () => {
+    const accessibility: SiteAccessibility = accessibilityOn('browser');
+    accessibility.sync();
+
+    accessibility.setTextSize(115);
+    accessibility.setSwitch('textSpacing', true);
+    accessibility.setSwitch('readableFont', true);
+    accessibility.setSwitch('underlineLinks', true);
+    expect(rootAttributes()).toEqual({
+      'data-text-size': '115',
+      'data-text-spacing': '',
+      'data-readable-font': '',
+      'data-underline-links': '',
+    });
+    expect(JSON.parse(localStorage.getItem(ACCESSIBILITY_STORAGE_KEY) ?? 'null')).toEqual({
+      ...DEFAULT_ACCESSIBILITY_SETTINGS,
+      textSize: 115,
+      textSpacing: true,
+      readableFont: true,
+      underlineLinks: true,
+    });
+
+    accessibility.reset();
+    expect(accessibility.settings()).toEqual(DEFAULT_ACCESSIBILITY_SETTINGS);
+    expect(accessibility.customized()).toBe(false);
+    expect(rootAttributes()).toEqual({});
+    expect(localStorage.getItem(ACCESSIBILITY_STORAGE_KEY)).toBeNull();
+  });
+
+  it('removes the stored entry when the visitor turns the last setting back off', () => {
+    const accessibility: SiteAccessibility = accessibilityOn('browser');
+    accessibility.sync();
+
+    accessibility.setSwitch('contrast', true);
+    expect(localStorage.getItem(ACCESSIBILITY_STORAGE_KEY)).not.toBeNull();
+    accessibility.setSwitch('contrast', false);
+    expect(localStorage.getItem(ACCESSIBILITY_STORAGE_KEY)).toBeNull();
+  });
+
+  it('keeps the settings for the page when the browser refuses storage', () => {
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('denied', 'SecurityError');
+    });
+    const accessibility: SiteAccessibility = accessibilityOn('browser');
+    accessibility.sync();
+
+    accessibility.setSwitch('contrast', true);
+    expect(accessibility.settings().contrast).toBe(true);
+    expect(rootAttributes()).toEqual({ 'data-contrast': 'more' });
+  });
+
+  it('follows the settings changed in another tab without storing them again', () => {
+    const accessibility: SiteAccessibility = accessibilityOn('browser');
+    accessibility.sync();
+    localStorage.setItem(ACCESSIBILITY_STORAGE_KEY, JSON.stringify({ reducedMotion: true }));
+    const write: MockInstance<Storage['setItem']> = vi.spyOn(Storage.prototype, 'setItem');
+
+    window.dispatchEvent(new StorageEvent('storage', { key: ACCESSIBILITY_STORAGE_KEY }));
+    expect(accessibility.settings().reducedMotion).toBe(true);
+    expect(rootAttributes()).toEqual({ 'data-reduced-motion': '' });
+
+    window.dispatchEvent(new StorageEvent('storage', { key: 'cadenway-theme' }));
+    expect(write).not.toHaveBeenCalled();
+  });
+});

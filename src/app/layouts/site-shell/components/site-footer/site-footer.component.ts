@@ -1,7 +1,10 @@
 import { Component, computed, inject, type Signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { provideCadenwayIcons } from '@cadenway/icons';
 import { CwLogo } from '@cadenway/ui/components/logo';
+import { NgIcon } from '@ng-icons/core';
 
+import { SiteConsent } from '@core/consent';
 import { DEFAULT_SITE_LOCALE, PageMetadata, SITE_LOCALES } from '@core/seo';
 import {
   SITE_FOOTER_LINKS,
@@ -15,16 +18,20 @@ import {
  * Footer of every public page: the logo back to the home page, then three link columns: Product
  * and Resources list home anchors from `SITE_FOOTER_LINKS` (Product is hidden while it has none),
  * Resources ends with the help page, and Legal holds the privacy policy at `/privacy` and the terms
- * at `/terms`. The bottom line carries the copyright and a
+ * at `/terms`, then the Cookies link. The Cookies link opens the cookie preferences
+ * (`SiteConsent.openPreferences()`) in place; without scripts, or opened in a new tab, it leads to
+ * the cookies section of the privacy policy. The bottom line carries the copyright and a
  * language link to the same page in the other locale. The language link names the other language in that language,
  * taken from the platform (`Intl.DisplayNames`), so no catalog carries it (`lang` and `hreflang`
- * carry its code), and is a plain link, since each locale is a separate build. The static server
+ * carry its code), after the language's flag drawn as the web application draws it (`flagFr`,
+ * `flagGb` of `@cadenway/icons`, hidden from assistive technologies), and is a plain link, since each locale is a separate build. The static server
  * remembers the locale of every page it serves in the `cw_locale` cookie, which the bare root reads,
  * so the choice holds without JavaScript.
  */
 @Component({
   selector: 'cw-site-footer',
-  imports: [RouterLink, CwLogo],
+  imports: [RouterLink, CwLogo, NgIcon],
+  providers: [provideCadenwayIcons()],
   templateUrl: './site-footer.component.html',
 })
 export class SiteFooter {
@@ -121,6 +128,41 @@ export class SiteFooter {
   })();
 
   /**
+   * Property otherFlag
+   *
+   * @description
+   * Flag icon of the other language, as the web application's language choices show it: the
+   * French flag for French, the British flag for English.
+   *
+   * @type {string}
+   * @readonly
+   */
+  protected readonly otherFlag: string = this.otherLocale === 'fr' ? 'flagFr' : 'flagGb';
+
+  /**
+   * Property cookiesHref
+   *
+   * @description
+   * Address of the privacy policy's cookies section in this build's locale, followed when the
+   * cookie preferences cannot open in place.
+   *
+   * @type {string}
+   * @readonly
+   */
+  protected readonly cookiesHref: string = `${this.metadata.pathIn(this.metadata.locale, '/privacy')}#privacy-cookies`;
+
+  /**
+   * Property consent
+   *
+   * @description
+   * Opens the cookie preferences.
+   *
+   * @type {SiteConsent}
+   * @readonly
+   */
+  private readonly consent: SiteConsent = inject(SiteConsent);
+
+  /**
    * Property otherLocaleHref
    *
    * @description
@@ -133,5 +175,24 @@ export class SiteFooter {
   protected readonly otherLocaleHref: Signal<string> = computed(() =>
     this.metadata.pathIn(this.otherLocale, this.metadata.path()),
   );
+  // #endregion
+
+  // #region Methods
+  /**
+   * Method openCookies
+   *
+   * @description
+   * Opens the cookie preferences instead of following the Cookies link. A click with a modifier
+   * key or another button keeps the link's own behavior (a new tab on the privacy policy).
+   *
+   * @param {MouseEvent} event - The click on the link.
+   */
+  protected openCookies(event: MouseEvent): void {
+    if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) {
+      return;
+    }
+    event.preventDefault();
+    this.consent.openPreferences();
+  }
   // #endregion
 }

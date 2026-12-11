@@ -83,13 +83,19 @@ export class BrowserEnvironment {
    * Method prefersReducedMotion
    *
    * @description
-   * Whether the visitor asked the system to reduce motion. Animated parts then show their final
-   * state instead of playing.
+   * Whether the visitor asked to reduce motion, on the system (`prefers-reduced-motion: reduce`)
+   * or in the site's accessibility settings (`data-reduced-motion` on the root element, the
+   * attribute the `@cadenway/ui` bricks read too). Animated parts then show their final state
+   * instead of playing.
    *
-   * @returns {boolean} True when `prefers-reduced-motion: reduce` matches.
+   * @returns {boolean} True when either asks for reduced motion; false during prerender.
    */
   public prefersReducedMotion(): boolean {
-    return this.matches('(prefers-reduced-motion: reduce)');
+    if (!this.isBrowser) return false;
+    return (
+      this.document.documentElement.hasAttribute('data-reduced-motion') ||
+      this.matches('(prefers-reduced-motion: reduce)')
+    );
   }
 
   /**
@@ -135,6 +141,23 @@ export class BrowserEnvironment {
   public writeItem(key: string, value: string): void {
     try {
       this.window?.localStorage.setItem(key, value);
+    } catch {
+      return;
+    }
+  }
+
+  /**
+   * Method removeItem
+   *
+   * @description
+   * Removes an item of the local storage. Does nothing during prerender, and ignores a browser that
+   * refuses storage.
+   *
+   * @param {string} key - Storage key.
+   */
+  public removeItem(key: string): void {
+    try {
+      this.window?.localStorage.removeItem(key);
     } catch {
       return;
     }

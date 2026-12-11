@@ -1,8 +1,9 @@
 import { Component, LOCALE_ID } from '@angular/core';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
+import { CONSENT_CATEGORIES } from '@core/consent';
 import { PageMetadata } from '@core/seo';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 
 import { SiteShell } from './site-shell.component';
 
@@ -16,6 +17,11 @@ import { SiteShell } from './site-shell.component';
 class TestPage {}
 
 describe('SiteShell', () => {
+  afterEach(() => {
+    localStorage.clear();
+    TestBed.resetTestingModule();
+  });
+
   it('focuses main after a link leads to another page, not after a fragment', async () => {
     TestBed.configureTestingModule({
       providers: [
@@ -71,5 +77,51 @@ describe('SiteShell', () => {
     expect((fixture.nativeElement as HTMLElement).firstElementChild?.getAttribute('href')).toBe(
       href,
     );
+  });
+
+  it('shows no consent banner while the site declares no non-essential category', async () => {
+    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+    const fixture: ComponentFixture<SiteShell> = TestBed.createComponent(SiteShell);
+    await fixture.whenStable();
+
+    expect((fixture.nativeElement as HTMLElement).querySelector('cw-consent-banner')).toBeNull();
+  });
+
+  it('shows the consent banner once a category is declared, until the visitor answers', async () => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        {
+          provide: CONSENT_CATEGORIES,
+          useValue: [{ id: 'analytics', label: 'audience measurement', description: 'Counts.' }],
+        },
+      ],
+    });
+    const fixture: ComponentFixture<SiteShell> = TestBed.createComponent(SiteShell);
+    await fixture.whenStable();
+    const host: HTMLElement = fixture.nativeElement as HTMLElement;
+    const banner: Element | null = host.querySelector('cw-consent-banner');
+    expect(banner?.textContent).toContain('audience measurement');
+
+    Array.from(banner?.querySelectorAll('button') ?? [])
+      .find((button: HTMLButtonElement) => button.textContent.trim() === 'Reject all')
+      ?.click();
+    await fixture.whenStable();
+    expect(host.querySelector('cw-consent-banner')).toBeNull();
+  });
+
+  it('opens the cookie preferences from the footer link', async () => {
+    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+    const fixture: ComponentFixture<SiteShell> = TestBed.createComponent(SiteShell);
+    await fixture.whenStable();
+
+    Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('footer a'))
+      .find((link: Element) => link.textContent.trim() === 'Cookies')
+      ?.dispatchEvent(new MouseEvent('click', { cancelable: true }));
+    await fixture.whenStable();
+    const dialog: HTMLElement | null = document.querySelector<HTMLElement>('[role="dialog"]');
+    expect(
+      document.getElementById(dialog?.getAttribute('aria-labelledby') ?? '')?.textContent.trim(),
+    ).toBe('Cookie preferences');
   });
 });

@@ -1,0 +1,61 @@
+<cw-sheet side="right" size="sm" [closeLabel]="closeLabel" [(open)]="open">
+  <cw-sheet-header>
+    <h2 cwSheetTitle i18n="@@site.accessibility.title">Accessibility settings</h2>
+    <p cwSheetDescription i18n="@@site.accessibility.description">
+      Adapt the site to your needs. Your settings apply at once and are kept in this browser.
+    </p>
+  </cw-sheet-header>
+  <cw-sheet-body>
+    <div class="flex flex-col gap-5">
+      <div class="flex flex-col gap-2">
+        <span
+          id="site-accessibility-text-size"
+          class="text-sm leading-5 font-medium"
+          i18n="@@site.accessibility.text-size"
+          >Text size</span
+        >
+        <cw-toggle-group
+          type="single"
+          variant="outline"
+          size="sm"
+          aria-labelledby="site-accessibility-text-size"
+          [spacing]="0"
+          [value]="'' + accessibility.settings().textSize"
+          (valueChange)="chooseTextSize($event)"
+        >
+          @for (option of textSizes; track option.value) {
+            <button cwToggleGroupItem type="button" class="flex-1" [value]="option.value">
+              {{ option.label }}
+            </button>
+          }
+        </cw-toggle-group>
+      </div>
+      @for (row of switches; track row.name) {
+        <div class="flex items-start justify-between gap-4 border-t border-border pt-4">
+          <label class="grid gap-0.5" [for]="'site-accessibility-' + row.name">
+            <span class="text-sm leading-5 font-medium">{{ row.label }}</span>
+            <span class="text-xs leading-4 text-muted-foreground">{{ row.hint }}</span>
+          </label>
+          <cw-switch
+            class="shrink-0"
+            [id]="'site-accessibility-' + row.name"
+            [checked]="accessibility.settings()[row.name]"
+            (checkedChange)="changeSwitch(row.name, $event)"
+          />
+        </div>
+      }
+    </div>
+  </cw-sheet-body>
+  <cw-sheet-footer>
+    <button
+      cwButton
+      type="button"
+      variant="outline"
+      [disabled]="!accessibility.customized()"
+      (click)="accessibility.reset()"
+      i18n="@@site.accessibility.reset"
+    >
+      Reset
+    </button>
+  </cw-sheet-footer>
+</cw-sheet>

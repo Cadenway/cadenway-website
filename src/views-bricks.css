@@ -43,6 +43,9 @@
 @source '../node_modules/@cadenway/ui/fesm2022/cadenway-ui-components-textarea.mjs';
 @source '../node_modules/@cadenway/ui/fesm2022/cadenway-ui-components-toggle.mjs';
 @source '../node_modules/@cadenway/ui/fesm2022/cadenway-ui-components-toggle-group.mjs';
+@source '../node_modules/@cadenway/ui/fesm2022/cadenway-ui-components-sheet.mjs';
+@source '../node_modules/@cadenway/ui/fesm2022/cadenway-ui-components-switch.mjs';
+@source '../node_modules/@cadenway/ui/fesm2022/cadenway-ui-components-dialog.mjs';
 
 /* Lazy entries: drawn only by the views demo's lazily loaded views. */
 @source '../node_modules/@cadenway/ui/fesm2022/cadenway-ui-components-kanban.mjs';

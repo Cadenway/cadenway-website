@@ -1,0 +1,304 @@
+import { PLATFORM_ID, type Signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import {
+  CONSENT_BANNER_DISPLAY_POLICY,
+  CONSENT_POLICY_VERSION,
+  CONSENT_STORAGE_KEY,
+  type ConsentBannerDisplay,
+  NECESSARY_STORAGE_ITEMS,
+  OPTIONAL_CONSENT_CATEGORIES,
+} from '../../constants/consent-policy/consent-policy.constants';
+import {
+  CONSENT_BANNER_DISPLAY,
+  CONSENT_CATEGORIES,
+} from '../../tokens/consent-config/consent-config.token';
+import { type ConsentCategory } from '../../models/consent-category/consent-category.interface';
+import { type ConsentRecord } from '../../models/consent-record/consent-record.interface';
+import { SiteConsent } from './site-consent.service';
+
+/**
+ * Constant ANALYTICS
+ *
+ * @description
+ * A non-essential category the tests declare, standing in for a future tracker.
+ *
+ * @type {ConsentCategory}
+ */
+const ANALYTICS: ConsentCategory = {
+  id: 'analytics',
+  label: 'Audience measurement',
+  description: 'Counts visits anonymously.',
+};
+
+/**
+ * Interface ConsentSetup
+ *
+ * @description
+ * What a test declares: the platform, the categories and the display policy.
+ */
+interface ConsentSetup {
+  // #region Properties
+  /**
+   * Property platform
+   *
+   * @description
+   * Platform id the service runs on; `browser` when omitted.
+   *
+   * @type {'browser' | 'server' | undefined}
+   * @readonly
+   */
+  readonly platform?: 'browser' | 'server';
+
+  /**
+   * Property categories
+   *
+   * @description
+   * The declared non-essential categories; the site's own list when omitted.
+   *
+   * @type {readonly ConsentCategory[] | undefined}
+   * @readonly
+   */
+  readonly categories?: readonly ConsentCategory[];
+
+  /**
+   * Property display
+   *
+   * @description
+   * The display policy; the site's own when omitted.
+   *
+   * @type {ConsentBannerDisplay | undefined}
+   * @readonly
+   */
+  readonly display?: ConsentBannerDisplay;
+  // #endregion
+}
+
+/**
+ * Function consentWith
+ *
+ * @description
+ * Creates the service for a setup.
+ *
+ * @param {ConsentSetup} setup - Platform, categories and display policy.
+ * @returns {SiteConsent} The service.
+ */
+function consentWith(setup: ConsentSetup = {}): SiteConsent {
+  TestBed.configureTestingModule({
+    providers: [
+      { provide: PLATFORM_ID, useValue: setup.platform ?? 'browser' },
+      ...(setup.categories ? [{ provide: CONSENT_CATEGORIES, useValue: setup.categories }] : []),
+      ...(setup.display ? [{ provide: CONSENT_BANNER_DISPLAY, useValue: setup.display }] : []),
+    ],
+  });
+  return TestBed.inject(SiteConsent);
+}
+
+/**
+ * Function storeRecord
+ *
+ * @description
+ * Stores a consent record as a previous visit would have.
+ *
+ * @param {Partial<ConsentRecord>} record - Fields replacing those of a fresh acceptance.
+ */
+function storeRecord(record: Partial<ConsentRecord>): void {
+  localStorage.setItem(
+    CONSENT_STORAGE_KEY,
+    JSON.stringify({
+      version: CONSENT_POLICY_VERSION,
+      decidedAt: new Date().toISOString(),
+      choices: { analytics: true },
+      ...record,
+    }),
+  );
+}
+
+describe('SiteConsent', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+    localStorage.clear();
+    TestBed.resetTestingModule();
+  });
+
+  it('declares no non-essential category and shows the banner only when one is declared', () => {
+    expect(OPTIONAL_CONSENT_CATEGORIES).toEqual([]);
+    expect(CONSENT_BANNER_DISPLAY_POLICY).toBe('optional-categories');
+  });
+
+  it('lists every item the site stores, each with a purpose and a lifetime', () => {
+    expect(NECESSARY_STORAGE_ITEMS.map((item) => [item.name, item.kind])).toEqual([
+      ['cw_locale', 'cookie'],
+      ['cadenway-theme', 'local-storage'],
+      ['cadenway-accessibility', 'local-storage'],
+      ['cadenway-consent', 'local-storage'],
+    ]);
+    for (const item of NECESSARY_STORAGE_ITEMS) {
+      expect(item.purpose).not.toBe('');
+      expect(item.lifetime).not.toBe('');
+    }
+  });
+
+  describe('with the optional-categories display policy', () => {
+    it('never shows the banner while no category is declared', () => {
+      const consent: SiteConsent = consentWith({ categories: [] });
+      consent.sync();
+
+      expect(consent.bannerVisible()).toBe(false);
+      expect(consent.granted('analytics')()).toBe(false);
+    });
+
+    it('shows the banner once a category is declared, until the visitor answers', () => {
+      const consent: SiteConsent = consentWith({ categories: [ANALYTICS] });
+
+      expect(consent.bannerVisible()).toBe(false);
+      consent.sync();
+      expect(consent.bannerVisible()).toBe(true);
+
+      consent.rejectAll();
+      expect(consent.bannerVisible()).toBe(false);
+      expect(consent.granted('analytics')()).toBe(false);
+    });
+  });
+
+  describe('with the always display policy', () => {
+    it('shows an information banner while no category is declared, until dismissed', () => {
+      const consent: SiteConsent = consentWith({ categories: [], display: 'always' });
+      consent.sync();
+
+      expect(consent.bannerVisible()).toBe(true);
+      consent.rejectAll();
+      expect(consent.bannerVisible()).toBe(false);
+      expect(JSON.parse(localStorage.getItem(CONSENT_STORAGE_KEY) ?? 'null')).toMatchObject({
+        version: CONSENT_POLICY_VERSION,
+        choices: {},
+      });
+    });
+
+    it('shows the banner with a declared category too', () => {
+      const consent: SiteConsent = consentWith({ categories: [ANALYTICS], display: 'always' });
+      consent.sync();
+
+      expect(consent.bannerVisible()).toBe(true);
+    });
+  });
+
+  it('grants nothing and shows nothing during prerender', () => {
+    storeRecord({});
+    const consent: SiteConsent = consentWith({ platform: 'server', categories: [ANALYTICS] });
+
+    consent.sync();
+    consent.acceptAll();
+    expect(consent.granted('analytics')()).toBe(false);
+    expect(consent.bannerVisible()).toBe(false);
+    expect(JSON.parse(localStorage.getItem(CONSENT_STORAGE_KEY) ?? 'null')).toMatchObject({
+      choices: { analytics: true },
+    });
+  });
+
+  it('grants nothing before the visitor accepts, then stores the answer with its date and version', () => {
+    vi.useFakeTimers({ now: new Date('2026-12-11T10:00:00Z') });
+    const consent: SiteConsent = consentWith({ categories: [ANALYTICS] });
+    consent.sync();
+    const analytics: Signal<boolean> = consent.granted('analytics');
+
+    expect(analytics()).toBe(false);
+    expect(consent.choice('analytics')).toBe(false);
+    consent.acceptAll();
+    expect(analytics()).toBe(true);
+    expect(consent.granted('unknown')()).toBe(false);
+    expect(JSON.parse(localStorage.getItem(CONSENT_STORAGE_KEY) ?? 'null')).toEqual({
+      version: CONSENT_POLICY_VERSION,
+      decidedAt: '2026-12-11T10:00:00.000Z',
+      choices: { analytics: true },
+    });
+  });
+
+  it('withdraws a category when the visitor saves the preferences with it off', () => {
+    const consent: SiteConsent = consentWith({ categories: [ANALYTICS] });
+    consent.sync();
+    consent.acceptAll();
+    consent.openPreferences();
+    expect(consent.preferencesOpen()).toBe(true);
+    expect(consent.preferencesRequested()).toBe(true);
+
+    consent.save({ analytics: false, undeclared: true });
+    expect(consent.granted('analytics')()).toBe(false);
+    expect(consent.preferencesOpen()).toBe(false);
+    expect(consent.preferencesRequested()).toBe(true);
+    expect(JSON.parse(localStorage.getItem(CONSENT_STORAGE_KEY) ?? 'null')).toMatchObject({
+      choices: { analytics: false },
+    });
+  });
+
+  it('hides the banner while the preferences are open', () => {
+    const consent: SiteConsent = consentWith({ categories: [ANALYTICS] });
+    consent.sync();
+
+    consent.openPreferences();
+    expect(consent.bannerVisible()).toBe(false);
+    consent.preferencesOpen.set(false);
+    expect(consent.bannerVisible()).toBe(true);
+  });
+
+  it('keeps a valid stored answer', () => {
+    storeRecord({});
+    const consent: SiteConsent = consentWith({ categories: [ANALYTICS] });
+    consent.sync();
+
+    expect(consent.answered()).toBe(true);
+    expect(consent.granted('analytics')()).toBe(true);
+    expect(consent.bannerVisible()).toBe(false);
+  });
+
+  it('asks again six months after the answer and forgets the expired one', () => {
+    vi.useFakeTimers({ now: new Date('2026-12-11T10:00:00Z') });
+    storeRecord({ decidedAt: '2026-06-11T10:00:01Z' });
+    const fresh: SiteConsent = consentWith({ categories: [ANALYTICS] });
+    fresh.sync();
+    expect(fresh.granted('analytics')()).toBe(true);
+    TestBed.resetTestingModule();
+
+    storeRecord({ decidedAt: '2026-06-11T10:00:00Z' });
+    const expired: SiteConsent = consentWith({ categories: [ANALYTICS] });
+    expired.sync();
+    expect(expired.granted('analytics')()).toBe(false);
+    expect(expired.bannerVisible()).toBe(true);
+    expect(localStorage.getItem(CONSENT_STORAGE_KEY)).toBeNull();
+  });
+
+  it.each([
+    ['another policy version', { version: CONSENT_POLICY_VERSION + 1 }],
+    ['a date in the future', { decidedAt: '2999-01-01T00:00:00Z' }],
+    ['a date that is not one', { decidedAt: 'yesterday' }],
+    ['no choices', { choices: undefined }],
+  ])('asks again for an answer with %s', (_reason: string, record: Partial<ConsentRecord>) => {
+    storeRecord(record);
+    const consent: SiteConsent = consentWith({ categories: [ANALYTICS] });
+    consent.sync();
+
+    expect(consent.granted('analytics')()).toBe(false);
+    expect(consent.bannerVisible()).toBe(true);
+    expect(localStorage.getItem(CONSENT_STORAGE_KEY)).toBeNull();
+  });
+
+  it('asks again when the stored answer is not JSON', () => {
+    localStorage.setItem(CONSENT_STORAGE_KEY, '{oops');
+    const consent: SiteConsent = consentWith({ categories: [ANALYTICS] });
+    consent.sync();
+
+    expect(consent.bannerVisible()).toBe(true);
+  });
+
+  it('follows an answer given in another tab', () => {
+    const consent: SiteConsent = consentWith({ categories: [ANALYTICS] });
+    consent.sync();
+    storeRecord({});
+
+    window.dispatchEvent(new StorageEvent('storage', { key: CONSENT_STORAGE_KEY }));
+    expect(consent.granted('analytics')()).toBe(true);
+    expect(consent.bannerVisible()).toBe(false);
+  });
+});

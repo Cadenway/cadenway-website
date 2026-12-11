@@ -1,0 +1,78 @@
+<section
+  class="sticky bottom-0 z-30 border-t border-border bg-popover text-popover-foreground shadow-lg"
+  aria-labelledby="site-consent-banner-title"
+>
+  <div
+    class="mx-auto flex max-w-300 flex-col gap-4 px-5 py-4 md:flex-row md:items-center md:justify-between md:px-8"
+  >
+    <div class="flex flex-col gap-1 text-sm">
+      <h2 id="site-consent-banner-title" class="font-semibold" i18n="@@site.consent.banner.title">
+        Cookies on Cadenway
+      </h2>
+      @if (categories) {
+        <p class="text-muted-foreground" i18n="@@site.consent.banner.text">
+          Cadenway would like to use optional cookies for {{ categories }}. They are set only if you
+          agree, and you can change your choice at any time with the Cookies link at the bottom of
+          every page.
+        </p>
+      } @else {
+        <p class="text-muted-foreground" i18n="@@site.consent.banner.info">
+          Cadenway only stores what the site needs to work: your language, theme and accessibility
+          settings. No tracker is used. The Cookies link at the bottom of every page lists them.
+        </p>
+      }
+    </div>
+    <div class="flex shrink-0 flex-wrap gap-2 *:flex-1 md:*:flex-none">
+      @if (categories) {
+        <button
+          cwButton
+          type="button"
+          variant="outline"
+          (click)="consent.rejectAll()"
+          i18n="@@site.consent.reject-all"
+        >
+          Reject all
+        </button>
+        <button
+          cwButton
+          type="button"
+          variant="outline"
+          (click)="consent.acceptAll()"
+          i18n="@@site.consent.accept-all"
+        >
+          Accept all
+        </button>
+        <button
+          cwButton
+          type="button"
+          variant="outline"
+          aria-haspopup="dialog"
+          (click)="consent.openPreferences()"
+          i18n="@@site.consent.customize"
+        >
+          Customize
+        </button>
+      } @else {
+        <button
+          cwButton
+          type="button"
+          variant="outline"
+          aria-haspopup="dialog"
+          (click)="consent.openPreferences()"
+          i18n="@@site.consent.details"
+        >
+          Details
+        </button>
+        <button
+          cwButton
+          type="button"
+          variant="outline"
+          (click)="consent.rejectAll()"
+          i18n="@@site.consent.acknowledge"
+        >
+          OK
+        </button>
+      }
+    </div>
+  </div>
+</section>

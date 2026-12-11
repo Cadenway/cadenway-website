@@ -69,6 +69,8 @@ async function openMenu(fixture: ComponentFixture<SiteHeader>): Promise<HTMLDeta
 describe('SiteHeader', () => {
   afterEach(() => {
     document.documentElement.removeAttribute('data-theme');
+    document.documentElement.removeAttribute('data-contrast');
+    localStorage.clear();
     document.documentElement.style.overflow = '';
     vi.unstubAllGlobals();
     TestBed.resetTestingModule();
@@ -111,6 +113,48 @@ describe('SiteHeader', () => {
 
     expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
     expect(toggle?.getAttribute('aria-label')).toBe('Switch to light theme');
+  });
+
+  it('offers the accessibility settings next to the theme toggle, only once hydrated', async () => {
+    const prerendered: ComponentFixture<SiteHeader> = await headerIn('en-US', 'server');
+    const label: string = 'button[aria-label="Accessibility settings"]';
+    expect(
+      (prerendered.nativeElement as HTMLElement).querySelector<HTMLButtonElement>(label)?.disabled,
+    ).toBe(true);
+    TestBed.resetTestingModule();
+
+    const fixture: ComponentFixture<SiteHeader> = await headerIn('en-US');
+    const button: HTMLButtonElement | null = (
+      fixture.nativeElement as HTMLElement
+    ).querySelector<HTMLButtonElement>(label);
+    expect(button?.disabled).toBe(false);
+    expect(button?.getAttribute('aria-haspopup')).toBe('dialog');
+    expect(button?.nextElementSibling?.getAttribute('aria-label')).toBe('Switch to dark theme');
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
+  });
+
+  it('loads and opens the accessibility settings on demand, then applies a setting', async () => {
+    const fixture: ComponentFixture<SiteHeader> = await headerIn('en-US');
+    const button: HTMLButtonElement | null = (
+      fixture.nativeElement as HTMLElement
+    ).querySelector<HTMLButtonElement>('button[aria-label="Accessibility settings"]');
+
+    button?.click();
+    await fixture.whenStable();
+    const dialog: HTMLElement | null = document.querySelector<HTMLElement>('[role="dialog"]');
+    expect(dialog).not.toBeNull();
+    expect(button?.getAttribute('aria-expanded')).toBe('true');
+
+    dialog?.querySelector<HTMLButtonElement>('[role="switch"]')?.click();
+    await fixture.whenStable();
+    expect(document.documentElement.getAttribute('data-contrast')).toBe('more');
+  });
+
+  it('reads the stored accessibility settings once hydrated', async () => {
+    localStorage.setItem('cadenway-accessibility', JSON.stringify({ contrast: true }));
+    await headerIn('en-US');
+
+    expect(document.documentElement.getAttribute('data-contrast')).toBe('more');
   });
 
   it('follows the opened menu and locks the page scroll, under one summary name', async () => {

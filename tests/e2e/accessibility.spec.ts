@@ -1,0 +1,205 @@
+import { expect, type Page, test } from '@playwright/test';
+
+/**
+ * Opens the accessibility settings from the header once the page is hydrated.
+ *
+ * @param page - The page under test.
+ */
+async function openSettings(page: Page): Promise<void> {
+  await page.waitForLoadState('networkidle');
+  await page.getByRole('button', { name: 'Accessibility settings' }).click();
+  await expect(page.getByRole('dialog', { name: 'Accessibility settings' })).toBeVisible();
+}
+
+test('the panel code loads only when the visitor opens the settings', async ({ page }) => {
+  const scripts: string[] = [];
+  page.on('response', (response) => {
+    if (response.url().endsWith('.js')) scripts.push(response.url());
+  });
+  await page.goto('./');
+  await page.waitForLoadState('networkidle');
+  const before: number = scripts.length;
+
+  await page.getByRole('button', { name: 'Accessibility settings' }).click();
+  await expect(page.getByRole('dialog', { name: 'Accessibility settings' })).toBeVisible();
+  expect(scripts.length).toBeGreaterThan(before);
+});
+
+test('each setting applies at once and every setting comes back before any script on reload', async ({
+  page,
+}) => {
+  await page.goto('./help');
+  await openSettings(page);
+  const dialog = page.getByRole('dialog', { name: 'Accessibility settings' });
+  const root = page.locator('html');
+  const baseSize: string = await page
+    .locator('h1')
+    .evaluate((heading) => getComputedStyle(heading).fontSize);
+
+  await dialog.getByRole('radio', { name: '130%' }).click();
+  for (const name of [
+    /^Increase contrast/u,
+    /^Reduce motion/u,
+    /^Underline links/u,
+    /^Increase text spacing/u,
+    /^Readable font/u,
+    /^Stronger focus indicator/u,
+  ]) {
+    await dialog.getByRole('switch', { name }).click();
+    await expect(dialog.getByRole('switch', { name })).toHaveAttribute('aria-checked', 'true');
+  }
+  await expect(root).toHaveAttribute('data-text-size', '130');
+  await expect(root).toHaveAttribute('data-contrast', 'more');
+  await expect(root).toHaveAttribute('data-reduced-motion', '');
+  await expect(root).toHaveAttribute('data-underline-links', '');
+  await expect(root).toHaveAttribute('data-text-spacing', '');
+  await expect(root).toHaveAttribute('data-readable-font', '');
+  await expect(root).toHaveAttribute('data-focus', 'strong');
+
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await expect(page.getByRole('button', { name: 'Accessibility settings' })).toBeFocused();
+
+  await page.route('**/*.js', (route) => route.abort());
+  await page.reload();
+  await expect(root).toHaveAttribute('data-text-size', '130');
+  await expect(root).toHaveAttribute('data-focus', 'strong');
+  const heading = page.locator('h1');
+  const style = await heading.evaluate((element) => {
+    const computed: CSSStyleDeclaration = getComputedStyle(element);
+    return {
+      fontSize: Number.parseFloat(computed.fontSize),
+      letterSpacing: Number.parseFloat(computed.letterSpacing),
+      fontFamily: computed.fontFamily,
+    };
+  });
+  expect(style.fontSize).toBeCloseTo(Number.parseFloat(baseSize) * 1.3, 0);
+  expect(style.letterSpacing).toBeCloseTo(style.fontSize * 0.12, 0);
+  expect(style.fontFamily).toContain('Verdana');
+  const link = page.getByRole('contentinfo').getByRole('link', { name: 'Help' });
+  await expect(link).toHaveCSS('text-decoration-line', 'underline');
+});
+
+test('the settings follow WCAG 1.4.12 text spacing and stop the motion', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem(
+      'cadenway-accessibility',
+      JSON.stringify({ textSpacing: true, reducedMotion: true, contrast: true }),
+    );
+  });
+  await page.goto('./privacy');
+
+  const paragraph = page.getByRole('main').locator('p:not(:last-child)').first();
+  const spacing = await paragraph.evaluate((element) => {
+    const computed: CSSStyleDeclaration = getComputedStyle(element);
+    const size: number = Number.parseFloat(computed.fontSize);
+    return {
+      lineHeight: Number.parseFloat(computed.lineHeight) / size,
+      wordSpacing: Number.parseFloat(computed.wordSpacing) / size,
+      paragraph: Number.parseFloat(computed.marginBlockEnd) / size,
+    };
+  });
+  expect(spacing.lineHeight).toBeCloseTo(1.5, 1);
+  expect(spacing.wordSpacing).toBeCloseTo(0.16, 2);
+  expect(spacing.paragraph).toBeCloseTo(2, 1);
+  await expect(page.locator('html')).toHaveCSS('scroll-behavior', 'auto');
+  const muted: string = await page.evaluate(() => {
+    const probe: HTMLSpanElement = document.createElement('span');
+    probe.className = 'text-muted-foreground';
+    document.body.append(probe);
+    const color: string = getComputedStyle(probe).color;
+    probe.remove();
+    return color;
+  });
+  expect(muted).toBe(await page.locator('body').evaluate((body) => getComputedStyle(body).color));
+});
+
+test('reset returns the site to its design', async ({ page }) => {
+  await page.addInitScript(() => {
+    if (sessionStorage.getItem('seeded') !== null) return;
+    sessionStorage.setItem('seeded', '1');
+    localStorage.setItem('cadenway-accessibility', JSON.stringify({ textSize: 115 }));
+  });
+  await page.goto('./');
+  await openSettings(page);
+  const dialog = page.getByRole('dialog', { name: 'Accessibility settings' });
+  await expect(dialog.getByRole('radio', { name: '115%' })).toHaveAttribute('aria-checked', 'true');
+
+  await dialog.getByRole('button', { name: 'Reset' }).click();
+  await expect(page.locator('html')).not.toHaveAttribute('data-text-size');
+  await expect(dialog.getByRole('radio', { name: '100%' })).toHaveAttribute('aria-checked', 'true');
+  await expect(dialog.getByRole('button', { name: 'Reset' })).toBeDisabled();
+  expect(await page.evaluate(() => localStorage.getItem('cadenway-accessibility'))).toBeNull();
+});
+
+test('the settings work from the keyboard alone', async ({ page }) => {
+  await page.goto('./help');
+  await page.waitForLoadState('networkidle');
+  await page.getByRole('button', { name: 'Accessibility settings' }).focus();
+  await page.keyboard.press('Enter');
+  const dialog = page.getByRole('dialog', { name: 'Accessibility settings' });
+  await expect(dialog).toBeVisible();
+
+  const contrast = dialog.getByRole('switch', { name: /^Increase contrast/u });
+  await contrast.focus();
+  await page.keyboard.press('Space');
+  await expect(contrast).toHaveAttribute('aria-checked', 'true');
+  await expect(page.locator('html')).toHaveAttribute('data-contrast', 'more');
+});
+
+for (const theme of ['light', 'dark'] as const) {
+  test(`on a phone in the ${theme} theme, the panel fits and the page never scrolls sideways`, async ({
+    page,
+  }) => {
+    await page.addInitScript((value: string) => {
+      localStorage.setItem('cadenway-theme', value);
+      localStorage.setItem('cadenway-accessibility', JSON.stringify({ textSize: 130 }));
+    }, theme);
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto('./');
+    await openSettings(page);
+
+    const box = await page.getByRole('dialog', { name: 'Accessibility settings' }).boundingBox();
+    expect((box?.x ?? -1) >= 0 && (box?.x ?? 0) + (box?.width ?? 0) <= 375).toBe(true);
+    await page.keyboard.press('Escape');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      375,
+    );
+  });
+}
+
+for (const [width, textSize] of [
+  [375, 115],
+  [375, 130],
+  [320, 130],
+  [1024, 115],
+  [1024, 130],
+  [1120, 115],
+  [1216, 130],
+] as const) {
+  test(`at ${String(width)} px with text at ${String(textSize)}%, the header keeps its controls in view`, async ({
+    page,
+  }) => {
+    await page.addInitScript((size: number) => {
+      localStorage.setItem('cadenway-accessibility', JSON.stringify({ textSize: size }));
+    }, textSize);
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto('./');
+    await page.waitForLoadState('networkidle');
+
+    const banner = page.getByRole('banner');
+    await expect(banner.getByRole('button', { name: 'Accessibility settings' })).toBeVisible();
+    const rightmost: number = await banner.evaluate((header) =>
+      Math.max(
+        ...Array.from(header.querySelectorAll('a, button, summary'))
+          .map((control) => control.getBoundingClientRect())
+          .filter((box) => box.width > 0 && box.top < 80)
+          .map((box) => box.right),
+      ),
+    );
+    expect(rightmost).toBeLessThanOrEqual(width);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      width,
+    );
+  });
+}

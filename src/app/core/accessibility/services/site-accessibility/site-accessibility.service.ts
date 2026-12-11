@@ -1,0 +1,238 @@
+import {
+  computed,
+  DOCUMENT,
+  inject,
+  Service,
+  signal,
+  type Signal,
+  type WritableSignal,
+} from '@angular/core';
+
+import { BrowserEnvironment } from '@core/browser';
+import {
+  ACCESSIBILITY_ATTRIBUTES,
+  ACCESSIBILITY_STORAGE_KEY,
+  ACCESSIBILITY_TEXT_SIZE_ATTRIBUTE,
+  ACCESSIBILITY_TEXT_SIZES,
+  DEFAULT_ACCESSIBILITY_SETTINGS,
+} from '../../constants/accessibility-settings/accessibility-settings.constants';
+import {
+  type AccessibilitySettings,
+  type AccessibilitySwitch,
+  type AccessibilityTextSize,
+} from '../../models/accessibility-settings/accessibility-settings.interface';
+
+/**
+ * Service SiteAccessibility
+ *
+ * @description
+ * The accessibility settings of the public site (text size, contrast, motion, link underlines, text
+ * spacing, readable font, focus indicator). The inline script of `index.html` applies the stored
+ * settings to the root element before the first paint, so no page flashes the design defaults;
+ * `src/styles.css` adapts the page from those attributes. Like `SiteTheme`, this service never
+ * decides during render: `settings` holds the defaults on the prerender and the first browser
+ * render, and `sync()`, called from `afterNextRender`, reads the stored settings and follows the
+ * ones changed in another tab. `update()` and `reset()` apply and store at once; a browser that
+ * refuses storage keeps the settings for the page. A stored value that is not a known setting is
+ * ignored, so a damaged entry falls back to the defaults.
+ */
+@Service()
+export class SiteAccessibility {
+  // #region Properties
+  /**
+   * Property document
+   *
+   * @description
+   * Document whose root element carries the setting attributes.
+   *
+   * @type {Document}
+   * @readonly
+   */
+  private readonly document: Document = inject(DOCUMENT);
+
+  /**
+   * Property browser
+   *
+   * @description
+   * Gate to the local storage, inactive during prerender.
+   *
+   * @type {BrowserEnvironment}
+   * @readonly
+   */
+  private readonly browser: BrowserEnvironment = inject(BrowserEnvironment);
+
+  /**
+   * Property current
+   *
+   * @description
+   * Writable state behind `settings`.
+   *
+   * @type {WritableSignal<AccessibilitySettings>}
+   * @readonly
+   */
+  private readonly current: WritableSignal<AccessibilitySettings> = signal(
+    DEFAULT_ACCESSIBILITY_SETTINGS,
+  );
+
+  /**
+   * Property settings
+   *
+   * @description
+   * The settings applied, once `sync()` ran in the browser; the defaults before.
+   *
+   * @type {Signal<AccessibilitySettings>}
+   * @readonly
+   */
+  public readonly settings: Signal<AccessibilitySettings> = this.current.asReadonly();
+
+  /**
+   * Property customized
+   *
+   * @description
+   * Whether any setting differs from the design defaults, which is when Reset has an effect.
+   *
+   * @type {Signal<boolean>}
+   * @readonly
+   */
+  public readonly customized: Signal<boolean> = computed(() => {
+    const settings: AccessibilitySettings = this.current();
+    return (Object.keys(DEFAULT_ACCESSIBILITY_SETTINGS) as (keyof AccessibilitySettings)[]).some(
+      (key: keyof AccessibilitySettings) => settings[key] !== DEFAULT_ACCESSIBILITY_SETTINGS[key],
+    );
+  });
+
+  /**
+   * Property following
+   *
+   * @description
+   * Whether the service already listens for the settings changed in another tab.
+   *
+   * @type {boolean}
+   */
+  private following: boolean = false;
+  // #endregion
+
+  // #region Methods
+  /**
+   * Method sync
+   *
+   * @description
+   * Reads the stored settings, applies them (the inline script already did, so this changes
+   * nothing visible), then follows the settings changed in another tab of the site (the `storage`
+   * event) without writing them back. Call it from `afterNextRender`; it does nothing during
+   * prerender.
+   */
+  public sync(): void {
+    if (!this.browser.isBrowser) return;
+    this.apply(this.stored());
+    if (this.following) return;
+    this.following = true;
+    this.browser.window?.addEventListener('storage', (event: StorageEvent) => {
+      if (event.key !== ACCESSIBILITY_STORAGE_KEY && event.key !== null) return;
+      this.apply(this.stored());
+    });
+  }
+
+  /**
+   * Method setTextSize
+   *
+   * @description
+   * Applies and stores a text size.
+   *
+   * @param {AccessibilityTextSize} textSize - The size, in percent.
+   */
+  public setTextSize(textSize: AccessibilityTextSize): void {
+    this.update({ ...this.current(), textSize });
+  }
+
+  /**
+   * Method setSwitch
+   *
+   * @description
+   * Turns a setting on or off, applies it and stores the settings.
+   *
+   * @param {AccessibilitySwitch} name - The setting.
+   * @param {boolean} on - Whether it is on.
+   */
+  public setSwitch(name: AccessibilitySwitch, on: boolean): void {
+    this.update({ ...this.current(), [name]: on });
+  }
+
+  /**
+   * Method reset
+   *
+   * @description
+   * Returns to the design defaults and removes the stored settings.
+   */
+  public reset(): void {
+    if (!this.browser.isBrowser) return;
+    this.apply(DEFAULT_ACCESSIBILITY_SETTINGS);
+    this.browser.removeItem(ACCESSIBILITY_STORAGE_KEY);
+  }
+
+  /**
+   * Method update
+   *
+   * @description
+   * Applies settings and stores them, or removes the stored entry when they equal the defaults.
+   *
+   * @param {AccessibilitySettings} settings - The complete settings.
+   */
+  private update(settings: AccessibilitySettings): void {
+    if (!this.browser.isBrowser) return;
+    this.apply(settings);
+    if (this.customized()) {
+      this.browser.writeItem(ACCESSIBILITY_STORAGE_KEY, JSON.stringify(settings));
+    } else {
+      this.browser.removeItem(ACCESSIBILITY_STORAGE_KEY);
+    }
+  }
+
+  /**
+   * Method stored
+   *
+   * @description
+   * The settings kept in the local storage, each unknown or missing value replaced by its default.
+   *
+   * @returns {AccessibilitySettings} The settings to apply.
+   */
+  private stored(): AccessibilitySettings {
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(this.browser.readItem(ACCESSIBILITY_STORAGE_KEY) ?? 'null');
+    } catch {
+      return DEFAULT_ACCESSIBILITY_SETTINGS;
+    }
+    if (typeof parsed !== 'object' || parsed === null) return DEFAULT_ACCESSIBILITY_SETTINGS;
+    const raw: Partial<Record<keyof AccessibilitySettings, unknown>> = parsed;
+    const textSize: AccessibilityTextSize =
+      ACCESSIBILITY_TEXT_SIZES.find((size: AccessibilityTextSize) => size === raw.textSize) ??
+      DEFAULT_ACCESSIBILITY_SETTINGS.textSize;
+    const settings: Record<AccessibilitySwitch, boolean> = { ...DEFAULT_ACCESSIBILITY_SETTINGS };
+    for (const name of Object.keys(ACCESSIBILITY_ATTRIBUTES) as AccessibilitySwitch[]) {
+      settings[name] = raw[name] === true;
+    }
+    return { ...settings, textSize };
+  }
+
+  /**
+   * Method apply
+   *
+   * @description
+   * Shows settings on the root element and in `settings`, leaving the local storage as it is.
+   *
+   * @param {AccessibilitySettings} settings - The settings to show.
+   */
+  private apply(settings: AccessibilitySettings): void {
+    const root: HTMLElement = this.document.documentElement;
+    if (settings.textSize === 100) root.removeAttribute(ACCESSIBILITY_TEXT_SIZE_ATTRIBUTE);
+    else root.setAttribute(ACCESSIBILITY_TEXT_SIZE_ATTRIBUTE, String(settings.textSize));
+    for (const name of Object.keys(ACCESSIBILITY_ATTRIBUTES) as AccessibilitySwitch[]) {
+      const [attribute, value]: readonly [string, string] = ACCESSIBILITY_ATTRIBUTES[name];
+      if (settings[name]) root.setAttribute(attribute, value);
+      else root.removeAttribute(attribute);
+    }
+    this.current.set(settings);
+  }
+  // #endregion
+}

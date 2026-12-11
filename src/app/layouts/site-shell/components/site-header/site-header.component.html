@@ -13,7 +13,7 @@
 
     @if (navLinks.length > 0) {
       <nav
-        class="hidden items-center gap-1 lg:flex"
+        class="site-header-nav hidden items-center gap-1 lg:flex"
         i18n-aria-label="@@site.header.sections"
         aria-label="Sections"
       >
@@ -31,6 +31,24 @@
     }
 
     <div class="ml-auto flex items-center gap-1 sm:gap-2">
+      <button
+        cwButton
+        type="button"
+        variant="ghost"
+        size="icon"
+        class="text-muted-foreground"
+        aria-haspopup="dialog"
+        i18n-aria-label="@@site.header.accessibility"
+        aria-label="Accessibility settings"
+        [disabled]="!ready()"
+        [attr.aria-expanded]="accessibilityOpen()"
+        (click)="openAccessibility()"
+      >
+        <ng-icon name="phosphorPersonArmsSpreadBold" aria-hidden="true" />
+      </button>
+      @defer (when accessibilityRequested()) {
+        <cw-accessibility-panel [(open)]="accessibilityOpen" />
+      }
       <button
         cwButton
         variant="ghost"
@@ -55,14 +73,14 @@
       <a
         cwButton
         size="sm"
-        class="max-[23rem]:hidden!"
+        class="site-header-cta max-[23rem]:hidden!"
         [href]="signUpAddress"
         i18n="@@site.header.create-workspace"
         >Create a workspace</a
       >
       <details
         #menu
-        class="group lg:hidden"
+        class="site-header-menu group lg:hidden"
         (toggle)="syncMenu(menu.open)"
         (focusout)="leaveMenu($event)"
       >

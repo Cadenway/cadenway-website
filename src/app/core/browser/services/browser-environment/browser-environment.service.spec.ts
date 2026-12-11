@@ -45,6 +45,8 @@ describe('BrowserEnvironment', () => {
     expect(environment.window).toBe(window);
     environment.writeItem('cadenway-theme', 'dark');
     expect(environment.readItem('cadenway-theme')).toBe('dark');
+    environment.removeItem('cadenway-theme');
+    expect(localStorage.getItem('cadenway-theme')).toBeNull();
   });
 
   it('answers like an empty storage when the browser refuses it', () => {
@@ -54,11 +56,17 @@ describe('BrowserEnvironment', () => {
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
       throw new DOMException('full', 'QuotaExceededError');
     });
+    vi.spyOn(Storage.prototype, 'removeItem').mockImplementation(() => {
+      throw new DOMException('denied', 'SecurityError');
+    });
     const environment: BrowserEnvironment = environmentOn('browser');
 
     expect(environment.readItem('cadenway-theme')).toBeNull();
     expect(() => {
       environment.writeItem('cadenway-theme', 'dark');
+    }).not.toThrow();
+    expect(() => {
+      environment.removeItem('cadenway-theme');
     }).not.toThrow();
   });
 
@@ -71,6 +79,17 @@ describe('BrowserEnvironment', () => {
 
     expect(environment.prefersReducedMotion()).toBe(true);
     expect(matchMedia).toHaveBeenCalledWith('(prefers-reduced-motion: reduce)');
+    vi.unstubAllGlobals();
+  });
+
+  it('reduces motion when the accessibility settings ask for it, whatever the system', () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: false }));
+    const environment: BrowserEnvironment = environmentOn('browser');
+
+    expect(environment.prefersReducedMotion()).toBe(false);
+    document.documentElement.setAttribute('data-reduced-motion', '');
+    expect(environment.prefersReducedMotion()).toBe(true);
+    document.documentElement.removeAttribute('data-reduced-motion');
     vi.unstubAllGlobals();
   });
 });

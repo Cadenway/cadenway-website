@@ -45,6 +45,9 @@
 @source '../node_modules/@cadenway/ui/fesm2022/cadenway-ui-components-textarea.mjs';
 @source '../node_modules/@cadenway/ui/fesm2022/cadenway-ui-components-toggle.mjs';
 @source '../node_modules/@cadenway/ui/fesm2022/cadenway-ui-components-toggle-group.mjs';
+@source '../node_modules/@cadenway/ui/fesm2022/cadenway-ui-components-sheet.mjs';
+@source '../node_modules/@cadenway/ui/fesm2022/cadenway-ui-components-switch.mjs';
+@source '../node_modules/@cadenway/ui/fesm2022/cadenway-ui-components-dialog.mjs';
 
 body {
   background: var(--canvas);
@@ -52,11 +55,158 @@ body {
 }
 
 /*
+ * Accessibility settings (`SiteAccessibility`, `@core/accessibility`). The inline script of
+ * `index.html` puts the visitor's settings on the root element before the first paint and the
+ * panel changes them afterwards; each rule below keys on one attribute (`ACCESSIBILITY_ATTRIBUTES`).
+ * These rules are unlayered, so they win over every utility without `!important`.
+ *
+ * Text size: `data-text-size` sets `--site-text-scale`. It scales the root font size (every rem
+ * size), the text tokens of `@cadenway/tokens`, which are in pixels (their values are repeated
+ * here: keep them in step with `tokens.css`), and the arbitrary sizes such as `text-[15px]`
+ * through the `text-*` utility below, which Tailwind emits after its own declaration. Media
+ * queries keep their breakpoints, so the layout reflows instead of overflowing.
+ */
+@utility text-* {
+  font-size: calc(--value([length]) * var(--site-text-scale, 1));
+}
+
+:root[data-text-size='115'] {
+  --site-text-scale: 1.15;
+}
+
+:root[data-text-size='130'] {
+  --site-text-scale: 1.3;
+}
+
+:root[data-text-size] {
+  font-size: calc(100% * var(--site-text-scale));
+}
+
+:root[data-text-size],
+:root[data-text-size] [data-theme] {
+  --text-xs: calc(12px * var(--site-text-scale));
+  --text-xs--line-height: calc(16px * var(--site-text-scale));
+  --text-sm: calc(13px * var(--site-text-scale));
+  --text-sm--line-height: calc(20px * var(--site-text-scale));
+  --text-base: calc(14px * var(--site-text-scale));
+  --text-base--line-height: calc(20px * var(--site-text-scale));
+  --text-lg: calc(16px * var(--site-text-scale));
+  --text-lg--line-height: calc(24px * var(--site-text-scale));
+  --text-2xl: calc(20px * var(--site-text-scale));
+  --text-2xl--line-height: calc(28px * var(--site-text-scale));
+}
+
+/*
+ * The header at larger text sizes (SiteHeader): its Create a workspace link leaves the row below
+ * 23rem at the design size and its section links give way to the menu below 64rem; larger text
+ * needs a wider row, so both happen at wider viewports. The menu keeps every link.
+ */
+@media (width < 27rem) {
+  :root[data-text-size='115'] .site-header-cta {
+    display: none;
+  }
+}
+
+@media (width < 30rem) {
+  :root[data-text-size='130'] .site-header-cta {
+    display: none;
+  }
+}
+
+@media (64rem <= width < 70rem) {
+  :root[data-text-size='115'] .site-header-nav {
+    display: none;
+  }
+
+  :root[data-text-size='115'] .site-header-menu {
+    display: block;
+  }
+}
+
+@media (64rem <= width < 76rem) {
+  :root[data-text-size='130'] .site-header-nav {
+    display: none;
+  }
+
+  :root[data-text-size='130'] .site-header-menu {
+    display: block;
+  }
+}
+
+/* Increased contrast: secondary text takes the main text color and every rule the control one. */
+:root[data-contrast='more'],
+:root[data-contrast='more'] [data-theme] {
+  --ink-muted: var(--ink);
+  --line-control: color-mix(in srgb, var(--ink) 55%, transparent);
+  --line: var(--line-control);
+  --line-strong: var(--line-control);
+}
+
+/*
+ * Reduced motion: `data-reduced-motion` is the web application's attribute, which the bricks'
+ * scripts and the reduced-motion rule of `@cadenway/tokens` already honor. The `motion-reduce:`
+ * and `motion-safe:` variants, of the site and of the bricks, follow it as they follow
+ * `prefers-reduced-motion`, as in the web application.
+ */
+@custom-variant motion-reduce {
+  @media (prefers-reduced-motion: reduce) {
+    @slot;
+  }
+  &:where(:root[data-reduced-motion], :root[data-reduced-motion] *) {
+    @slot;
+  }
+}
+
+@custom-variant motion-safe {
+  @media (prefers-reduced-motion: no-preference) {
+    &:not(:where(:root[data-reduced-motion], :root[data-reduced-motion] *)) {
+      @slot;
+    }
+  }
+}
+
+/* Underlined links: every text link, not the links drawn as buttons. */
+:root[data-underline-links] a:not([cwbutton]) {
+  text-decoration-line: underline;
+  text-underline-offset: 0.2em;
+}
+
+/* Text spacing: the values of WCAG 1.4.12 (line 1.5, paragraph 2em, letter 0.12em, word 0.16em). */
+:root[data-text-spacing] body * {
+  line-height: 1.5;
+  letter-spacing: 0.12em;
+  word-spacing: 0.16em;
+}
+
+:root[data-text-spacing] p:not(:last-child) {
+  margin-block-end: 2em;
+}
+
+/*
+ * Readable font: a typeface with wide, distinct letters taken from the visitor's device, so the
+ * site ships and licenses no new font: Atkinson Hyperlegible when installed, else Verdana or
+ * Tahoma (Windows, macOS, iOS), else DejaVu Sans (Linux), else the system sans-serif.
+ */
+:root[data-readable-font],
+:root[data-readable-font] [data-theme] {
+  --font-family-sans:
+    'Atkinson Hyperlegible Next', 'Atkinson Hyperlegible', Verdana, Tahoma, 'DejaVu Sans',
+    sans-serif;
+}
+
+/* Stronger focus indicator: a 3 px outline in the text color, offset from the element. */
+:root[data-focus='strong'] :focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+
+/*
  * Site motion. Content is visible by default: the prerendered page, a browser without scroll-driven
  * animations and a visitor who asked to reduce motion all see every section at rest. Only a browser
  * that supports `animation-timeline: view()`, with motion allowed, plays the reveals. A reveal only
  * moves the element and never changes its opacity, so a visitor who stops scrolling mid-reveal still
- * reads the text at full contrast. No script observes the scroll for this (the mockup's IntersectionObserver is not reproduced).
+ * reads the text at full contrast. The site's Reduce motion setting (`data-reduced-motion`) stops
+ * them too. No script observes the scroll for this (the mockup's IntersectionObserver is not reproduced).
  *
  * `site-reveal` reveals an element as it enters the viewport; `site-reveal-stagger` does the same for
  * each direct child of the element. Children that enter the viewport together (the cards of one
@@ -64,7 +214,7 @@ body {
  * entry range and a row of up to three cards rises in order.
  */
 @media (prefers-reduced-motion: no-preference) {
-  html {
+  html:not([data-reduced-motion]) {
     scroll-behavior: smooth;
   }
 }
@@ -77,18 +227,17 @@ body {
 
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
-    .site-reveal,
-    .site-reveal-stagger > * {
+    :root:not([data-reduced-motion]) :is(.site-reveal, .site-reveal-stagger > *) {
       animation: site-reveal linear both;
       animation-timeline: view();
       animation-range: entry 0% entry 70%;
     }
 
-    .site-reveal-stagger > :nth-child(3n + 2) {
+    :root:not([data-reduced-motion]) .site-reveal-stagger > :nth-child(3n + 2) {
       animation-range: entry 15% entry 85%;
     }
 
-    .site-reveal-stagger > :nth-child(3n) {
+    :root:not([data-reduced-motion]) .site-reveal-stagger > :nth-child(3n) {
       animation-range: entry 30% entry 100%;
     }
   }
