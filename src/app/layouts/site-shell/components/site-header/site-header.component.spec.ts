@@ -112,14 +112,14 @@ describe('SiteHeader', () => {
     expect(toggle?.getAttribute('aria-label')).toBe('Switch to light theme');
   });
 
-  it('follows the opened menu: renames its summary and locks the page scroll', async () => {
+  it('follows the opened menu and locks the page scroll, under one summary name', async () => {
     const fixture: ComponentFixture<SiteHeader> = await headerIn('en-US');
     const summary: HTMLElement | null = menuDisclosure(fixture).querySelector('summary');
-    expect(summary?.getAttribute('aria-label')).toBe('Open menu');
+    expect(summary?.getAttribute('aria-label')).toBe('Menu');
 
     await openMenu(fixture);
 
-    expect(summary?.getAttribute('aria-label')).toBe('Close menu');
+    expect(summary?.getAttribute('aria-label')).toBe('Menu');
     expect(document.documentElement.style.overflow).toBe('hidden');
   });
 

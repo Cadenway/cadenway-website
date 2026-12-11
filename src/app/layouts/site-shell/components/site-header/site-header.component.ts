@@ -120,26 +120,16 @@ export class SiteHeader {
   );
 
   /**
-   * Property openMenuLabel
+   * Property menuLabel
    *
    * @description
-   * Accessible name of the menu button while the menu is closed.
+   * Accessible name of the menu summary. It stays the same whether the menu is open or closed: the
+   * native disclosure announces its own expanded state, before hydration and without JavaScript too.
    *
    * @type {string}
    * @readonly
    */
-  protected readonly openMenuLabel: string = $localize`:@@site.header.open-menu:Open menu`;
-
-  /**
-   * Property closeMenuLabel
-   *
-   * @description
-   * Accessible name of the menu button while the menu is open.
-   *
-   * @type {string}
-   * @readonly
-   */
-  protected readonly closeMenuLabel: string = $localize`:@@site.header.close-menu:Close menu`;
+  protected readonly menuLabel: string = $localize`:@@site.header.menu:Menu`;
 
   /**
    * Property menuOpen

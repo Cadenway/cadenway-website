@@ -102,6 +102,21 @@ test('after a step back, a link to the page shown still moves the focus', async 
   await expect(page.getByRole('main')).toBeFocused();
 });
 
+test('after the skip link, a link to the page shown moves the focus to main', async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 400 });
+  await page.goto('./help');
+  await page.waitForLoadState('networkidle');
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/\/help#main$/u);
+
+  await page.getByRole('contentinfo').getByRole('link', { name: 'Help' }).focus();
+  await page.keyboard.press('Enter');
+
+  await expect(page).toHaveURL(/\/help$/u);
+  await expect(page.getByRole('main')).toBeFocused();
+});
+
 test('a link that drops the query of the page shown moves the focus', async ({ page }) => {
   await page.goto('./help?ref=newsletter');
   await page.waitForLoadState('networkidle');
@@ -222,7 +237,6 @@ test.describe('on a phone', () => {
 
     await summary.click();
     await expect(menu).toHaveAttribute('open', '');
-    await expect(summary).toHaveAttribute('aria-label', 'Close menu');
     await expect(banner.getByRole('link', { name: 'Sign in' })).toBeVisible();
     await expect(page.locator('html')).toHaveCSS('overflow', 'hidden');
 
