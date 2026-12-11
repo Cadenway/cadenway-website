@@ -41,7 +41,7 @@
       "i18n": {
         "sourceLocale": {
           "code": "en",
-          "subPath": ""
+          "subPath": "en"
         },
         "locales": {
           "fr": {
@@ -96,6 +96,10 @@
             "fr": {
               "localize": ["fr"]
             },
+            "en-dev-server": {
+              "localize": ["en"],
+              "baseHref": "/en/"
+            },
             "fr-dev-server": {
               "localize": ["fr"],
               "baseHref": "/fr/"
@@ -107,10 +111,10 @@
           "builder": "@angular/build:dev-server",
           "configurations": {
             "production": {
-              "buildTarget": "cadenway-website:build:production,en"
+              "buildTarget": "cadenway-website:build:production,en-dev-server"
             },
             "development": {
-              "buildTarget": "cadenway-website:build:development,en"
+              "buildTarget": "cadenway-website:build:development,en-dev-server"
             },
             "fr": {
               "buildTarget": "cadenway-website:build:development,fr-dev-server"

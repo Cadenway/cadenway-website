@@ -27,8 +27,8 @@ describe('SiteFooter language link', () => {
   it.each([
     ['en-US', '/', 'fr', '/fr/'],
     ['en-US', '/help', 'fr', '/fr/help'],
-    ['fr', '/', 'en', '/'],
-    ['fr', '/privacy', 'en', '/privacy'],
+    ['fr', '/', 'en', '/en/'],
+    ['fr', '/privacy', 'en', '/en/privacy'],
   ])(
     'in %s on %s leads to the %s page %s with its language attributes',
     async (localeId, path, language, href) => {

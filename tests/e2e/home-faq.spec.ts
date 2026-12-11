@@ -13,7 +13,10 @@ test.describe('without JavaScript', () => {
     const faq = page.locator('section#faq');
     await expect(faq).toHaveAttribute('aria-labelledby', 'home-faq-title');
     await expect(faq.getByRole('heading', { level: 2 })).toHaveText('Frequently asked questions');
-    await expect(faq.getByRole('link', { name: 'Read the help' })).toHaveAttribute('href', '/help');
+    await expect(faq.getByRole('link', { name: 'Read the help' })).toHaveAttribute(
+      'href',
+      '/en/help',
+    );
 
     const questions = faq.locator('details > summary');
     await expect(questions).toHaveText([
@@ -63,7 +66,7 @@ test.describe('without JavaScript', () => {
     );
     await expect(closing.getByRole('link', { name: 'Compare plans' })).toHaveAttribute(
       'href',
-      '/#compare',
+      '/en/#compare',
     );
   });
 });
@@ -73,7 +76,7 @@ test('the header links to the FAQ', async ({ page }) => {
 
   await expect(
     page.getByRole('navigation', { name: 'Sections' }).getByRole('link', { name: 'FAQ' }),
-  ).toHaveAttribute('href', '/#faq');
+  ).toHaveAttribute('href', '/en/#faq');
 });
 
 test('a question opens its answer, closes the open one, and closes on a second click', async ({

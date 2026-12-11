@@ -15,10 +15,12 @@ import {
  * Footer of every public page: the logo back to the home page, then three link columns: Product
  * and Resources list home anchors from `SITE_FOOTER_LINKS` (Product is hidden while it has none),
  * Resources ends with the help page, and Legal holds the privacy policy at `/privacy` and the terms
- * at `/terms`, the paths the web application links to. The bottom line carries the copyright and a
+ * at `/terms`. The bottom line carries the copyright and a
  * language link to the same page in the other locale. The language link names the other language in that language,
  * taken from the platform (`Intl.DisplayNames`), so no catalog carries it (`lang` and `hreflang`
- * carry its code), and is a plain link, since each locale is a separate build.
+ * carry its code), and is a plain link, since each locale is a separate build. The static server
+ * remembers the locale of every page it serves in the `cw_locale` cookie, which the bare root reads,
+ * so the choice holds without JavaScript.
  */
 @Component({
   selector: 'cw-site-footer',

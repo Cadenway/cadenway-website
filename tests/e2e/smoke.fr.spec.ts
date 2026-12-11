@@ -34,7 +34,7 @@ test('the French landing page serves the French catalog and links within /fr/', 
   );
   await expect(page.locator('link[rel="alternate"][hreflang="en"]')).toHaveAttribute(
     'href',
-    'https://cadenway.com/',
+    'https://cadenway.com/en/',
   );
   await expect(
     page.locator('main section#top').getByRole('link', { name: fr('home.hero.create-workspace') }),
@@ -93,9 +93,9 @@ for (const { path, footerId, navId } of [
 
 test('the footer links to the equivalent English page, named in English', async ({ page }) => {
   for (const [path, href] of [
-    ['./', '/'],
-    ['./help', '/help'],
-    ['./terms', '/terms'],
+    ['./', '/en/'],
+    ['./help', '/en/help'],
+    ['./terms', '/en/terms'],
   ]) {
     await page.goto(path);
     const link = page.getByRole('contentinfo').getByRole('link', { name: selfName('en') });

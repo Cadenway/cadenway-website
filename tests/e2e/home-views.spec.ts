@@ -29,10 +29,10 @@ test.describe('without JavaScript', () => {
     );
     await expect(
       page.getByRole('banner').getByRole('link', { name: 'Product' }).first(),
-    ).toHaveAttribute('href', '/#views');
+    ).toHaveAttribute('href', '/en/#views');
     await expect(
       page.getByRole('contentinfo').getByRole('link', { name: 'Views' }),
-    ).toHaveAttribute('href', '/#views');
+    ).toHaveAttribute('href', '/en/#views');
   });
 });
 

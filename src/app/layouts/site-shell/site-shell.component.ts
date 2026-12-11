@@ -28,7 +28,7 @@ import { SiteHeader } from './components/site-header/site-header.component';
  * @description
  * Layout of every public page: a skip link, the site header, the routed page inside the only `main`
  * landmark, and the site footer, kept at the bottom of the viewport on a short page. The skip link points at `main` on the current page's own path,
- * since the French build's `<base href="/fr/">` would resolve a bare `#main` to the French home page;
+ * since a locale build's `<base href="/en/">` or `<base href="/fr/">` would resolve a bare `#main` to that locale's home page;
  * `main` takes focus (`tabindex="-1"`) so keyboard and screen reader users land on the content.
  * A capture listener of `index.html` follows the skip link in place, before hydration too: it
  * focuses `main` and only replaces the fragment of the current address, so a query string survives

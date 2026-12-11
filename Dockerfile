@@ -17,9 +17,10 @@ RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
 COPY angular.json tsconfig.json tsconfig.app.json .postcssrc.json ./
 COPY public ./public
 COPY src ./src
-# English builds at the root of browser/ and French below browser/fr/. The sitemap and robots.txt serve
-# from the site root only, so the copies the public assets leave in the French build are dropped.
+# English builds below browser/en/ and French below browser/fr/. The sitemap and robots.txt serve
+# from the site root only: the English build's copies move there and the French ones are dropped.
 RUN pnpm build \
+ && mv dist/cadenway-website/browser/en/sitemap.xml dist/cadenway-website/browser/en/robots.txt dist/cadenway-website/browser/ \
  && find dist/cadenway-website/browser -mindepth 2 -maxdepth 2 \( -name sitemap.xml -o -name robots.txt \) -delete
 
 # Static files behind an unprivileged nginx (uid 101, port 8080).
@@ -29,6 +30,9 @@ FROM nginxinc/nginx-unprivileged:1.30.6-alpine3.24@sha256:f5116ed4606f3eb015dd4a
 ENV WEBAPP_ORIGIN=http://app.cadenway.localhost
 # API_ORIGIN is the API gateway the contact form posts to (default: a local stack).
 ENV API_ORIGIN=http://api.cadenway.localhost
+# The main configuration loads njs, which chooses the locale of the bare root address.
+COPY deploy/nginx-main.conf /etc/nginx/nginx.conf
+COPY deploy/locale-redirect.mjs /etc/nginx/njs/locale-redirect.mjs
 COPY deploy/nginx.conf.template /etc/nginx/templates/default.conf.template
 COPY --from=build /app/dist/cadenway-website/browser /usr/share/nginx/html
 EXPOSE 8080

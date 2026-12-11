@@ -11,7 +11,7 @@ Own the privacy, terms and help pages, including the contact form.
   which the privacy policy and the Business plan link to). The answers link to the web application
   through `WebappLinks` and follow the identity contract; the sender of the sign-in emails depends
   on the environment and stays the placeholder `[SENDER ADDRESS]`. The former `/aide` and `/aide/`
-  answer a permanent redirect to `/help` from the static server (`deploy/nginx.conf`).
+  answer a permanent redirect to `/en/help` from the static server (`deploy/nginx.conf.template`).
 - The contact form posts to the public contact route (`submitContactForm` of `@cadenway/api-client`,
   `POST /v1/contact-submissions`) through `ContactSubmissions`, with a random `Idempotency-Key`
   kept for retries of the same message. Its checks are the route's: an address, a subject of the
@@ -24,8 +24,9 @@ Own the privacy, terms and help pages, including the contact form.
 - The three pages share `cw-legal-layout`: links between them (the current one marked with
   `aria-current="page"`), a hosting note, and the page beside them, whose document title is its
   only `h1`.
-- Every route exists in both locales: English at the root (`/help`) and French below `/fr/`
-  (`/fr/help`). The paths are English because the web application links to them.
+- Every route exists in both locales, below its segment: `/en/help` and `/fr/help`. The paths are
+  English in both. The former root addresses (`/help`, `/privacy`, `/terms`), which the web
+  application's legal links still use, redirect permanently below `/en/`.
 
 ## Public entry points
 

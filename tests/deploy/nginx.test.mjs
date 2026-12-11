@@ -6,34 +6,100 @@ const root = new URL('../../', import.meta.url);
 const read = (path) => readFileSync(new URL(path, root), 'utf8');
 const browser = 'dist/cadenway-website/browser/';
 const origin = 'https://cadenway.com';
-// Paths of the source locale; French serves each below /fr/ (the home page at /fr/).
+// Paths of a page without its locale segment; each locale serves them below its own segment.
 const paths = ['/', '/help', '/privacy', '/terms'];
 const locales = [
-  { code: 'en', prefix: '', home: '/' },
+  { code: 'en', prefix: '/en', home: '/en/' },
   { code: 'fr', prefix: '/fr', home: '/fr/' },
 ];
 const addressOf = ({ prefix }, path) => `${origin}${prefix}${path}`;
 const fileOf = ({ prefix }, path) =>
   `${browser}${prefix.slice(1)}${prefix ? '/' : ''}${path.slice(1)}${path === '/' ? '' : '/'}index.html`;
 
-test('nginx permanently redirects the former /aide address to /help', () => {
+test('nginx permanently redirects the former root and /aide addresses below /en/', () => {
   const config = read('deploy/nginx.conf.template');
-  for (const location of ['/aide', '/aide/']) {
-    const block = new RegExp(`location = ${location} \\{([^}]*)\\}`).exec(config)?.[1] ?? '';
-    assert.match(block, /return 301 \/help;/, `${location} must return 301 to /help`);
-    assert.match(block, /absolute_redirect off;/, `${location} must redirect relatively`);
+  const aide = /location ~ \^\/aide\/\?\$ \{([^}]*)\}/.exec(config)?.[1] ?? '';
+  assert.match(aide, /return 301 \/en\/help\$is_args\$args;/, '/aide and /aide/ lead to /en/help');
+  const legacy = /location \/ \{([^}]*)\}/.exec(config)?.[1] ?? '';
+  assert.match(
+    legacy,
+    /return 301 \/en\$request_uri;/,
+    'every other address without a segment moves below /en/, query kept',
+  );
+  for (const block of [aide, legacy]) {
+    assert.match(
+      block,
+      /add_header Cache-Control 'max-age=86400' always;/,
+      'a rollback is reached within a day',
+    );
+  }
+  assert.match(config, /^ {2}absolute_redirect off;$/mu, 'redirects stay relative behind Traefik');
+  for (const segment of ['en', 'fr']) {
+    const block = new RegExp(`location = /${segment} \\{([^}]*)\\}`).exec(config)?.[1] ?? '';
+    assert.match(block, new RegExp(`return 301 /${segment}/\\$is_args\\$args;`), `/${segment}`);
   }
 });
 
-test('nginx sends /fr to /fr/ and does not redirect any address to a locale', () => {
+test('nginx chooses the locale of the bare root like the web application, never cached', async () => {
   const config = read('deploy/nginx.conf.template');
-  const block = /location = \/fr \{([^}]*)\}/.exec(config)?.[1] ?? '';
-  assert.match(block, /return 301 \/fr\/;/);
-  assert.match(block, /absolute_redirect off;/);
-  assert.doesNotMatch(
+  assert.match(
     config,
-    /return 30[12] \$(?!alias_route\$alias_query;)/,
-    'no locale negotiation: English is the root',
+    /^js_import locale_redirect from \/etc\/nginx\/njs\/locale-redirect\.mjs;$/mu,
+  );
+  assert.match(config, /^js_set \$cw_locale_target locale_redirect\.target;$/mu);
+  assert.match(config, /^js_set \$cw_locale_cookie locale_redirect\.cookie;$/mu);
+  const block = /location = \/ \{([^}]*)\}/.exec(config)?.[1] ?? '';
+  assert.match(block, /return 302 \$cw_locale_target;/);
+  assert.match(block, /add_header Vary 'Accept-Language, Cookie' always;/);
+  assert.match(block, /add_header Cache-Control 'no-store' always;/);
+  assert.match(block, /add_header Set-Cookie \$cw_locale_cookie always;/);
+  assert.match(read('deploy/nginx-main.conf'), /^load_module modules\/ngx_http_js_module\.so;$/mu);
+  const dockerfile = read('Dockerfile');
+  assert.match(dockerfile, /COPY deploy\/nginx-main\.conf \/etc\/nginx\/nginx\.conf/);
+  assert.match(
+    dockerfile,
+    /COPY deploy\/locale-redirect\.mjs \/etc\/nginx\/njs\/locale-redirect\.mjs/,
+  );
+
+  const { default: redirect } = await import(new URL('deploy/locale-redirect.mjs', root).href);
+  const request = (requestUri, cookie, language, proto) => ({
+    variables: { request_uri: requestUri, cookie_cw_locale: cookie, scheme: 'http' },
+    headersIn: { 'Accept-Language': language, 'X-Forwarded-Proto': proto },
+  });
+  for (const [requestUri, cookie, language, target] of [
+    ['/', undefined, undefined, '/en/'],
+    ['/', undefined, 'fr-FR,fr;q=0.9,en;q=0.8', '/fr/'],
+    ['/', 'en', 'fr-FR', '/en/'],
+    ['/?lang=fr&ref=mail', 'en', 'en', '/fr/?ref=mail'],
+    ['/', 'de', 'de-DE', '/en/'],
+  ]) {
+    assert.equal(redirect.target(request(requestUri, cookie, language)), target, requestUri);
+  }
+  assert.equal(redirect.cookie(request('/', undefined, undefined)), '');
+
+  const pageCookie = /map \$request_uri \$cw_page_cookie \{\s*"~([^"]+)" "([^"]+)";/.exec(config);
+  assert.ok(pageCookie, 'every page remembers its locale');
+  assert.equal(
+    pageCookie[2],
+    'cw_locale=$cw_page_locale; Path=/; Max-Age=31536000; SameSite=Lax$cw_cookie_secure',
+  );
+  const page = new RegExp(pageCookie[1].replace('(?<cw_page_locale>', '(?<locale>'));
+  for (const [address, locale] of [
+    ['/en/', 'en'],
+    ['/fr/help', 'fr'],
+    ['/en/privacy?ref=newsletter', 'en'],
+    ['/fr/help/', 'fr'],
+  ]) {
+    assert.equal(page.exec(address)?.groups?.locale, locale, address);
+  }
+  for (const address of ['/', '/help', '/en/main-abc.js', '/fr/media/inter.woff2', '/de/']) {
+    assert.equal(page.test(address), false, address);
+  }
+  const pages = /location ~ \^\/\(\?:en\|fr\)\/ \{([^}]*)\}/.exec(config)?.[1] ?? '';
+  assert.match(pages, /add_header Set-Cookie \$cw_page_cookie;/);
+  assert.equal(
+    redirect.cookie(request('/?lang=fr', undefined, undefined, 'https')),
+    'cw_locale=fr; Path=/; Max-Age=31536000; SameSite=Lax; Secure',
   );
 });
 
@@ -91,15 +157,15 @@ test('the locale builds take their base href from the sub path, never from a bui
   for (const [name, configuration] of Object.entries(build.configurations)) {
     assert.equal(
       configuration.baseHref !== undefined,
-      name === 'fr-dev-server',
+      name.endsWith('-dev-server'),
       `only the dev server configuration sets a base href (${name})`,
     );
   }
 });
-test('the French build is revalidated while the English root build stays immutable', () => {
+test('the French build is revalidated while the English build stays immutable', () => {
   const config = read('deploy/nginx.conf.template');
   const french = config.indexOf('location ~* ^/fr/.+\\.(?:js|css)$ {');
-  const english = config.indexOf('location ~* \\.(?:js|css)$ {');
+  const english = config.indexOf('location ~* ^/en/.+\\.(?:js|css)$ {');
   assert.ok(french >= 0, 'the French JS and CSS need their own location');
   assert.ok(english > french, 'the French location must come first: the first matching regex wins');
   const frenchBlock = /\{([^}]*)\}/.exec(config.slice(french))?.[1] ?? '';
@@ -161,7 +227,7 @@ const notFoundTitle = (catalog) =>
 const notFound = [
   {
     ...locales[0],
-    file: `${browser}404/index.html`,
+    file: `${browser}en/404/index.html`,
     title: notFoundTitle('src/locale/messages.json'),
   },
   {
@@ -187,8 +253,8 @@ test('nginx redirects the index.html alias of a page to its route, query kept', 
     rule[1].replace('(?<alias_route>', '(?<route>').replace('(?<alias_query>', '(?<query>'),
   );
   for (const [address, route, query] of [
-    ['/index.html', '/', undefined],
-    ['/help/index.html', '/help/', undefined],
+    ['/en/index.html', '/en/', undefined],
+    ['/en/help/index.html', '/en/help/', undefined],
     ['/fr/help/index.html?source=email', '/fr/help/', '?source=email'],
   ]) {
     const groups = alias.exec(address)?.groups;
@@ -257,10 +323,10 @@ test('nginx answers an unknown address with the 404 status and the page of its l
     'the web application origin is swapped at server level, so in the not-found page too',
   );
   for (const [path, page] of [
-    ['/unknown', '/404/index.html'],
-    ['/a/b/c', '/404/index.html'],
-    ['/frog', '/404/index.html'],
-    ['/missing.js', '/404/index.html'],
+    ['/en/unknown', '/en/404/index.html'],
+    ['/en/a/b/c', '/en/404/index.html'],
+    ['/en/frog', '/en/404/index.html'],
+    ['/en/missing.js', '/en/404/index.html'],
     ['/fr/unknown', '/fr/404/index.html'],
     ['/fr/a/b', '/fr/404/index.html'],
     ['/fr/missing.css', '/fr/404/index.html'],
@@ -276,10 +342,10 @@ test('nginx answers an unknown address with the 404 status and the page of its l
   for (const page of map.values()) {
     assert.ok(internal.test(page), `${page} must be served by the internal location`);
   }
-  for (const path of ['/404', '/404/', '/fr/404', '/fr/404/']) {
+  for (const path of ['/en/404', '/en/404/', '/fr/404', '/fr/404/']) {
     assert.ok(internal.test(path), `a direct request to ${path} must answer 404`);
   }
-  const location = /location \/ \{([^}]*)\}/.exec(config)?.[1] ?? '';
+  const location = /location ~ \^\/\(\?:en\|fr\)\/ \{([^}]*)\}/.exec(config)?.[1] ?? '';
   assert.match(location, /try_files \$uri \$uri\/index\.html =404;/);
 });
 
@@ -319,8 +385,21 @@ test('the sitemap lists every prerendered address once, with both locales as alt
   assert.equal([...sitemap.matchAll(/hreflang="x-default"/g)].length, expected.length);
 });
 
+test('the image serves robots.txt and the sitemap at the site root, from the English build', () => {
+  const dockerfile = read('Dockerfile');
+  assert.match(
+    dockerfile,
+    /mv dist\/cadenway-website\/browser\/en\/sitemap\.xml dist\/cadenway-website\/browser\/en\/robots\.txt dist\/cadenway-website\/browser\//,
+  );
+  assert.match(read('public/robots.txt'), /^Sitemap: https:\/\/cadenway\.com\/sitemap\.xml$/mu);
+  const config = read('deploy/nginx.conf.template');
+  for (const file of ['robots.txt', 'sitemap.xml']) {
+    assert.match(config, new RegExp(`location = /${file.replace('.', '\\.')} \\{`), file);
+  }
+});
+
 test('the former /aide address is not prerendered in any locale', () => {
-  for (const path of ['aide', 'fr/aide']) {
+  for (const path of ['aide', 'en/aide', 'fr/aide']) {
     assert.ok(!existsSync(new URL(`${browser}${path}`, root)), `/${path} must not be prerendered`);
   }
 });

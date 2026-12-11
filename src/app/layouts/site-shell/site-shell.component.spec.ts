@@ -56,8 +56,8 @@ describe('SiteShell', () => {
   });
 
   it.each([
-    ['en-US', '/', '/#main'],
-    ['en-US', '/help', '/help#main'],
+    ['en-US', '/', '/en/#main'],
+    ['en-US', '/help', '/en/help#main'],
     ['fr', '/', '/fr/#main'],
     ['fr', '/privacy', '/fr/privacy#main'],
   ])('in %s on %s skips to %s', async (localeId, path, href) => {

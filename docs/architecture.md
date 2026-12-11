@@ -4,8 +4,8 @@
 
 ## Status
 
-The Angular build prerenders the home, help, privacy and terms routes in English (served at the root of the
-site) and in French (below `/fr/`), plus the not-found page at `/404` in each locale. Privacy and
+The Angular build prerenders the home, help, privacy and terms routes in English (below `/en/`) and
+in French (below `/fr/`), plus the not-found page at `/404` in each locale. Privacy and
 terms carry the full text of the mockup's `Legal.dc.html`, with bracketed placeholders (company
 name, data protection officer, retention periods, hosting provider, processors, governing law and
 the like) that approved values replace before launch. The help page holds the contact form; the
@@ -16,24 +16,41 @@ newsletter form is still pending.
 English is the source copy, written with `$localize` or `i18n` attributes and `@@feature.area.key`
 ids. `src/locale/messages.json` is extracted with `pnpm i18n:extract`; `src/locale/messages.fr.json`
 holds the mockup's French wording, word for word. `ng build` produces both locales in
-`dist/cadenway-website/browser/` (English) and `dist/cadenway-website/browser/fr/`. The page
-metadata service sets the canonical address and the `hreflang` alternates of each locale, and
-`public/sitemap.xml` lists every address of both locales with its alternates. The static server
-(`deploy/nginx.conf.template`) serves each prerendered file as is: it negotiates no locale, so the English
-addresses the web application links to (`/help`, `/privacy`, `/terms`) answer directly. The image
-build drops the sitemap and robots copies that the French build leaves below `/fr/`. The French
-JavaScript and CSS keep their file names when only the catalog changes, so the server revalidates
-them (`no-cache`) instead of caching them as immutable like the English root build. An unknown
-address answers the 404 status with the prerendered not-found page of its locale (`/fr/404/index.html`
-below `/fr/`, `/404/index.html` elsewhere) through `error_page`, so the `sub_filter` of the web
-application origin applies to it too; `/404` itself answers 404 as well. The page carries
-`<meta name="robots" content="noindex">`, set by the page metadata service, and stays out of the
-sitemap; in the browser a router wildcard shows it for an unknown link. Every page
-footer carries a language link to the same page in the other locale, named in its own language
-with `lang` and `hreflang` (`Français` in English, `English` in French). The name comes from the
-platform (`Intl.DisplayNames`), not from a catalog or a literal. The base href of each build is its sub path
-alone (`/`, `/fr/`): only the `fr-dev-server` configuration sets `baseHref`, because `ng serve` has
-no sub path to apply, while a build that also set it would prefix the sub path twice (`/fr/fr/`).
+`dist/cadenway-website/browser/en/` and `dist/cadenway-website/browser/fr/`: each locale is served
+below its own segment, as in the web application. The page metadata service sets the canonical
+address and the `hreflang` alternates of each locale (`x-default` is the English address), and
+`public/sitemap.xml` lists every address of both locales with its alternates.
+
+The static server (`deploy/nginx.conf.template`) serves each prerendered file as is and redirects
+every address without a locale segment:
+
+- The bare root (`/`) answers `302` to `/en/` or `/fr/`, chosen like the web application's root:
+  a supported `lang` query parameter, else the `cw_locale` cookie, else the best `Accept-Language`
+  language, else English. `deploy/locale-redirect.mjs` is the same njs module as the web
+  application's, loaded by `deploy/nginx-main.conf`; the answer is `no-store` with
+  `Vary: Accept-Language, Cookie`, and a `?lang=` choice is remembered in the cookie. Every page
+  the server sends below a segment also sets the cookie to its locale, so the root reopens the
+  language last read, the footer's language link included, with or without JavaScript (the web
+  application writes it from its language switch instead). The browser keeps the fragment (`/#pricing` opens `/<locale>/#pricing`).
+- Every other address without a segment, from the time English was served at the root (`/help`,
+  `/privacy`, `/terms`, and the web application's legal links, which carry no locale), answers a
+  permanent `301` to the same address below `/en/`, query kept. The former `/aide` and `/aide/`
+  answer `301` to `/en/help`. `/en` and `/fr` gain their trailing slash.
+
+The image build moves the English build's `robots.txt` and `sitemap.xml` to the site root and drops
+the other copies. The French JavaScript and CSS keep their file names when only the catalog changes,
+so the server revalidates them (`no-cache`) instead of caching them as immutable like the English
+build. An unknown address below a segment answers the 404 status with the prerendered not-found page
+of its locale (`/fr/404/index.html` below `/fr/`, `/en/404/index.html` elsewhere) through
+`error_page`, so the `sub_filter` of the web application origin applies to it too; `/en/404` and
+`/fr/404` themselves answer 404 as well. The page carries `<meta name="robots" content="noindex">`,
+set by the page metadata service, and stays out of the sitemap; in the browser a router wildcard
+shows it for an unknown link. Every page footer carries a language link to the same page in the
+other locale, named in its own language with `lang` and `hreflang` (`Français` in English, `English`
+in French). The name comes from the platform (`Intl.DisplayNames`), not from a catalog or a literal.
+The base href of each build is its sub path alone (`/en/`, `/fr/`): only the `en-dev-server` and
+`fr-dev-server` configurations set `baseHref`, because `ng serve` has no sub path to apply, while a
+build that also set it would prefix the sub path twice (`/fr/fr/`).
 
 ## Web application origin
 

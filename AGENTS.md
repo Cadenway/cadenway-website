@@ -33,9 +33,10 @@ active Stripe prices by Billing; the catalog's amounts are examples.
 - User-facing copy is **English source copy** written with `$localize` or an `i18n` attribute and a
   stable `@@feature.area.key` id, with no French text in the sources (URL paths are English too).
   The mockup's French wording, word for word, lives only in `src/locale/messages.fr.json`. English
-  is the source locale and is served at the root of the site; French is a second prerendered build
-  below `/fr/`. `pnpm i18n:extract` refreshes `src/locale/messages.json` and `pnpm i18n:check`
-  fails when it is stale or the French catalog is incomplete.
+  is the source locale, served below `/en/`; French is a second prerendered build below `/fr/`. The
+  bare root redirects to one of them like the web application's. `pnpm i18n:extract` refreshes
+  `src/locale/messages.json` and `pnpm i18n:check` fails when it is stale or the French catalog is
+  incomplete.
 - Follow the user's language in the conversation only. No emojis.
 - Never invent facts about the product, the contracts, the mockup or the tooling: cite the file or
   the document. When something does not exist yet, say so and say which step of the start-up plan

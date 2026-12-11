@@ -34,10 +34,10 @@ test.describe('without JavaScript', () => {
     ).toHaveCount(1);
     await expect(
       page.getByRole('banner').getByRole('link', { name: 'Platform' }).first(),
-    ).toHaveAttribute('href', '/#platform');
+    ).toHaveAttribute('href', '/en/#platform');
     await expect(
       page.getByRole('contentinfo').getByRole('link', { name: 'Documents and goals' }),
-    ).toHaveAttribute('href', '/#platform');
+    ).toHaveAttribute('href', '/en/#platform');
   });
 });
 
