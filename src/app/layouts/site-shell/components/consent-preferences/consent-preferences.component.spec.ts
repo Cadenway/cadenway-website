@@ -225,12 +225,11 @@ describe('ConsentPreferences', () => {
     expect(toggle?.getAttribute('aria-checked')).toBe('false');
     expect(toggle?.disabled).toBe(true);
 
+    const stored: string | null = localStorage.getItem(CONSENT_STORAGE_KEY);
     button('Accept all')?.click();
     await fixture.whenStable();
     expect(consent.granted('analytics')()).toBe(false);
-    expect(JSON.parse(localStorage.getItem(CONSENT_STORAGE_KEY) ?? 'null')).toMatchObject({
-      choices: { analytics: false },
-    });
+    expect(localStorage.getItem(CONSENT_STORAGE_KEY)).toBe(stored);
   });
 
   it('gives Reject all and Accept all the same weight', async () => {

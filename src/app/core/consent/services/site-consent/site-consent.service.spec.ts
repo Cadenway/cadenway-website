@@ -529,9 +529,10 @@ describe('SiteConsent', () => {
     expect(consent.granted('videos')()).toBe(true);
   });
 
-  it('refuses every optional category in a browser without Web Locks, and never stores a grant', async () => {
+  it('refuses every optional category in a browser without Web Locks, and never writes the record', async () => {
     Reflect.deleteProperty(navigator, 'locks');
     storeRecord({ choices: { analytics: true, videos: true } });
+    const stored: string | null = localStorage.getItem(CONSENT_STORAGE_KEY);
     const consent: SiteConsent = consentWith({ categories: [ANALYTICS, VIDEOS] });
     consent.sync();
 
@@ -541,18 +542,20 @@ describe('SiteConsent', () => {
     expect(consent.choice('videos')).toBe(false);
 
     await consent.save({ analytics: true });
-    expect(JSON.parse(localStorage.getItem(CONSENT_STORAGE_KEY) ?? 'null')).toMatchObject({
-      choices: { analytics: false, videos: false },
-    });
     await consent.acceptAll();
-    expect(JSON.parse(localStorage.getItem(CONSENT_STORAGE_KEY) ?? 'null')).toMatchObject({
-      choices: { analytics: false, videos: false },
-    });
+    expect(localStorage.getItem(CONSENT_STORAGE_KEY)).toBe(stored);
     expect(consent.granted('analytics')()).toBe(false);
     expect(consent.preferencesOpen()).toBe(false);
   });
 
-  it('stores no grant when the browser refuses the lock', async () => {
+  it('keeps a withdrawal pending without writing when the lock is refused, then stores it under the lock', async () => {
+    storeRecord({ choices: { analytics: true } });
+    const stored: string | null = localStorage.getItem(CONSENT_STORAGE_KEY);
+    const consent: SiteConsent = consentWith({ categories: [ANALYTICS] });
+    consent.sync();
+    expect(consent.granted('analytics')()).toBe(true);
+    const write: MockInstance<Storage['setItem']> = vi.spyOn(Storage.prototype, 'setItem');
+    const remove: MockInstance<Storage['removeItem']> = vi.spyOn(Storage.prototype, 'removeItem');
     Object.defineProperty(navigator, 'locks', {
       configurable: true,
       value: {
@@ -560,14 +563,30 @@ describe('SiteConsent', () => {
           Promise.reject(new DOMException('denied', 'InvalidStateError')),
       },
     });
-    const consent: SiteConsent = consentWith({ categories: [ANALYTICS] });
-    consent.sync();
+    consent.preferencesOpen.set(true);
 
-    await consent.acceptAll();
+    await consent.save({ analytics: false });
+    expect(write).not.toHaveBeenCalled();
+    expect(remove).not.toHaveBeenCalled();
+    expect(localStorage.getItem(CONSENT_STORAGE_KEY)).toBe(stored);
+    expect(consent.granted('analytics')()).toBe(false);
+    expect(consent.saveFailed()).toBe(true);
+    expect(consent.preferencesOpen()).toBe(true);
+    await consent.save({});
+    expect(consent.saveFailed()).toBe(true);
+    expect(write).not.toHaveBeenCalled();
+
+    immediateLocks();
+    consent.preferencesOpen.set(false);
+    const opened: Promise<boolean> = consent.openPreferences();
+    await loadBrickStyles();
+    await expect(opened).resolves.toBe(true);
     expect(JSON.parse(localStorage.getItem(CONSENT_STORAGE_KEY) ?? 'null')).toMatchObject({
       choices: { analytics: false },
     });
+    expect(consent.saveFailed()).toBe(false);
     expect(consent.granted('analytics')()).toBe(false);
+    expect(consent.preferencesOpen()).toBe(true);
   });
 
   it.each([

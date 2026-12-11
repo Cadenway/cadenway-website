@@ -189,6 +189,56 @@ test('the settings work from the keyboard alone', async ({ page }) => {
 });
 
 for (const theme of ['light', 'dark'] as const) {
+  test(`with increased contrast in the ${theme} theme, each switch thumb stands out from its track`, async ({
+    page,
+  }) => {
+    await page.addInitScript((value: string) => {
+      localStorage.setItem('cadenway-theme', value);
+      localStorage.setItem('cadenway-accessibility', JSON.stringify({ contrast: true }));
+    }, theme);
+    await page.goto('./help');
+    await openSettings(page);
+    const dialog = page.getByRole('dialog', { name: 'Accessibility settings' });
+
+    for (const [name, checked] of [
+      [/^Increase contrast/u, 'true'],
+      [/^Underline links/u, 'false'],
+    ] as const) {
+      const toggle = dialog.getByRole('switch', { name });
+      await expect(toggle).toHaveAttribute('aria-checked', checked);
+      const ratio: number = await toggle.evaluate((track: HTMLElement) => {
+        const thumb: Element | null = track.querySelector('span[data-state]');
+        const canvas: HTMLCanvasElement = document.createElement('canvas');
+        canvas.width = 1;
+        canvas.height = 1;
+        const context: CanvasRenderingContext2D | null = canvas.getContext('2d');
+        const luminance = (color: string): number => {
+          if (context === null) return Number.NaN;
+          context.clearRect(0, 0, 1, 1);
+          context.fillStyle = color;
+          context.fillRect(0, 0, 1, 1);
+          const [r = 0, g = 0, b = 0] = context.getImageData(0, 0, 1, 1).data;
+          const linear = (channel: number): number => {
+            const value: number = channel / 255;
+            return value <= 0.039_28 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+          };
+          return 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b);
+        };
+        const trackLuminance: number = luminance(getComputedStyle(track).backgroundColor);
+        const thumbLuminance: number = luminance(
+          thumb === null ? '' : getComputedStyle(thumb).backgroundColor,
+        );
+        return (
+          (Math.max(trackLuminance, thumbLuminance) + 0.05) /
+          (Math.min(trackLuminance, thumbLuminance) + 0.05)
+        );
+      });
+      expect(ratio).toBeGreaterThanOrEqual(3);
+    }
+  });
+}
+
+for (const theme of ['light', 'dark'] as const) {
   test(`on a phone in the ${theme} theme, the panel fits and the page never scrolls sideways`, async ({
     page,
   }) => {

@@ -124,6 +124,15 @@ body {
 }
 
 /*
+ * The unchecked switch track draws with `--line-control`, now the text color; the dark theme's
+ * unchecked thumb is the text color too, so under increased contrast every thumb takes the
+ * background color and stays visible on its track in both themes and both states.
+ */
+:root[data-contrast='more'] [role='switch'] > span[data-state] {
+  background-color: var(--color-background);
+}
+
+/*
  * Reduced motion: `data-reduced-motion` is the web application's attribute. The reduced-motion
  * rule of `@cadenway/tokens` stops every animation, transition and smooth scroll under it, the
  * bricks' scripts read it, and so do the scroll reveals below and

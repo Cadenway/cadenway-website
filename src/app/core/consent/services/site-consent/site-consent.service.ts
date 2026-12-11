@@ -437,15 +437,16 @@ export class SiteConsent {
    * survives, even after the device's clock went back.
    *
    * The read, the merge and the write run under the `CONSENT_LOCK_NAME` Web Locks lock, so two
-   * tabs saving at once take turns and each merges over the other's write. Where the browser has
-   * no Web Locks API (`grantsStorable` false), or refuses the lock, they run at once, unguarded,
-   * and store every category refused: a grant is only ever stored under the lock, so a stale save
-   * can never store a grant over a newer withdrawal.
+   * tabs saving at once take turns and each merges over the other's write. Every durable update
+   * of the consent key holds that lock. Where the browser has no Web Locks API (`grantsStorable`
+   * false) or refuses the lock, nothing is written or removed: the answer applies to this tab
+   * only, every category denied, and a withdrawal stays pending.
    *
-   * The answer applies to this tab even when the browser refuses to store it. A withdrawal that
-   * can be neither stored nor erased (by removing the stored answer) is kept in `withdrawals`: the
-   * tab stays denied, the preferences stay open, and `saveFailed()` says the choice holds for this
-   * tab only; each later save tries to store it again.
+   * The answer applies to this tab even when it cannot be stored. A withdrawal that is not stored
+   * (no lock, or a storage that refuses both the write and the removal of the stored answer) is
+   * kept in `withdrawals`: the tab stays denied, the preferences stay open, and `saveFailed()` says
+   * the choice holds for this tab only; the next save, or the next opening of the preferences,
+   * tries to store it again.
    *
    * @param {Readonly<Partial<Record<string, boolean>>>} edits - The categories the visitor changed,
    *   and whether each is now accepted.
@@ -465,12 +466,14 @@ export class SiteConsent {
    * Opens the preferences dialog once its code and the brick stylesheet are ready
    * (`preferencesOpening`). The first time, its code starts loading at once. When they are not
    * ready in time, or the visitor changes pages meanwhile, the dialog stays closed; a later call
-   * tries again.
+   * tries again. Before it opens, a pending withdrawal is saved again (`save` with no edit), so the
+   * warning shows only while it still cannot be stored.
    *
    * @returns {Promise<boolean>} Whether the dialog opened.
    */
   public async openPreferences(): Promise<boolean> {
     if (!(await this.preferencesOpening.open())) return false;
+    if (this.withdrawals().size > 0) await this.save({});
     this.confirmWithdrawals();
     this.preferencesOpen.set(true);
     return true;
@@ -480,8 +483,9 @@ export class SiteConsent {
    * Method commit
    *
    * @description
-   * The read, merge and write of `save`, run while it holds the lock, or unguarded where the lock
-   * is unavailable, in which case it stores no grant. The base is the stored answer just read, the
+   * The read, merge and write of `save`, run while it holds the lock. Where the lock is
+   * unavailable it writes and removes nothing: the answer, every category denied, applies to this
+   * tab only, and its withdrawals stay pending. The base is the stored answer just read, the
    * authority for every untouched category; only the edits and this tab's pending withdrawals go
    * on top. The answer this tab holds is the base only when the storage cannot be read. No stored
    * answer, or one that cannot apply, leaves every untouched category refused: it was never given,
@@ -489,8 +493,8 @@ export class SiteConsent {
    *
    * @param {Readonly<Partial<Record<string, boolean>>>} edits - The categories the visitor changed,
    *   and whether each is now accepted.
-   * @param {boolean} guarded - Whether it holds the lock, without which every category is stored
-   *   refused.
+   * @param {boolean} guarded - Whether it holds the lock, without which nothing is stored and every
+   *   category is denied in this tab.
    */
   private commit(edits: Readonly<Partial<Record<string, boolean>>>, guarded: boolean): void {
     const text: string | null | undefined = this.browser.tryReadItem(CONSENT_STORAGE_KEY);
@@ -515,8 +519,9 @@ export class SiteConsent {
       ),
     };
     const persisted: boolean =
-      this.browser.writeItem(CONSENT_STORAGE_KEY, JSON.stringify(record)) ||
-      (withdrawals.size > 0 && this.browser.removeItem(CONSENT_STORAGE_KEY));
+      guarded &&
+      (this.browser.writeItem(CONSENT_STORAGE_KEY, JSON.stringify(record)) ||
+        (withdrawals.size > 0 && this.browser.removeItem(CONSENT_STORAGE_KEY)));
     if (persisted) withdrawals.clear();
     this.withdrawals.set(withdrawals);
     this.apply(record);

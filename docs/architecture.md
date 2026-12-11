@@ -109,9 +109,11 @@ category (no clock comparison), so a withdrawal stored by another tab survives. 
 of a save run under the `cw-consent` Web Locks lock (`CONSENT_LOCK_NAME`), so two tabs saving at
 once take turns. Every browser the site targets has offered that API since 2022; where it is
 missing (an insecure context, an older browser) or the browser refuses the lock, a save could
-interleave with another tab's, so the privacy-safe route applies: `grantsStorable` is false, every
-optional category counts as refused, a save stores only refusals, and the preferences show the
-switches off and disabled with a note. When the
+interleave with another tab's, so the privacy-safe route applies: no save writes or removes the
+consent key without the lock. `grantsStorable` is false, every optional category counts as refused,
+a save applies to the tab only (a withdrawal stays pending, with the warning, until a save or an
+opening of the preferences stores it under the lock), and the preferences and the banner show the
+categories off with a note. When the
 browser refuses to store a withdrawal, the tab applies it anyway and the stored answer is removed,
 so the next page cannot grant that category again; if that fails too, the withdrawal waits in
 memory (the tab stays denied and the preferences say the choice holds for this tab only) until a
