@@ -132,17 +132,21 @@ export class BrowserEnvironment {
    * Method writeItem
    *
    * @description
-   * Writes an item of the local storage. Does nothing during prerender, and ignores a browser that
-   * refuses storage or is out of quota: the value then lasts for the page only.
+   * Writes an item of the local storage. Does nothing during prerender, and survives a browser
+   * that refuses storage or is out of quota: the value then lasts for the page only, and the
+   * result says so.
    *
    * @param {string} key - Storage key.
    * @param {string} value - Value to store.
+   * @returns {boolean} Whether the value was stored.
    */
-  public writeItem(key: string, value: string): void {
+  public writeItem(key: string, value: string): boolean {
+    if (this.window === null) return false;
     try {
-      this.window?.localStorage.setItem(key, value);
+      this.window.localStorage.setItem(key, value);
+      return true;
     } catch {
-      return;
+      return false;
     }
   }
 
@@ -150,16 +154,19 @@ export class BrowserEnvironment {
    * Method removeItem
    *
    * @description
-   * Removes an item of the local storage. Does nothing during prerender, and ignores a browser that
-   * refuses storage.
+   * Removes an item of the local storage. Does nothing during prerender, and survives a browser
+   * that refuses storage; the result says whether the item is gone.
    *
    * @param {string} key - Storage key.
+   * @returns {boolean} Whether the storage no longer holds the item.
    */
-  public removeItem(key: string): void {
+  public removeItem(key: string): boolean {
+    if (this.window === null) return false;
     try {
-      this.window?.localStorage.removeItem(key);
+      this.window.localStorage.removeItem(key);
+      return true;
     } catch {
-      return;
+      return false;
     }
   }
   // #endregion

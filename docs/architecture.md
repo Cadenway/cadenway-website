@@ -103,7 +103,10 @@ it stops and clears what it set when that signal turns false. An answer holds fo
 for one policy version; a page left open drops it at its deadline (a timer, checked again when the
 page shows), so `granted` turns false without a reload. A tab never removes a stored answer it
 cannot read: it may come from a newer policy version saved by another tab, so it only counts as
-no answer until the visitor answers again. `CONSENT_BANNER_DISPLAY_POLICY` is the one switch for the banner: it shows
+no answer until the visitor answers again. When the browser refuses to store an answer that
+withdraws a category, the tab applies it anyway and the stored answer is removed, so the next page
+cannot grant that category again; if that fails too, the preferences stay open and say the choice
+holds for this tab only. `CONSENT_BANNER_DISPLAY_POLICY` is the one switch for the banner: it shows
 only while a non-essential category is declared (`optional-categories`, the owner's choice), or
 to every new visitor as an information banner (`always`).
 
@@ -120,7 +123,11 @@ to load (a dropped connection, or a deployment that removed the chunk), or eithe
 offers to reload the page, and the Cookies link leads to the privacy policy's cookies section
 instead. Code or styles that arrive after the deadline open nothing on their own; another press
 on the settings button or on Customize tries again. A route change cancels an opening still
-waiting, so a panel never opens on the page the visitor went to.
+waiting, so a panel never opens on the page the visitor went to. `views-bricks.css` has no
+hashed name, so a page may receive the sheet of another deployment: the sheet declares
+`--cw-lazy-bricks` on `:root`, and a value other than `LAZY_BRICK_STYLES_VERSION` counts as a
+failure. Raise both whenever the sheet's `@source` lines change; the architecture test keeps them
+equal.
 
 ## Deployment requirements
 

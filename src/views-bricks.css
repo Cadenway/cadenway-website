@@ -18,6 +18,16 @@
 @reference './styles.css';
 @import 'tailwindcss/utilities.css' layer(utilities) source('.');
 
+/*
+ * The sheet's version, which `LazyBrickStyles` checks after the sheet loads: the name carries no
+ * hash, so a page may receive the sheet of another deployment. Equal to
+ * `LAZY_BRICK_STYLES_VERSION` (`src/app/core/browser/constants/lazy-brick-styles`); raise both
+ * whenever the `@source` lines below change.
+ */
+:root {
+  --cw-lazy-bricks: 1;
+}
+
 @source '../node_modules/@cadenway/ui/fesm2022/cadenway-ui-core.mjs';
 @source '../node_modules/@cadenway/ui/fesm2022/cadenway-ui-components-button.mjs';
 @source '../node_modules/@cadenway/ui/fesm2022/cadenway-ui-components-spinner.mjs';

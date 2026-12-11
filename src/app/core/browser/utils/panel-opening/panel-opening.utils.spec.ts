@@ -6,7 +6,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
   LAZY_BRICK_STYLES_HREF,
+  LAZY_BRICK_STYLES_SENTINEL,
   LAZY_BRICK_STYLES_TIMEOUT,
+  LAZY_BRICK_STYLES_VERSION,
 } from '../../constants/lazy-brick-styles/lazy-brick-styles.constants';
 import { PanelOpening } from './panel-opening.utils';
 
@@ -67,6 +69,10 @@ function setUp(): OpeningSetup {
  * Fires the load of the lazy bricks' stylesheet, which the test DOM never fetches.
  */
 function loadStyles(): void {
+  document.documentElement.style.setProperty(
+    LAZY_BRICK_STYLES_SENTINEL,
+    String(LAZY_BRICK_STYLES_VERSION),
+  );
   for (const link of document.head.querySelectorAll(`link[href="${LAZY_BRICK_STYLES_HREF}"]`)) {
     link.dispatchEvent(new Event('load'));
   }

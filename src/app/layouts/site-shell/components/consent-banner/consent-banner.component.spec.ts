@@ -1,7 +1,11 @@
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { LAZY_BRICK_STYLES_HREF } from '@core/browser';
+import {
+  LAZY_BRICK_STYLES_HREF,
+  LAZY_BRICK_STYLES_SENTINEL,
+  LAZY_BRICK_STYLES_VERSION,
+} from '@core/browser';
 import {
   CONSENT_CATEGORIES,
   CONSENT_STORAGE_KEY,
@@ -67,6 +71,10 @@ function buttons(fixture: ComponentFixture<ConsentBanner>): HTMLButtonElement[] 
  * @returns {Promise<void>} Settles once the waiting code has run.
  */
 async function loadBrickStyles(): Promise<void> {
+  document.documentElement.style.setProperty(
+    LAZY_BRICK_STYLES_SENTINEL,
+    String(LAZY_BRICK_STYLES_VERSION),
+  );
   for (const link of document.head.querySelectorAll(`link[href="${LAZY_BRICK_STYLES_HREF}"]`)) {
     link.dispatchEvent(new Event('load'));
   }

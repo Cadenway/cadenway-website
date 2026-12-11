@@ -66,6 +66,14 @@
     </section>
   </div>
 
+  @if (consent.saveFailed()) {
+    <cw-alert variant="warning" class="mt-4">
+      <cw-alert-description i18n="@@site.consent.save-failed">
+        Your choice could not be saved on this device. It applies to this tab only.
+      </cw-alert-description>
+    </cw-alert>
+  }
+
   <cw-dialog-footer>
     @if (consent.categories.length > 0) {
       <button

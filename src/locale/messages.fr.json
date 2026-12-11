@@ -700,6 +700,7 @@
     "site.consent.kind.local-storage": "Stockage local",
     "site.consent.load-error": "Les préférences de cookies n’ont pas pu se charger. Rechargez la page, ou lisez la section sur les cookies de la politique de confidentialité.",
     "site.consent.load-error.policy": "Lire la politique de confidentialité",
+    "site.consent.save-failed": "Votre choix n’a pas pu être enregistré sur cet appareil. Il s’applique à cet onglet uniquement.",
     "site.load-error.reload": "Recharger la page",
     "site.consent.close-label": "Fermer",
     "site.footer.cookies": "Cookies",

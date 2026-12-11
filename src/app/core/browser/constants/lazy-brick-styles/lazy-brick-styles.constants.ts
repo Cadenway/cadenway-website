@@ -19,3 +19,27 @@ export const LAZY_BRICK_STYLES_HREF: string = 'views-bricks.css';
  * @type {number}
  */
 export const LAZY_BRICK_STYLES_TIMEOUT: number = 8000;
+
+/**
+ * Constant LAZY_BRICK_STYLES_VERSION
+ *
+ * @description
+ * Version of the lazy bricks' stylesheet this build expects. The sheet declares it as
+ * `--cw-lazy-bricks` on `:root` (`src/views-bricks.css`), and `LazyBrickStyles` counts a sheet
+ * declaring another value as failed: the sheet's name carries no hash, so a page of one deployment
+ * may receive the sheet of another. Raise both together whenever the sheet's `@source` lines
+ * change; the architecture test keeps them equal.
+ *
+ * @type {number}
+ */
+export const LAZY_BRICK_STYLES_VERSION: number = 1;
+
+/**
+ * Constant LAZY_BRICK_STYLES_SENTINEL
+ *
+ * @description
+ * Custom property of `:root` through which the lazy bricks' stylesheet declares its version.
+ *
+ * @type {string}
+ */
+export const LAZY_BRICK_STYLES_SENTINEL: string = '--cw-lazy-bricks';

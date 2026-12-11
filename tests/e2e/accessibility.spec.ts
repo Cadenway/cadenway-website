@@ -417,3 +417,26 @@ test('an opening still loading when the visitor changes pages never opens on the
     page.getByRole('alert').filter({ hasText: 'The accessibility settings could not load' }),
   ).toHaveCount(0);
 });
+
+test('a stylesheet of another deployment counts as failed, and the next press fetches it again', async ({
+  page,
+}) => {
+  let stale = true;
+  await page.route('**/views-bricks.css', async (route) => {
+    if (!stale) return route.continue();
+    stale = false;
+    return route.fulfill({ contentType: 'text/css', body: ':root { --cw-lazy-bricks: 0; }' });
+  });
+  await page.goto('./help');
+  await page.waitForLoadState('networkidle');
+  const button = page.getByRole('button', { name: 'Accessibility settings' });
+
+  await button.click();
+  await expect(
+    page.getByRole('alert').filter({ hasText: 'The accessibility settings could not load' }),
+  ).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Accessibility settings' })).toHaveCount(0);
+
+  await button.click();
+  await expect(page.getByRole('dialog', { name: 'Accessibility settings' })).toBeVisible();
+});

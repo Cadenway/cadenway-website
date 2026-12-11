@@ -2,7 +2,9 @@ import { inject, Service } from '@angular/core';
 
 import {
   LAZY_BRICK_STYLES_HREF,
+  LAZY_BRICK_STYLES_SENTINEL,
   LAZY_BRICK_STYLES_TIMEOUT,
+  LAZY_BRICK_STYLES_VERSION,
 } from '../../constants/lazy-brick-styles/lazy-brick-styles.constants';
 import { BrowserEnvironment } from '../browser-environment/browser-environment.service';
 
@@ -18,7 +20,9 @@ import { BrowserEnvironment } from '../browser-environment/browser-environment.s
  * `LAZY_BRICK_STYLES_TIMEOUT`: past it, or when the sheet fails, `load()` resolves false and the
  * panel shows `PanelLoadError` (reload the page) instead of opening unstyled. The next call waits
  * again: for the same sheet when it is still loading, which may arrive later and then serves
- * every call at once, or for a new one when the previous one failed and was removed.
+ * every call at once, or for a new one when the previous one failed and was removed. A sheet that
+ * loads but declares another version than `LAZY_BRICK_STYLES_VERSION` (the sheet of another
+ * deployment) counts as failed and is removed too, so a later call fetches it again.
  */
 @Service()
 export class LazyBrickStyles {
@@ -90,7 +94,7 @@ export class LazyBrickStyles {
         resolve(styled);
       };
       const onLoad: () => void = (): void => {
-        settle(true);
+        settle(this.loaded);
       };
       const onError: () => void = (): void => {
         settle(false);
@@ -106,7 +110,8 @@ export class LazyBrickStyles {
    * Method addLink
    *
    * @description
-   * Adds the stylesheet's link, which records its load and removes itself when it fails.
+   * Adds the stylesheet's link, which records its load when the sheet declares the expected
+   * version, and removes itself when it fails or declares another one.
    *
    * @param {Document} document - The page's document.
    * @returns {HTMLLinkElement} The added link.
@@ -115,13 +120,20 @@ export class LazyBrickStyles {
     const link: HTMLLinkElement = document.createElement('link');
     link.rel = 'stylesheet';
     link.href = LAZY_BRICK_STYLES_HREF;
-    link.addEventListener('load', () => {
-      this.loaded = true;
-    });
-    link.addEventListener('error', () => {
+    const drop: () => void = (): void => {
       link.remove();
       this.link = null;
+    };
+    link.addEventListener('load', () => {
+      const version: string =
+        document.defaultView
+          ?.getComputedStyle(document.documentElement)
+          .getPropertyValue(LAZY_BRICK_STYLES_SENTINEL)
+          .trim() ?? '';
+      if (version === String(LAZY_BRICK_STYLES_VERSION)) this.loaded = true;
+      else drop();
     });
+    link.addEventListener('error', drop);
     document.head.append(link);
     this.link = link;
     return link;

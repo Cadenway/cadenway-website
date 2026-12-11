@@ -8,6 +8,7 @@ import {
   untracked,
   type WritableSignal,
 } from '@angular/core';
+import { CwAlert, CwAlertDescription } from '@cadenway/ui/components/alert';
 import { CwButton } from '@cadenway/ui/components/button';
 import {
   CwDialog,
@@ -37,6 +38,8 @@ import { type ConsentCategory, type NecessaryStorageKind, SiteConsent } from '@c
 @Component({
   selector: 'cw-consent-preferences',
   imports: [
+    CwAlert,
+    CwAlertDescription,
     CwButton,
     CwDialog,
     CwDialogClose,

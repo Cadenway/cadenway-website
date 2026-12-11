@@ -177,6 +177,30 @@ export class SiteConsent {
   public readonly preferencesOpen: WritableSignal<boolean> = signal(false);
 
   /**
+   * Property unsaved
+   *
+   * @description
+   * Whether the last answer withdrew a category but could neither be stored nor erase the stored
+   * answer, so it holds for this tab only.
+   *
+   * @type {WritableSignal<boolean>}
+   * @readonly
+   */
+  private readonly unsaved: WritableSignal<boolean> = signal(false);
+
+  /**
+   * Property saveFailed
+   *
+   * @description
+   * Read-only view of `unsaved`; the preferences dialog then stays open and says the choice applies
+   * to this tab only.
+   *
+   * @type {Signal<boolean>}
+   * @readonly
+   */
+  public readonly saveFailed: Signal<boolean> = this.unsaved.asReadonly();
+
+  /**
    * Property preferencesRequested
    *
    * @description
@@ -352,6 +376,11 @@ export class SiteConsent {
    * Records an answer for the current policy version, now, and closes the banner and the
    * preferences. Only declared categories are kept; a missing one counts as refused.
    *
+   * The answer applies to this tab even when the browser refuses to store it. If it withdraws a
+   * category the previous answer accepted, the stored answer would keep granting it to the next
+   * page, so it is removed instead; when that fails too, the preferences stay open and
+   * `saveFailed()` says the choice holds for this tab only.
+   *
    * @param {Readonly<Partial<Record<string, boolean>>>} choices - Whether each category is
    *   accepted.
    */
@@ -364,10 +393,20 @@ export class SiteConsent {
         this.categories.map((entry: ConsentCategory) => [entry.id, choices[entry.id] === true]),
       ),
     };
-    this.browser.writeItem(CONSENT_STORAGE_KEY, JSON.stringify(record));
+    const previous: readonly (ConsentRecord | null)[] = [this.record(), this.stored()];
+    const withdraws: boolean = this.categories.some(
+      (entry: ConsentCategory) =>
+        !record.choices[entry.id] &&
+        previous.some((answer: ConsentRecord | null) => answer?.choices[entry.id] === true),
+    );
+    const kept: boolean =
+      this.browser.writeItem(CONSENT_STORAGE_KEY, JSON.stringify(record)) ||
+      !withdraws ||
+      this.browser.removeItem(CONSENT_STORAGE_KEY);
     this.apply(record);
     this.synced.set(true);
-    this.preferencesOpen.set(false);
+    this.unsaved.set(!kept);
+    if (kept) this.preferencesOpen.set(false);
   }
 
   /**
@@ -382,7 +421,9 @@ export class SiteConsent {
    * @returns {Promise<void>} Settles once the dialog is open, or once the attempt ended.
    */
   public async openPreferences(): Promise<void> {
-    if (await this.preferencesOpening.open()) this.preferencesOpen.set(true);
+    if (!(await this.preferencesOpening.open())) return;
+    this.unsaved.set(false);
+    this.preferencesOpen.set(true);
   }
 
   /**

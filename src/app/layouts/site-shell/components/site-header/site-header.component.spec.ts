@@ -3,7 +3,11 @@ import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { afterEach, describe, expect, it, vi, type MockInstance } from 'vitest';
 
-import { LAZY_BRICK_STYLES_HREF } from '@core/browser';
+import {
+  LAZY_BRICK_STYLES_HREF,
+  LAZY_BRICK_STYLES_SENTINEL,
+  LAZY_BRICK_STYLES_VERSION,
+} from '@core/browser';
 
 import { SiteHeader } from './site-header.component';
 
@@ -78,6 +82,10 @@ async function openMenu(fixture: ComponentFixture<SiteHeader>): Promise<HTMLDeta
  * @returns {Promise<void>} Settles once the waiting code has run.
  */
 async function loadBrickStyles(): Promise<void> {
+  document.documentElement.style.setProperty(
+    LAZY_BRICK_STYLES_SENTINEL,
+    String(LAZY_BRICK_STYLES_VERSION),
+  );
   for (const link of document.head.querySelectorAll(`link[href="${LAZY_BRICK_STYLES_HREF}"]`)) {
     link.dispatchEvent(new Event('load'));
   }

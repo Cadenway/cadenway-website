@@ -1,7 +1,11 @@
 import { Component, LOCALE_ID } from '@angular/core';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
-import { LAZY_BRICK_STYLES_HREF } from '@core/browser';
+import {
+  LAZY_BRICK_STYLES_HREF,
+  LAZY_BRICK_STYLES_SENTINEL,
+  LAZY_BRICK_STYLES_VERSION,
+} from '@core/browser';
 import { CONSENT_BANNER_DISPLAY, CONSENT_CATEGORIES } from '@core/consent';
 import { PageMetadata } from '@core/seo';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -27,6 +31,10 @@ class TestPage {}
  * @returns {Promise<void>} Settles once the waiting code has run.
  */
 async function loadBrickStyles(): Promise<void> {
+  document.documentElement.style.setProperty(
+    LAZY_BRICK_STYLES_SENTINEL,
+    String(LAZY_BRICK_STYLES_VERSION),
+  );
   for (const link of document.head.querySelectorAll(`link[href="${LAZY_BRICK_STYLES_HREF}"]`)) {
     link.dispatchEvent(new Event('load'));
   }

@@ -666,6 +666,7 @@
     "site.consent.preferences.none": " Cadenway uses no optional cookie or tracker at the moment, so there is nothing to accept or refuse. ",
     "site.consent.preferences.necessary": " Strictly necessary ",
     "site.consent.preferences.necessary-hint": " Always active. They remember only your own choices on this site and are never shared. ",
+    "site.consent.save-failed": " Your choice could not be saved on this device. It applies to this tab only. ",
     "site.consent.save": " Save my choices ",
     "site.consent.close": "Close",
     "site.consent.kind.cookie": "Cookie",

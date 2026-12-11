@@ -1,10 +1,12 @@
 import { PLATFORM_ID } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
   LAZY_BRICK_STYLES_HREF,
+  LAZY_BRICK_STYLES_SENTINEL,
   LAZY_BRICK_STYLES_TIMEOUT,
+  LAZY_BRICK_STYLES_VERSION,
 } from '../../constants/lazy-brick-styles/lazy-brick-styles.constants';
 import { LazyBrickStyles } from './lazy-brick-styles.service';
 
@@ -22,7 +24,23 @@ function links(): HTMLLinkElement[] {
   ];
 }
 
+/**
+ * Function declareVersion
+ *
+ * @description
+ * Declares a version on `:root`, as a loaded lazy bricks' stylesheet does.
+ *
+ * @param {string} version - The declared version.
+ */
+function declareVersion(version: string): void {
+  document.documentElement.style.setProperty(LAZY_BRICK_STYLES_SENTINEL, version);
+}
+
 describe('LazyBrickStyles', () => {
+  beforeEach(() => {
+    declareVersion(String(LAZY_BRICK_STYLES_VERSION));
+  });
+
   afterEach(() => {
     vi.useRealTimers();
     for (const link of links()) link.remove();
@@ -87,6 +105,22 @@ describe('LazyBrickStyles', () => {
     links()[0]?.dispatchEvent(new Event('load'));
 
     await expect(styles.load()).resolves.toBe(true);
+  });
+
+  it('counts a sheet of another version as failed and fetches it again on the next call', async () => {
+    const styles: LazyBrickStyles = TestBed.inject(LazyBrickStyles);
+    declareVersion(String(LAZY_BRICK_STYLES_VERSION - 1));
+
+    const stale: Promise<boolean> = styles.load();
+    links()[0]?.dispatchEvent(new Event('load'));
+    await expect(stale).resolves.toBe(false);
+    expect(links()).toHaveLength(0);
+
+    declareVersion(String(LAZY_BRICK_STYLES_VERSION));
+    const retry: Promise<boolean> = styles.load();
+    expect(links()).toHaveLength(1);
+    links()[0]?.dispatchEvent(new Event('load'));
+    await expect(retry).resolves.toBe(true);
   });
 
   it('adds nothing during prerender', async () => {

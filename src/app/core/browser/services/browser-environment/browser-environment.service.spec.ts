@@ -35,7 +35,7 @@ describe('BrowserEnvironment', () => {
     expect(environment.mediaQuery('(min-width: 768px)')).toBeNull();
     expect(environment.scrollY()).toBe(0);
     expect(environment.readItem('cadenway-theme')).toBeNull();
-    environment.writeItem('cadenway-theme', 'light');
+    expect(environment.writeItem('cadenway-theme', 'light')).toBe(false);
     expect(localStorage.getItem('cadenway-theme')).toBe('dark');
   });
 
@@ -43,9 +43,9 @@ describe('BrowserEnvironment', () => {
     const environment: BrowserEnvironment = environmentOn('browser');
 
     expect(environment.window).toBe(window);
-    environment.writeItem('cadenway-theme', 'dark');
+    expect(environment.writeItem('cadenway-theme', 'dark')).toBe(true);
     expect(environment.readItem('cadenway-theme')).toBe('dark');
-    environment.removeItem('cadenway-theme');
+    expect(environment.removeItem('cadenway-theme')).toBe(true);
     expect(localStorage.getItem('cadenway-theme')).toBeNull();
   });
 
@@ -62,12 +62,8 @@ describe('BrowserEnvironment', () => {
     const environment: BrowserEnvironment = environmentOn('browser');
 
     expect(environment.readItem('cadenway-theme')).toBeNull();
-    expect(() => {
-      environment.writeItem('cadenway-theme', 'dark');
-    }).not.toThrow();
-    expect(() => {
-      environment.removeItem('cadenway-theme');
-    }).not.toThrow();
+    expect(environment.writeItem('cadenway-theme', 'dark')).toBe(false);
+    expect(environment.removeItem('cadenway-theme')).toBe(false);
   });
 
   it('evaluates the reduced-motion preference with matchMedia', () => {

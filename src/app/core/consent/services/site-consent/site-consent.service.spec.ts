@@ -2,7 +2,11 @@ import { PLATFORM_ID, type Signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { afterEach, describe, expect, it, type MockInstance, vi } from 'vitest';
 
-import { LAZY_BRICK_STYLES_HREF } from '@core/browser';
+import {
+  LAZY_BRICK_STYLES_HREF,
+  LAZY_BRICK_STYLES_SENTINEL,
+  LAZY_BRICK_STYLES_VERSION,
+} from '@core/browser';
 
 import {
   CONSENT_BANNER_DISPLAY_POLICY,
@@ -130,6 +134,10 @@ function storeRecord(record: Partial<ConsentRecord>): void {
  * @returns {Promise<void>} Settles once the waiting code has run.
  */
 async function loadBrickStyles(): Promise<void> {
+  document.documentElement.style.setProperty(
+    LAZY_BRICK_STYLES_SENTINEL,
+    String(LAZY_BRICK_STYLES_VERSION),
+  );
   for (const link of document.head.querySelectorAll(`link[href="${LAZY_BRICK_STYLES_HREF}"]`)) {
     link.dispatchEvent(new Event('load'));
   }
@@ -304,6 +312,58 @@ describe('SiteConsent', () => {
     await retried;
     expect(consent.preferencesOpen()).toBe(true);
     expect(consent.preferencesOpening.failed()).toBe(false);
+  });
+
+  it('erases the stored grant when a withdrawal cannot be stored, keeping the tab denied', () => {
+    storeRecord({});
+    const consent: SiteConsent = consentWith({ categories: [ANALYTICS] });
+    consent.sync();
+    consent.preferencesOpen.set(true);
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('full', 'QuotaExceededError');
+    });
+    const remove: MockInstance<Storage['removeItem']> = vi.spyOn(Storage.prototype, 'removeItem');
+
+    consent.rejectAll();
+    expect(consent.granted('analytics')()).toBe(false);
+    expect(remove).toHaveBeenCalledWith(CONSENT_STORAGE_KEY);
+    expect(localStorage.getItem(CONSENT_STORAGE_KEY)).toBeNull();
+    expect(consent.saveFailed()).toBe(false);
+    expect(consent.preferencesOpen()).toBe(false);
+  });
+
+  it('keeps the preferences open and says so when the withdrawal can be neither stored nor erased', () => {
+    storeRecord({});
+    const consent: SiteConsent = consentWith({ categories: [ANALYTICS] });
+    consent.sync();
+    consent.preferencesOpen.set(true);
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('denied', 'SecurityError');
+    });
+    vi.spyOn(Storage.prototype, 'removeItem').mockImplementation(() => {
+      throw new DOMException('denied', 'SecurityError');
+    });
+
+    consent.rejectAll();
+    expect(consent.granted('analytics')()).toBe(false);
+    expect(consent.saveFailed()).toBe(true);
+    expect(consent.preferencesOpen()).toBe(true);
+  });
+
+  it('closes without a word when an answer that withdraws nothing cannot be stored', () => {
+    const consent: SiteConsent = consentWith({ categories: [ANALYTICS] });
+    consent.sync();
+    consent.preferencesOpen.set(true);
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('denied', 'SecurityError');
+    });
+    const remove: MockInstance<Storage['removeItem']> = vi.spyOn(Storage.prototype, 'removeItem');
+
+    consent.acceptAll();
+    expect(consent.granted('analytics')()).toBe(true);
+    expect(remove).not.toHaveBeenCalled();
+    expect(consent.saveFailed()).toBe(false);
+    expect(consent.preferencesOpen()).toBe(false);
   });
 
   it('keeps a valid stored answer', () => {

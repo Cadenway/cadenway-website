@@ -193,3 +193,28 @@ test('the lazy views stylesheet repeats the initial entries and adds only lazily
     );
   assert.deepEqual(eager, [], `a lazy entry is drawn outside the lazy views: ${eager.join(', ')}`);
 });
+
+test('the lazy bricks stylesheet declares the version the shell expects', () => {
+  const declared = /--cw-lazy-bricks:\s*(\d+);/u.exec(readFileSync(LAZY_STYLES, 'utf8'))?.[1];
+  const expected = /LAZY_BRICK_STYLES_VERSION: number = (\d+);/u.exec(
+    readFileSync(
+      join(
+        ROOT,
+        'src',
+        'app',
+        'core',
+        'browser',
+        'constants',
+        'lazy-brick-styles',
+        'lazy-brick-styles.constants.ts',
+      ),
+      'utf8',
+    ),
+  )?.[1];
+  assert.ok(declared !== undefined, 'src/views-bricks.css must declare --cw-lazy-bricks');
+  assert.equal(
+    declared,
+    expected,
+    'src/views-bricks.css and LAZY_BRICK_STYLES_VERSION must declare the same version',
+  );
+});

@@ -1,7 +1,11 @@
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { LAZY_BRICK_STYLES_HREF } from '@core/browser';
+import {
+  LAZY_BRICK_STYLES_HREF,
+  LAZY_BRICK_STYLES_SENTINEL,
+  LAZY_BRICK_STYLES_VERSION,
+} from '@core/browser';
 import {
   CONSENT_CATEGORIES,
   CONSENT_POLICY_VERSION,
@@ -50,6 +54,10 @@ const VIDEOS: ConsentCategory = {
  * @returns {Promise<void>} Settles once the waiting code has run.
  */
 async function loadBrickStyles(): Promise<void> {
+  document.documentElement.style.setProperty(
+    LAZY_BRICK_STYLES_SENTINEL,
+    String(LAZY_BRICK_STYLES_VERSION),
+  );
   for (const link of document.head.querySelectorAll(`link[href="${LAZY_BRICK_STYLES_HREF}"]`)) {
     link.dispatchEvent(new Event('load'));
   }
@@ -117,6 +125,7 @@ describe('ConsentPreferences', () => {
     for (const link of document.head.querySelectorAll(`link[href="${LAZY_BRICK_STYLES_HREF}"]`)) {
       link.remove();
     }
+    vi.restoreAllMocks();
     localStorage.clear();
     TestBed.resetTestingModule();
   });
@@ -231,5 +240,28 @@ describe('ConsentPreferences', () => {
     await fixture.whenStable();
     expect(consent.granted('analytics')()).toBe(false);
     expect(consent.granted('videos')()).toBe(false);
+  });
+
+  it('stays open with an alert when a withdrawal cannot be saved on this device', async () => {
+    const fixture: ComponentFixture<ConsentPreferences> = await openPreferences([ANALYTICS]);
+    const consent: SiteConsent = TestBed.inject(SiteConsent);
+    button('Accept all')?.click();
+    await fixture.whenStable();
+    await consent.openPreferences();
+    await fixture.whenStable();
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('denied', 'SecurityError');
+    });
+    vi.spyOn(Storage.prototype, 'removeItem').mockImplementation(() => {
+      throw new DOMException('denied', 'SecurityError');
+    });
+
+    button('Reject all')?.click();
+    await fixture.whenStable();
+    expect(consent.granted('analytics')()).toBe(false);
+    expect(consent.preferencesOpen()).toBe(true);
+    expect(dialog().querySelector('[role="alert"]')?.textContent).toContain(
+      'Your choice could not be saved on this device. It applies to this tab only.',
+    );
   });
 });
