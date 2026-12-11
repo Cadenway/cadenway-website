@@ -1,0 +1,97 @@
+<section
+  id="keyboard"
+  class="border-t border-border py-22 md:py-32"
+  aria-labelledby="home-keyboard-heading"
+>
+  <div class="mx-auto max-w-300 px-5 md:px-8">
+    @defer (hydrate never) {
+      <div class="site-reveal mb-9 max-w-180 md:mb-14">
+        <h2
+          id="home-keyboard-heading"
+          class="text-[clamp(30px,3.5vw,46px)] leading-[1.08] font-semibold tracking-[-0.036em] text-balance"
+          i18n="@@home.keyboard.title"
+        >
+          Ctrl K, three letters, Enter.
+        </h2>
+        <p
+          class="mt-4.5 max-w-[60ch] text-[17px] leading-[1.6] text-pretty text-muted-foreground"
+          i18n="@@home.keyboard.lede"
+        >
+          The palette opens a list, a task or a command without reaching for the mouse. Press “?” to
+          see the shortcuts, and move through the Sheet like a spreadsheet.
+        </p>
+      </div>
+
+      <div
+        class="grid grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] lg:gap-14"
+      >
+        <div
+          class="site-reveal overflow-hidden rounded-[14px] border border-line-strong bg-popover shadow-[0_1px_2px_var(--shadow-contact),0_30px_70px_-50px_var(--shadow-ambient)]"
+          aria-hidden="true"
+          inert
+        >
+          <div class="flex h-14 items-center gap-2.5 border-b border-line px-4.5 text-[17px]">
+            <ng-icon name="phosphorMagnifyingGlassBold" size="1rem" class="text-muted-foreground" />
+            <span
+              >spr<span
+                class="ml-px inline-block h-3.75 w-[1.5px] bg-primary align-[-3px] motion-safe:animate-caret-blink"
+              ></span
+            ></span>
+            <kbd cwKbd size="xl" class="ml-auto">{{ keyNames.escape }}</kbd>
+          </div>
+
+          @for (group of paletteGroups; track group.id) {
+            <div class="p-2">
+              <div class="px-2.5 pt-2 pb-1.5 text-xs font-medium text-muted-foreground">
+                {{ group.label }}
+              </div>
+              @for (row of group.rows; track row.id) {
+                <div
+                  class="flex h-10 items-center gap-2.5 rounded-xl px-2.5 text-sm"
+                  [class.bg-selected]="row.active"
+                >
+                  <ng-icon [name]="row.icon" size="1rem" class="text-muted-foreground" />
+                  <span>{{ row.label }}</span>
+                  <span class="ml-auto flex items-center gap-1.5 text-xs text-muted-foreground">
+                    <span>{{ row.meta }}</span>
+                    @if (row.key) {
+                      <kbd cwKbd size="xl">{{ row.key }}</kbd>
+                    }
+                  </span>
+                </div>
+              }
+            </div>
+          }
+
+          <div
+            class="hidden h-10.5 items-center gap-4 border-t border-line px-4.5 text-xs text-muted-foreground md:flex"
+          >
+            <span class="inline-flex items-center gap-1.5">
+              <kbd cwKbdGroup><kbd cwKbd size="xl">↑</kbd><kbd cwKbd size="xl">↓</kbd></kbd>
+              <span i18n="@@home.keyboard.palette.navigate">Navigate</span>
+            </span>
+            <span class="inline-flex items-center gap-1.5">
+              <kbd cwKbd size="xl">{{ keyNames.enter }}</kbd>
+              <span i18n="@@home.keyboard.palette.open">Open</span>
+            </span>
+          </div>
+        </div>
+
+        <ul class="site-reveal flex flex-col border-t border-line">
+          @for (shortcut of shortcuts; track shortcut.id) {
+            <li
+              class="flex min-h-13 items-center justify-between gap-4 border-b border-line text-[15px]"
+            >
+              <span>{{ shortcut.label }}</span>
+              <kbd cwKbdGroup>
+                @for (key of shortcut.keys; track $index) {
+                  <kbd cwKbd size="xl">{{ key }}</kbd>
+                }
+              </kbd>
+            </li>
+          }
+        </ul>
+      </div>
+    }
+  </div>
+</section>

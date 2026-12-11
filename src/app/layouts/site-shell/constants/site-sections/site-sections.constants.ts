@@ -107,4 +107,10 @@ export const SITE_NAV_LINKS: readonly SiteNavLink[] = [];
  *
  * @type {readonly SiteFooterLink[]}
  */
-export const SITE_FOOTER_LINKS: readonly SiteFooterLink[] = [];
+export const SITE_FOOTER_LINKS: readonly SiteFooterLink[] = [
+  {
+    anchor: 'statuses',
+    label: $localize`:@@site.footer.statuses:Statuses`,
+    column: 'product',
+  },
+];
