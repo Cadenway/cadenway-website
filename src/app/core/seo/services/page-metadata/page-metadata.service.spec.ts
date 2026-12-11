@@ -81,4 +81,19 @@ describe('PageMetadata', () => {
     expect(head('link[rel="canonical"]')).toEqual(['https://cadenway.com/fr/help']);
     expect(head('link[rel="alternate"]')).toHaveLength(3);
   });
+
+  it('marks a page search engines must not list noindex, until an indexable page follows', () => {
+    applyIn('en-US', '/help');
+    const metadata: PageMetadata = TestBed.inject(PageMetadata);
+    expect(document.head.querySelector('meta[name="robots"]')).toBeNull();
+
+    metadata.apply('Title', 'Description', '/404', false);
+    expect(document.head.querySelectorAll('meta[name="robots"]')).toHaveLength(1);
+    expect(document.head.querySelector('meta[name="robots"]')?.getAttribute('content')).toBe(
+      'noindex',
+    );
+
+    metadata.apply('Title', 'Description', '/help');
+    expect(document.head.querySelector('meta[name="robots"]')).toBeNull();
+  });
 });
