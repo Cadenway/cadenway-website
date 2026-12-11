@@ -95,3 +95,17 @@ test('a click on the pause button before the window hydrates is applied once, an
     .poll(() => live.innerText(), { timeout: 8_000, message: 'the resumed window advances' })
     .not.toBe(frame);
 });
+
+test('the phone-sized window keeps its height while the list regroups', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 800 });
+  await page.goto('./');
+  const figure = page.locator('section#top figure');
+  const list = page.locator('cw-home-live-window > div').first();
+  const height = (): Promise<number> =>
+    figure.evaluate((element: Element) => element.getBoundingClientRect().height);
+
+  await expect(list.locator(':scope > div')).toHaveCount(3);
+  const before = await height();
+  await expect(list.locator(':scope > div')).toHaveCount(4, { timeout: 10_000 });
+  expect(await height()).toBe(before);
+});

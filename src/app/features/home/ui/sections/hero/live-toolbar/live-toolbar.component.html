@@ -1,5 +1,5 @@
 <span
-  class="flex min-w-0 items-center gap-1.75 overflow-hidden font-semibold whitespace-nowrap"
+  class="flex min-w-0 shrink-[100] items-center gap-1.75 overflow-hidden font-semibold whitespace-nowrap"
   aria-hidden="true"
 >
   <span i18n="@@home.hero.space.product">Product</span>
@@ -24,7 +24,7 @@
     ></span
   >
 </span>
-<span class="ml-auto flex shrink-0 items-center gap-3">
+<span class="ml-auto flex min-w-0 items-center gap-3">
   <span class="hidden min-[760px]:flex" aria-hidden="true">
     <cw-avatar-group size="xs" [max]="online.length">
       @for (person of online; track person.name) {
@@ -42,7 +42,7 @@
     variant="outline"
     size="sm"
     type="button"
-    class="border-line! text-xs! text-muted-foreground hover:border-line-strong! hover:text-foreground motion-reduce:hidden!"
+    class="h-auto! min-h-8 max-w-full border-line! py-1! text-left text-xs! leading-tight whitespace-normal! text-muted-foreground hover:border-line-strong! hover:text-foreground motion-reduce:hidden!"
     [attr.aria-pressed]="paused()"
     (click)="togglePause()"
   >

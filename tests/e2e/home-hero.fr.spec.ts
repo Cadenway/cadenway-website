@@ -81,10 +81,16 @@ test('a click on the French pause button before the window hydrates is applied o
     .not.toBe(frame);
 });
 
-for (const width of [760, 900]) {
-  test(`the French pause and resume button stays whole at ${String(width)} px`, async ({
+for (const { width, font } of [
+  { width: 760, font: 16 },
+  { width: 900, font: 16 },
+  { width: 320, font: 32 },
+]) {
+  test(`the French pause and resume button stays whole at ${String(width)} px with ${String(font)} px text`, async ({
     page,
   }) => {
+    const browser = await page.context().newCDPSession(page);
+    await browser.send('Page.setFontSizes', { fontSizes: { standard: font } });
     await page.setViewportSize({ width, height: 900 });
     await page.goto('./');
     const figure = page.locator('section#top figure');
