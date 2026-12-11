@@ -197,4 +197,38 @@ describe('HomeHero', () => {
     await fixture.whenStable();
     expect(pressed()).toBe('true');
   });
+
+  it('pauses again when the site setting turns on after a resume under the device preference', async () => {
+    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+    let reduce: (event: { matches: boolean }) => void = () => undefined;
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: query.includes('reduce'),
+      addEventListener: (_type: string, listener: (event: { matches: boolean }) => void) => {
+        reduce = listener;
+      },
+      removeEventListener: vi.fn(),
+    }));
+    const fixture: ComponentFixture<HomeHero> = TestBed.createComponent(HomeHero);
+    const host: HTMLElement = fixture.nativeElement as HTMLElement;
+    const accessibility: SiteAccessibility = TestBed.inject(SiteAccessibility);
+    accessibility.sync();
+    await fixture.whenStable();
+    const button: HTMLButtonElement | null = host.querySelector('button[aria-pressed]');
+    const pressed: () => string | null | undefined = () => button?.getAttribute('aria-pressed');
+    expect(pressed()).toBe('true');
+
+    button?.click();
+    await fixture.whenStable();
+    expect(pressed()).toBe('false');
+    accessibility.setSwitch('reducedMotion', true);
+    await fixture.whenStable();
+    expect(pressed()).toBe('true');
+
+    button?.click();
+    await fixture.whenStable();
+    expect(pressed()).toBe('false');
+    reduce({ matches: false });
+    await fixture.whenStable();
+    expect(pressed()).toBe('true');
+  });
 });

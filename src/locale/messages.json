@@ -663,6 +663,7 @@
     "site.consent.preferences.title": "Cookie preferences",
     "site.consent.preferences.description": " Choose the optional cookies Cadenway may use. Strictly necessary storage cannot be turned off: the site needs it to work, so it does not require your consent. ",
     "site.consent.preferences.optional": " Optional cookies ",
+    "site.consent.preferences.unsafe-storage": " This browser cannot store this choice safely, so optional cookies stay off. ",
     "site.consent.preferences.none": " Cadenway uses no optional cookie or tracker at the moment, so there is nothing to accept or refuse. ",
     "site.consent.preferences.necessary": " Strictly necessary ",
     "site.consent.preferences.necessary-hint": " Always active. They remember only your own choices on this site and are never shared. ",

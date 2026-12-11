@@ -108,10 +108,11 @@ on top of the latest stored answer, so a withdrawal stored by another tab surviv
 carries when it was last changed (`updatedAt`), and a category the visitor did not touch keeps the
 most recent of the stored and in-memory choices, a refusal winning a tie. The read, merge and write
 of a save run under the `cw-consent` Web Locks lock (`CONSENT_LOCK_NAME`), so two tabs saving at
-once take turns. A browser without the Web Locks API (an insecure context, an older browser) saves
-unguarded: a tab may then store a stale grant over a newer withdrawal, and the tab holding the
-withdrawal stores it again when the storage event of that write arrives. An answer removed from
-the storage is never restored that way. When the
+once take turns. Every browser the site targets has offered that API since 2022; where it is
+missing (an insecure context, an older browser) or the browser refuses the lock, a save could
+interleave with another tab's, so the privacy-safe route applies: `grantsStorable` is false, every
+optional category counts as refused, a save stores only refusals, and the preferences show the
+switches off and disabled with a note. When the
 browser refuses to store a withdrawal, the tab applies it anyway and the stored answer is removed,
 so the next page cannot grant that category again; if that fails too, the withdrawal waits in
 memory (the tab stays denied and the preferences say the choice holds for this tab only) until a

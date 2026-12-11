@@ -129,37 +129,53 @@ export class BrowserEnvironment {
   }
 
   /**
+   * Method hasLocks
+   *
+   * @description
+   * Whether the browser offers the Web Locks API, which every browser the site targets has had
+   * since 2022 in a secure context. False during prerender.
+   *
+   * @returns {boolean} Whether `navigator.locks` exists.
+   */
+  public hasLocks(): boolean {
+    const navigator: Partial<Navigator> | undefined = this.window?.navigator;
+    return navigator?.locks !== undefined;
+  }
+
+  /**
    * Method exclusive
    *
    * @description
    * Runs a task while holding the Web Locks API lock of a name, so the same task in another tab
    * of the site never interleaves with it: a read, a merge and a write of a shared storage item
-   * then happen as one step. The task runs later, once the lock is free. Where the API is missing
-   * (an insecure context, an older browser, prerender) or the browser refuses the request, the task
-   * runs at once, unguarded.
+   * then happen as one step. The task runs later, once the lock is free, and learns it is
+   * guarded. Where the API is missing (`hasLocks()` false, as during prerender) or the browser
+   * refuses the request, the task runs at once and learns it is not guarded, so it can avoid a
+   * write another tab could overwrite with stale data.
    *
    * @param {string} name - Name of the lock, shared by every tab of the site.
-   * @param {() => void} task - The synchronous work to run while holding the lock.
+   * @param {(guarded: boolean) => void} task - The synchronous work to run, told whether it holds
+   *   the lock.
    * @returns {Promise<void>} Settles once the task ran.
    */
-  public exclusive(name: string, task: () => void): Promise<void> {
+  public exclusive(name: string, task: (guarded: boolean) => void): Promise<void> {
     const navigator: Partial<Navigator> | undefined = this.window?.navigator;
     const locks: LockManager | undefined = navigator?.locks;
     if (locks === undefined) {
-      task();
+      task(false);
       return Promise.resolve();
     }
     let ran: boolean = false;
     return locks
       .request(name, () => {
         ran = true;
-        task();
+        task(true);
       })
       .then(
         () => undefined,
         (error: unknown) => {
           if (ran) throw error;
-          task();
+          task(false);
         },
       );
   }

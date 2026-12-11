@@ -5,7 +5,7 @@ import {
   type Signal,
 } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { afterEach, describe, expect, it, type MockInstance, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from 'vitest';
 
 import {
   BrowserEnvironment,
@@ -187,6 +187,23 @@ function secondTab(): [SiteConsent, EnvironmentInjector] {
 }
 
 /**
+ * Function immediateLocks
+ *
+ * @description
+ * Installs a Web Locks API stand-in on the test navigator that grants each request at once, so
+ * a save completes synchronously as the tests read it. The suite's `afterEach` removes it.
+ */
+function immediateLocks(): void {
+  Object.defineProperty(navigator, 'locks', {
+    configurable: true,
+    value: {
+      request: (_name: string, callback: () => unknown): Promise<unknown> =>
+        Promise.resolve(callback()),
+    },
+  });
+}
+
+/**
  * Function serialLocks
  *
  * @description
@@ -208,6 +225,10 @@ function serialLocks(): void {
 }
 
 describe('SiteConsent', () => {
+  beforeEach(() => {
+    immediateLocks();
+  });
+
   afterEach(() => {
     for (const link of document.head.querySelectorAll(`link[href="${LAZY_BRICK_STYLES_HREF}"]`)) {
       link.remove();
@@ -509,38 +530,45 @@ describe('SiteConsent', () => {
     expect(consent.granted('videos')()).toBe(true);
   });
 
-  it('keeps a withdrawal when another tab without Web Locks saves an unrelated edit over it', () => {
-    vi.useFakeTimers({ now: new Date('2026-12-11T10:00:00Z'), toFake: ['Date'] });
-    const tabA: SiteConsent = consentWith({ categories: [ANALYTICS, VIDEOS] });
-    tabA.sync();
-    void tabA.save({ analytics: true, videos: false });
-    const [tabB, injector]: [SiteConsent, EnvironmentInjector] = secondTab();
-    tabB.sync();
-    expect(tabB.granted('analytics')()).toBe(true);
-    vi.setSystemTime(new Date('2026-12-11T10:05:00Z'));
+  it('refuses every optional category in a browser without Web Locks, and never stores a grant', async () => {
+    Reflect.deleteProperty(navigator, 'locks');
+    storeRecord({ choices: { analytics: true, videos: true } });
+    const consent: SiteConsent = consentWith({ categories: [ANALYTICS, VIDEOS] });
+    consent.sync();
 
-    const browserB: BrowserEnvironment = injector.get(BrowserEnvironment);
-    const read: BrowserEnvironment['tryReadItem'] = browserB.tryReadItem.bind(browserB);
-    vi.spyOn(browserB, 'tryReadItem').mockImplementationOnce((key: string) => {
-      const stale: string | null | undefined = read(key);
-      void tabA.save({ analytics: false });
-      return stale;
-    });
-    void tabB.save({ videos: true });
-    expect(JSON.parse(localStorage.getItem(CONSENT_STORAGE_KEY) ?? 'null')).toMatchObject({
-      choices: { analytics: true, videos: true },
-    });
+    expect(consent.grantsStorable).toBe(false);
+    expect(consent.answered()).toBe(true);
+    expect(consent.granted('analytics')()).toBe(false);
+    expect(consent.choice('videos')).toBe(false);
 
-    window.dispatchEvent(new StorageEvent('storage', { key: CONSENT_STORAGE_KEY }));
+    await consent.save({ analytics: true });
     expect(JSON.parse(localStorage.getItem(CONSENT_STORAGE_KEY) ?? 'null')).toMatchObject({
-      choices: { analytics: false, videos: true },
-      updatedAt: { analytics: '2026-12-11T10:05:00.000Z', videos: '2026-12-11T10:05:00.000Z' },
+      choices: { analytics: false, videos: false },
     });
-    expect(tabA.granted('analytics')()).toBe(false);
-    expect(tabB.granted('analytics')()).toBe(false);
-    expect(tabA.granted('videos')()).toBe(true);
-    expect(tabB.granted('videos')()).toBe(true);
-    injector.destroy();
+    await consent.acceptAll();
+    expect(JSON.parse(localStorage.getItem(CONSENT_STORAGE_KEY) ?? 'null')).toMatchObject({
+      choices: { analytics: false, videos: false },
+    });
+    expect(consent.granted('analytics')()).toBe(false);
+    expect(consent.preferencesOpen()).toBe(false);
+  });
+
+  it('stores no grant when the browser refuses the lock', async () => {
+    Object.defineProperty(navigator, 'locks', {
+      configurable: true,
+      value: {
+        request: (): Promise<never> =>
+          Promise.reject(new DOMException('denied', 'InvalidStateError')),
+      },
+    });
+    const consent: SiteConsent = consentWith({ categories: [ANALYTICS] });
+    consent.sync();
+
+    await consent.acceptAll();
+    expect(JSON.parse(localStorage.getItem(CONSENT_STORAGE_KEY) ?? 'null')).toMatchObject({
+      choices: { analytics: false },
+    });
+    expect(consent.granted('analytics')()).toBe(false);
   });
 
   it.each([

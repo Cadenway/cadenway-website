@@ -31,7 +31,9 @@ import { type ConsentCategory, type NecessaryStorageKind, SiteConsent } from '@c
  * category, each starting at the visitor's valid answer and otherwise off (nothing ticked in
  * advance), with Reject all, Accept all and Save my choices, Reject and Accept in the same variant;
  * then the read-only list of the strictly necessary cookies and storage entries, each with its
- * purpose and lifetime. While no category is declared, it says so and only lists those items,
+ * purpose and lifetime. In a browser that cannot store a grant safely (`SiteConsent.grantsStorable`
+ * false, no Web Locks API), the switches stay off and disabled under a short note. While no
+ * category is declared, it says so and only lists those items,
  * closed by Close. The dialog is named by its title; focus moves into it, stays inside, and returns
  * to the link or button that opened it.
  */

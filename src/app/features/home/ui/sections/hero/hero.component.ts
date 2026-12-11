@@ -103,13 +103,16 @@ export class HomeHero {
    *
    * @description
    * Whether the visitor pressed Resume while motion is to be reduced. It goes back to false each
-   * time `SiteAccessibility.motionReduced` changes, so the next reduction pauses the demo again.
+   * time either preference changes, the site's Reduce motion setting or the device's, even when
+   * the other one already reduced motion: a visitor who turns the site setting on after resuming
+   * under the device preference asks again for less motion, so the demo pauses again.
    *
    * @type {WritableSignal<boolean>}
    * @readonly
    */
-  private readonly resumedDespiteMotion: WritableSignal<boolean> = linkedSignal<boolean, boolean>({
-    source: () => this.accessibility.motionReduced(),
+  private readonly resumedDespiteMotion: WritableSignal<boolean> = linkedSignal<string, boolean>({
+    source: () =>
+      `${String(this.accessibility.settings().reducedMotion)}:${String(this.accessibility.systemMotionReduced())}`,
     computation: () => false,
   });
 

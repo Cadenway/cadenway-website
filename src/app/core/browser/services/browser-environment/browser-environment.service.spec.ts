@@ -35,6 +35,7 @@ describe('BrowserEnvironment', () => {
     expect(environment.prefersReducedMotion()).toBe(false);
     expect(environment.mediaQuery('(min-width: 768px)')).toBeNull();
     expect(environment.scrollY()).toBe(0);
+    expect(environment.hasLocks()).toBe(false);
     expect(environment.readItem('cadenway-theme')).toBeNull();
     expect(environment.writeItem('cadenway-theme', 'light')).toBe(false);
     expect(localStorage.getItem('cadenway-theme')).toBe('dark');
@@ -69,10 +70,11 @@ describe('BrowserEnvironment', () => {
 
   it('runs an exclusive task at once where the Web Locks API is missing', async () => {
     const environment: BrowserEnvironment = environmentOn('browser');
-    const task: Mock<() => void> = vi.fn();
+    const task: Mock<(guarded: boolean) => void> = vi.fn();
 
+    expect(environment.hasLocks()).toBe(false);
     const done: Promise<void> = environment.exclusive('cw-test', task);
-    expect(task).toHaveBeenCalledTimes(1);
+    expect(task).toHaveBeenCalledExactlyOnceWith(false);
     await expect(done).resolves.toBeUndefined();
   });
 
@@ -89,18 +91,20 @@ describe('BrowserEnvironment', () => {
     );
     Object.defineProperty(navigator, 'locks', { configurable: true, value: { request } });
     const environment: BrowserEnvironment = environmentOn('browser');
-    const task: Mock<() => void> = vi.fn();
+    const task: Mock<(guarded: boolean) => void> = vi.fn();
 
+    expect(environment.hasLocks()).toBe(true);
     const done: Promise<void> = environment.exclusive('cw-test', task);
     expect(request).toHaveBeenCalledWith('cw-test', expect.any(Function));
     expect(task).not.toHaveBeenCalled();
     grant();
     await done;
-    expect(task).toHaveBeenCalledTimes(1);
+    expect(task).toHaveBeenCalledExactlyOnceWith(true);
 
     request.mockRejectedValueOnce(new DOMException('denied', 'SecurityError'));
     await environment.exclusive('cw-test', task);
     expect(task).toHaveBeenCalledTimes(2);
+    expect(task).toHaveBeenLastCalledWith(false);
   });
 
   it('evaluates the reduced-motion preference with matchMedia', () => {

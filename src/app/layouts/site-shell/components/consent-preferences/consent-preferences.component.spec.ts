@@ -1,5 +1,5 @@
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
   LAZY_BRICK_STYLES_HREF,
@@ -120,8 +120,30 @@ function button(text: string): HTMLButtonElement | undefined {
   );
 }
 
+/**
+ * Function immediateLocks
+ *
+ * @description
+ * Installs a Web Locks API stand-in on the test navigator that grants each request at once, as
+ * every browser the site targets offers the API. The suite's `afterEach` removes it.
+ */
+function immediateLocks(): void {
+  Object.defineProperty(navigator, 'locks', {
+    configurable: true,
+    value: {
+      request: (_name: string, callback: () => unknown): Promise<unknown> =>
+        Promise.resolve(callback()),
+    },
+  });
+}
+
 describe('ConsentPreferences', () => {
+  beforeEach(() => {
+    immediateLocks();
+  });
+
   afterEach(() => {
+    Reflect.deleteProperty(navigator, 'locks');
     for (const link of document.head.querySelectorAll(`link[href="${LAZY_BRICK_STYLES_HREF}"]`)) {
       link.remove();
     }
@@ -180,6 +202,35 @@ describe('ConsentPreferences', () => {
     await fixture.whenStable();
     expect(consent.granted('analytics')()).toBe(true);
     expect(consent.preferencesOpen()).toBe(false);
+  });
+
+  it('keeps every switch off and disabled with a note in a browser without Web Locks', async () => {
+    Reflect.deleteProperty(navigator, 'locks');
+    localStorage.setItem(
+      CONSENT_STORAGE_KEY,
+      JSON.stringify({
+        version: CONSENT_POLICY_VERSION,
+        decidedAt: new Date().toISOString(),
+        choices: { analytics: true },
+      }),
+    );
+    const fixture: ComponentFixture<ConsentPreferences> = await openPreferences([ANALYTICS]);
+    const consent: SiteConsent = TestBed.inject(SiteConsent);
+    const toggle: HTMLButtonElement | null =
+      dialog().querySelector<HTMLButtonElement>('[role="switch"]');
+
+    expect(dialog().textContent).toContain(
+      'This browser cannot store this choice safely, so optional cookies stay off.',
+    );
+    expect(toggle?.getAttribute('aria-checked')).toBe('false');
+    expect(toggle?.disabled).toBe(true);
+
+    button('Accept all')?.click();
+    await fixture.whenStable();
+    expect(consent.granted('analytics')()).toBe(false);
+    expect(JSON.parse(localStorage.getItem(CONSENT_STORAGE_KEY) ?? 'null')).toMatchObject({
+      choices: { analytics: false },
+    });
   });
 
   it('gives Reject all and Accept all the same weight', async () => {

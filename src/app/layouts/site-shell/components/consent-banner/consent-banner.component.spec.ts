@@ -1,5 +1,5 @@
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import {
   LAZY_BRICK_STYLES_HREF,
@@ -83,8 +83,30 @@ async function loadBrickStyles(): Promise<void> {
   });
 }
 
+/**
+ * Function immediateLocks
+ *
+ * @description
+ * Installs a Web Locks API stand-in on the test navigator that grants each request at once, as
+ * every browser the site targets offers the API. The suite's `afterEach` removes it.
+ */
+function immediateLocks(): void {
+  Object.defineProperty(navigator, 'locks', {
+    configurable: true,
+    value: {
+      request: (_name: string, callback: () => unknown): Promise<unknown> =>
+        Promise.resolve(callback()),
+    },
+  });
+}
+
 describe('ConsentBanner', () => {
+  beforeEach(() => {
+    immediateLocks();
+  });
+
   afterEach(() => {
+    Reflect.deleteProperty(navigator, 'locks');
     for (const link of document.head.querySelectorAll(`link[href="${LAZY_BRICK_STYLES_HREF}"]`)) {
       link.remove();
     }

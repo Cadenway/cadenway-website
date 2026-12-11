@@ -16,6 +16,11 @@
       >
         Optional cookies
       </h3>
+      @if (consent.categories.length > 0 && !consent.grantsStorable) {
+        <p class="text-muted-foreground" i18n="@@site.consent.preferences.unsafe-storage">
+          This browser cannot store this choice safely, so optional cookies stay off.
+        </p>
+      }
       @for (category of consent.categories; track category.id) {
         <div class="flex items-start justify-between gap-4 border-t border-border pt-3">
           <label class="grid gap-0.5" [for]="'site-consent-' + category.id">
@@ -25,7 +30,8 @@
           <cw-switch
             class="shrink-0"
             [id]="'site-consent-' + category.id"
-            [checked]="choices()[category.id] === true"
+            [checked]="consent.grantsStorable && choices()[category.id] === true"
+            [disabled]="!consent.grantsStorable"
             (checkedChange)="choose(category.id, $event)"
           />
         </div>

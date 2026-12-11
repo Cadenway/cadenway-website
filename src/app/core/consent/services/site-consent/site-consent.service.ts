@@ -62,7 +62,8 @@ function expiryOf(record: ConsentRecord): number {
  *
  * Code that sets a non-essential cookie or storage reads `granted(id)` and sets nothing while it
  * answers false: nothing is granted during prerender, before `sync()` ran in the browser, before
- * the visitor answered, or after the answer expired. It also stops and clears what it set when
+ * the visitor answered, after the answer expired, or in a browser without the Web Locks API
+ * (`grantsStorable`). It also stops and clears what it set when
  * `granted(id)` turns false, since the visitor can withdraw consent at any time from the
  * preferences.
  *
@@ -95,6 +96,21 @@ export class SiteConsent {
    * @readonly
    */
   private readonly display: ConsentBannerDisplay = inject(CONSENT_BANNER_DISPLAY);
+
+  /**
+   * Property grantsStorable
+   *
+   * @description
+   * Whether this browser can store a grant safely, which needs the Web Locks API
+   * (`BrowserEnvironment.hasLocks()`): without it, two tabs could interleave their saves and a
+   * stale one could store a grant over a withdrawal. Where it is false, every optional category
+   * counts as refused, no save ever stores a grant, and the preferences show the categories off
+   * and disabled with a note. False during prerender, where nothing is granted anyway.
+   *
+   * @type {boolean}
+   * @readonly
+   */
+  public readonly grantsStorable: boolean = this.browser.hasLocks();
 
   /**
    * Property preferencesOpening
@@ -323,13 +339,17 @@ export class SiteConsent {
    *
    * @description
    * The state a category's switch starts in: the visitor's valid answer, else off (no box is
-   * ticked in advance).
+   * ticked in advance). Always off where `grantsStorable` is false.
    *
    * @param {string} category - Id of a declared category.
    * @returns {boolean} Whether the category is currently accepted.
    */
   public choice(category: string): boolean {
-    return this.record()?.choices[category] === true && !this.withdrawals().has(category);
+    return (
+      this.grantsStorable &&
+      this.record()?.choices[category] === true &&
+      !this.withdrawals().has(category)
+    );
   }
 
   /**
@@ -341,8 +361,9 @@ export class SiteConsent {
    * the answer is dropped when it expires: a timer runs to its deadline, and the deadline is checked
    * again when the page shows again (`visibilitychange`, `pageshow`), since a sleeping device or
    * a page in the back-forward cache delays timers. Call it from `afterNextRender`; it does nothing
-   * during prerender, and reads the storage once. Each change from another tab is merged with the
-   * answer this tab holds (`reconcile`).
+   * during prerender, and reads the storage once. A change from another tab replaces the answer
+   * held here: every write is a locked merge over the latest stored answer (`save`), so the stored
+   * answer is always the most recent.
    */
   public sync(): void {
     if (!this.browser.isBrowser || this.following) return;
@@ -355,9 +376,8 @@ export class SiteConsent {
       'storage',
       (event: StorageEvent) => {
         if (event.key !== CONSENT_STORAGE_KEY && event.key !== null) return;
-        void this.browser.exclusive(CONSENT_LOCK_NAME, () => {
-          this.reconcile();
-        });
+        this.apply(this.stored());
+        this.confirmWithdrawals();
       },
       { signal },
     );
@@ -418,9 +438,9 @@ export class SiteConsent {
    *
    * The read, the merge and the write run under the `CONSENT_LOCK_NAME` Web Locks lock, so two
    * tabs saving at once take turns and each merges over the other's write. Where the browser has
-   * no Web Locks API, they run at once, unguarded: a tab may then overwrite a newer choice with a
-   * stale one, and the tab that made the newer choice restores it when the storage event of that
-   * write arrives (`reconcile`).
+   * no Web Locks API (`grantsStorable` false), or refuses the lock, they run at once, unguarded,
+   * and store every category refused: a grant is only ever stored under the lock, so a stale save
+   * can never store a grant over a newer withdrawal.
    *
    * The answer applies to this tab even when the browser refuses to store it. A withdrawal that
    * can be neither stored nor erased (by removing the stored answer) is kept in `withdrawals`: the
@@ -433,8 +453,8 @@ export class SiteConsent {
    */
   public save(edits: Readonly<Partial<Record<string, boolean>>>): Promise<void> {
     if (!this.browser.isBrowser) return Promise.resolve();
-    return this.browser.exclusive(CONSENT_LOCK_NAME, () => {
-      this.commit(edits);
+    return this.browser.exclusive(CONSENT_LOCK_NAME, (guarded: boolean) => {
+      this.commit(edits, guarded);
     });
   }
 
@@ -460,15 +480,18 @@ export class SiteConsent {
    * Method commit
    *
    * @description
-   * The read, merge and write of `save`, run while it holds the lock. The base is the stored
+   * The read, merge and write of `save`, run while it holds the lock, or unguarded where the lock
+   * is unavailable, in which case it stores no grant. The base is the stored
    * answer merged with the one this tab holds (`newest`), or the one this tab holds when the
    * storage cannot be read. No stored answer, or one that cannot apply, leaves every untouched
    * category refused: it was never given, has expired, or was erased by a withdrawal.
    *
    * @param {Readonly<Partial<Record<string, boolean>>>} edits - The categories the visitor changed,
    *   and whether each is now accepted.
+   * @param {boolean} guarded - Whether it holds the lock, without which every category is stored
+   *   refused.
    */
-  private commit(edits: Readonly<Partial<Record<string, boolean>>>): void {
+  private commit(edits: Readonly<Partial<Record<string, boolean>>>, guarded: boolean): void {
     const now: string = new Date().toISOString();
     const text: string | null | undefined = this.browser.tryReadItem(CONSENT_STORAGE_KEY);
     const stored: ConsentRecord | null =
@@ -488,7 +511,9 @@ export class SiteConsent {
       choices: Object.fromEntries(
         this.categories.map((entry: ConsentCategory) => [
           entry.id,
-          !withdrawals.has(entry.id) && (edits[entry.id] ?? base?.choices[entry.id] === true),
+          guarded &&
+            !withdrawals.has(entry.id) &&
+            (edits[entry.id] ?? base?.choices[entry.id] === true),
         ]),
       ),
       updatedAt: Object.fromEntries(
@@ -509,32 +534,13 @@ export class SiteConsent {
   }
 
   /**
-   * Method reconcile
-   *
-   * @description
-   * Follows a change another tab stored, while holding the lock. The stored answer is merged with
-   * the one this tab holds (`newest`); when this tab holds a more recent choice for a category,
-   * which happens when a tab without the Web Locks API overwrote it with a stale one, the merged
-   * answer is stored again. No stored answer, or one that cannot apply, drops this tab's answer
-   * too: an answer erased elsewhere is never restored.
-   */
-  private reconcile(): void {
-    const stored: ConsentRecord | null = this.stored();
-    const merged: ConsentRecord | null = stored === null ? null : this.newest(stored);
-    if (merged !== null && merged !== stored) {
-      this.browser.writeItem(CONSENT_STORAGE_KEY, JSON.stringify(merged));
-    }
-    this.apply(merged);
-    this.confirmWithdrawals();
-  }
-
-  /**
    * Method newest
    *
    * @description
    * Merges a stored answer with the one this tab holds, category by category: each keeps the
-   * choice with the later `updatedAt`, and a refusal wins a tie. The stored answer itself comes
-   * back when this tab holds nothing more recent, so callers can tell nothing changed.
+   * choice with the later `updatedAt`, and a refusal wins a tie. This tab holds a more recent
+   * choice only when its own write failed (the browser refused storage), so a later save stores
+   * it. The stored answer itself comes back when this tab holds nothing more recent.
    *
    * @param {ConsentRecord} stored - The valid stored answer.
    * @returns {ConsentRecord} The stored answer, or a merged copy.
