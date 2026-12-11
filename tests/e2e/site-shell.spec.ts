@@ -62,6 +62,17 @@ test('the skip link keeps the query of the address', async ({ page }) => {
   await expect(page.getByRole('main')).toBeFocused();
 });
 
+test('before the scripts run, the skip link keeps the query of the address', async ({ page }) => {
+  await page.route(/\/main(?:-[^/]*)?\.js$/u, (route) => route.abort());
+  await page.goto('./privacy?ref=newsletter');
+
+  await expect(page.locator('a[data-skip-link]')).toHaveAttribute(
+    'href',
+    /\/privacy\?ref=newsletter#main$/u,
+  );
+  await expect(page.getByRole('button', { name: 'Switch to dark theme' })).toBeDisabled();
+});
+
 test('the header stays at the top of the viewport while the page scrolls', async ({ page }) => {
   await page.setViewportSize({ width: 1024, height: 400 });
   await page.goto('./help');
@@ -196,6 +207,19 @@ test.describe('on a phone', () => {
     await expect(menu).toHaveAttribute('open', '');
     await expect(menu.getByRole('link', { name: 'Sign in' })).toBeVisible();
     await expect(page.locator('html')).toHaveCSS('overflow', 'hidden');
+  });
+
+  test('the open menu scrolls inside a short viewport', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 200 });
+    await page.goto('./help');
+    await page.waitForLoadState('networkidle');
+    const menu = page.getByRole('banner').locator('details');
+
+    await menu.locator('summary').click();
+    const signIn = menu.getByRole('link', { name: 'Sign in' });
+    await signIn.scrollIntoViewIfNeeded();
+
+    await expect(signIn).toBeInViewport();
   });
 
   test.describe('without JavaScript', () => {

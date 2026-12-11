@@ -153,6 +153,18 @@ export class SiteHeader {
   protected readonly menuOpen: WritableSignal<boolean> = signal(false);
 
   /**
+   * Property ready
+   *
+   * @description
+   * Whether the header is hydrated in a browser. The theme toggle stays disabled until then, so the
+   * prerendered page (or one whose scripts fail) never offers a button that does nothing.
+   *
+   * @type {WritableSignal<boolean>}
+   * @readonly
+   */
+  protected readonly ready: WritableSignal<boolean> = signal(false);
+
+  /**
    * Property activeSection
    *
    * @description
@@ -275,6 +287,7 @@ export class SiteHeader {
       const view: Window | null = this.browser.window;
       if (!view) return;
       this.theme.sync();
+      this.ready.set(true);
       const wide: MediaQueryList | null = this.browser.mediaQuery('(min-width: 64rem)');
       const details: HTMLDetailsElement | undefined = this.menu()?.nativeElement;
       if (details?.open && wide?.matches) details.open = false;
