@@ -395,6 +395,44 @@ test('the bricks stylesheet waits for the first heavy view, which then draws sty
   expect(sheets.map((url) => new URL(url).pathname)).toEqual(['/en/views-bricks.css']);
 });
 
+test('a stalled bricks stylesheet ends in the error state, and the settings panel retry draws the board without a reload', async ({
+  page,
+}) => {
+  test.setTimeout(40_000);
+  let release: () => void = () => undefined;
+  const released = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const requested: string[] = [];
+  await page.route(/\/views-bricks\.css(?:\?.*)?$/u, async (route) => {
+    requested.push(new URL(route.request().url()).search);
+    if (requested.length > 1) return route.continue();
+    await released;
+    return route.continue();
+  });
+  await page.goto('./');
+  await page.waitForLoadState('networkidle');
+  await page.evaluate(() => {
+    document.documentElement.setAttribute('data-visit', 'same');
+  });
+
+  await page.getByRole('tab', { name: 'Board' }).click();
+  const board = page.getByRole('tabpanel', { name: 'Board' });
+  await expect(board.getByRole('alert')).toContainText('This view could not load', {
+    timeout: 12_000,
+  });
+  await expect(board.locator('cw-kanban')).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Accessibility settings' }).click();
+  await expect(page.getByRole('dialog', { name: 'Accessibility settings' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(board.locator('cw-kanban')).toHaveCount(1);
+  await expect(board.getByRole('alert')).toHaveCount(0);
+  expect(requested).toEqual(['', '?retry=1']);
+  expect(await page.locator('html').getAttribute('data-visit')).toBe('same');
+  release();
+});
+
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 } });
 

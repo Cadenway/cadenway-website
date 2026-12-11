@@ -136,6 +136,20 @@ describe('LazyBrickStyles', () => {
     await expect(retry).resolves.toBe(true);
   });
 
+  it('turns ready only once an attempt loads the expected sheet', async () => {
+    const styles: LazyBrickStyles = TestBed.inject(LazyBrickStyles);
+
+    const failed: Promise<boolean> = styles.load();
+    links()[0]?.dispatchEvent(new Event('error'));
+    await expect(failed).resolves.toBe(false);
+    expect(styles.ready()).toBe(false);
+
+    const retry: Promise<boolean> = styles.load();
+    links()[0]?.dispatchEvent(new Event('load'));
+    await expect(retry).resolves.toBe(true);
+    expect(styles.ready()).toBe(true);
+  });
+
   it('adds nothing during prerender', async () => {
     TestBed.configureTestingModule({ providers: [{ provide: PLATFORM_ID, useValue: 'server' }] });
 

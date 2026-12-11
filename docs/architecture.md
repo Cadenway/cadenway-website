@@ -152,7 +152,11 @@ waiting, so a panel never opens on the page the visitor went to. `views-bricks.c
 hashed name, so a page may receive the sheet of another deployment: the sheet declares
 `--cw-lazy-bricks` on `:root`, and a value other than `LAZY_BRICK_STYLES_VERSION` counts as a
 failure. Raise both whenever the sheet's `@source` lines change; the architecture test keeps them
-equal.
+equal. `LazyBrickStyles` is the site's only loader of the sheet: the home page's views demo asks it
+too, for its board, calendar, Gantt and workload. A heavy view shows its skeleton while the sheet
+loads and its error state when the loader fails or times out; opening a heavy view again retries,
+and a load that succeeds for anyone (`LazyBrickStyles.ready`), such as a panel's retry, draws the
+view without a reload.
 
 ## Deployment requirements
 

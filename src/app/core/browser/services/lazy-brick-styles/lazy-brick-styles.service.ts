@@ -1,4 +1,4 @@
-import { inject, Service } from '@angular/core';
+import { inject, Service, signal, type Signal, type WritableSignal } from '@angular/core';
 
 import {
   LAZY_BRICK_STYLES_HREF,
@@ -13,8 +13,10 @@ import { BrowserEnvironment } from '../browser-environment/browser-environment.s
  *
  * @description
  * Loads, once, the stylesheet of the bricks kept out of the initial one (`src/views-bricks.css`):
- * the sheet, switch and dialog of the shell's accessibility settings and cookie preferences. A
- * panel drawn by those bricks waits for `load()` before it opens, so it never shows unstyled.
+ * the sheet, switch and dialog of the shell's accessibility settings and cookie preferences, and
+ * the board, calendar, Gantt and workload of the home page's views demo. It is the site's only
+ * loader of that sheet. A panel or view drawn by those bricks waits for `load()` before it shows,
+ * so it never shows unstyled; `ready` tells a view that gave up that a later attempt succeeded.
  *
  * During prerender `load()` resolves at once and adds nothing. A wait lasts at most
  * `LAZY_BRICK_STYLES_TIMEOUT`: past it, or when the sheet fails, `load()` resolves false and the
@@ -65,11 +67,24 @@ export class LazyBrickStyles {
    * Property loaded
    *
    * @description
-   * Whether the stylesheet has loaded.
+   * Whether the stylesheet has loaded, set by whichever attempt succeeds.
    *
-   * @type {boolean}
+   * @type {WritableSignal<boolean>}
+   * @readonly
    */
-  private loaded: boolean = false;
+  private readonly loaded: WritableSignal<boolean> = signal(false);
+
+  /**
+   * Property ready
+   *
+   * @description
+   * Whether the stylesheet has loaded, whoever asked for it: a view that drew its failure can draw
+   * itself as soon as a later attempt, its own or a panel's, succeeds. False during prerender.
+   *
+   * @type {Signal<boolean>}
+   * @readonly
+   */
+  public readonly ready: Signal<boolean> = this.loaded.asReadonly();
 
   /**
    * Property pending
@@ -97,7 +112,7 @@ export class LazyBrickStyles {
   public load(): Promise<boolean> {
     const view: Window | null = this.environment.window;
     if (view === null) return Promise.resolve(true);
-    if (this.loaded) return Promise.resolve(true);
+    if (this.loaded()) return Promise.resolve(true);
     this.pending ??= new Promise<boolean>((resolve) => {
       const link: HTMLLinkElement = this.addLink(view.document);
       const settle: (styled: boolean) => void = (styled: boolean): void => {
@@ -108,7 +123,7 @@ export class LazyBrickStyles {
         resolve(styled);
       };
       const onLoad: () => void = (): void => {
-        settle(this.loaded);
+        settle(this.loaded());
       };
       const onError: () => void = (): void => {
         settle(false);
@@ -152,7 +167,7 @@ export class LazyBrickStyles {
           ?.getComputedStyle(document.documentElement)
           .getPropertyValue(LAZY_BRICK_STYLES_SENTINEL)
           .trim() ?? '';
-      if (version === String(LAZY_BRICK_STYLES_VERSION)) this.loaded = true;
+      if (version === String(LAZY_BRICK_STYLES_VERSION)) this.loaded.set(true);
       else drop();
     });
     link.addEventListener('error', drop);

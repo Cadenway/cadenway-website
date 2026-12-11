@@ -7,6 +7,13 @@ import {
 } from '@angular/core/testing';
 import { afterEach, describe, expect, it } from 'vitest';
 
+import {
+  LAZY_BRICK_STYLES_HREF,
+  LAZY_BRICK_STYLES_SENTINEL,
+  LAZY_BRICK_STYLES_VERSION,
+  LazyBrickStyles,
+} from '@core/browser';
+
 import { HomeViews } from './views.component';
 import { HOME_VIEWS_WORKLOAD_ROWS, type HomeViewsWorkloadItem } from './views.constants';
 
@@ -145,14 +152,46 @@ async function open(rendered: RenderedViews, index: number): Promise<HTMLElement
  */
 function brickStyles(): HTMLLinkElement[] {
   return Array.from(
-    document.head.querySelectorAll<HTMLLinkElement>('link[href="views-bricks.css"]'),
+    document.head.querySelectorAll<HTMLLinkElement>(`link[href^="${LAZY_BRICK_STYLES_HREF}"]`),
   );
+}
+
+/**
+ * Function failStyles
+ *
+ * @description
+ * Fails the current request for the views bricks' stylesheet, then lets the section note the
+ * failure the loader reports.
+ *
+ * @param {ComponentFixture<HomeViews>} fixture - The section's fixture.
+ * @returns {Promise<void>} Resolves once the section is stable.
+ */
+async function failStyles(fixture: ComponentFixture<HomeViews>): Promise<void> {
+  brickStyles()[0]?.dispatchEvent(new Event('error'));
+  await new Promise<void>((done: () => void): void => {
+    setTimeout(done);
+  });
+  await fixture.whenStable();
+}
+
+/**
+ * Function viewAlert
+ *
+ * @description
+ * Finds the error state of the view shown, if it shows one.
+ *
+ * @param {HTMLElement} host - The section's host element.
+ * @returns {Element | null} The alert, or null.
+ */
+function viewAlert(host: HTMLElement): Element | null {
+  return panel(host).querySelector('[role="alert"]');
 }
 
 describe('HomeViews', () => {
   afterEach(() => {
     document.body.innerHTML = '';
     for (const link of brickStyles()) link.remove();
+    document.documentElement.style.removeProperty(LAZY_BRICK_STYLES_SENTINEL);
     TestBed.resetTestingModule();
   });
 
@@ -174,13 +213,56 @@ describe('HomeViews', () => {
 
     tabs(rendered.host)[1]?.click();
     await rendered.fixture.whenStable();
-    brickStyles()[0]?.dispatchEvent(new Event('error'));
-    await rendered.fixture.whenStable();
+    await failStyles(rendered.fixture);
 
-    const alert: Element | null = panel(rendered.host).querySelector('[role="alert"]');
+    const alert: Element | null = viewAlert(rendered.host);
     expect(alert?.textContent).toContain('This view could not load');
     expect(alert?.querySelector('button')?.textContent).toContain('Reload the page');
     expect(panel(rendered.host).querySelector('cw-kanban')).toBeNull();
+  });
+
+  it('waits on the shared loader and draws the view once a load succeeds for anyone, even after a failure', async () => {
+    document.documentElement.style.setProperty(
+      LAZY_BRICK_STYLES_SENTINEL,
+      String(LAZY_BRICK_STYLES_VERSION),
+    );
+    const rendered: RenderedViews = await renderViews();
+    const loader: LazyBrickStyles = TestBed.inject(LazyBrickStyles);
+
+    tabs(rendered.host)[1]?.click();
+    await rendered.fixture.whenStable();
+    const shared: Promise<boolean> = loader.load();
+    expect(brickStyles()).toHaveLength(1);
+    brickStyles()[0]?.dispatchEvent(new Event('error'));
+    await expect(shared).resolves.toBe(false);
+    await rendered.fixture.whenStable();
+    expect(viewAlert(rendered.host)?.textContent).toContain('This view could not load');
+
+    const retry: Promise<boolean> = loader.load();
+    expect(brickStyles()[0]?.getAttribute('href')).toBe(`${LAZY_BRICK_STYLES_HREF}?retry=1`);
+    brickStyles()[0]?.dispatchEvent(new Event('load'));
+    await expect(retry).resolves.toBe(true);
+    await rendered.fixture.whenStable();
+    expect(viewAlert(rendered.host)).toBeNull();
+
+    await settle(rendered.fixture);
+    expect(panel(rendered.host).querySelector('cw-kanban')).not.toBeNull();
+  });
+
+  it('asks for the stylesheet again when a heavy view opens after a failure', async () => {
+    const rendered: RenderedViews = await renderViews();
+
+    tabs(rendered.host)[1]?.click();
+    await rendered.fixture.whenStable();
+    await failStyles(rendered.fixture);
+    expect(viewAlert(rendered.host)).not.toBeNull();
+
+    tabs(rendered.host)[2]?.click();
+    await rendered.fixture.whenStable();
+    expect(brickStyles().map((link: HTMLLinkElement) => link.getAttribute('href'))).toEqual([
+      `${LAZY_BRICK_STYLES_HREF}?retry=1`,
+    ]);
+    expect(viewAlert(rendered.host)).toBeNull();
   });
 
   it('renders the views section with its heading, lede and note', async () => {

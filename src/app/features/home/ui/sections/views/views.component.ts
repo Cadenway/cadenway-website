@@ -1,11 +1,13 @@
 import {
   afterNextRender,
   Component,
+  computed,
   ElementRef,
   inject,
   Injector,
   LOCALE_ID,
   signal,
+  type Signal,
   type WritableSignal,
 } from '@angular/core';
 import { CwAvatar, CwAvatarGroup } from '@cadenway/ui/components/avatar';
@@ -33,7 +35,7 @@ import {
   phosphorUsersThreeBold,
 } from '@ng-icons/phosphor-icons/bold';
 
-import { BrowserEnvironment } from '@core/browser';
+import { LazyBrickStyles } from '@core/browser';
 
 import { HomeViewsBoard } from './views-board/views-board.component';
 import { HomeViewsCalendar } from './views-calendar/views-calendar.component';
@@ -58,23 +60,12 @@ import {
  * Type HomeViewsBrickStyles
  *
  * @description
- * Where the stylesheet of the heavy view bricks stands: not asked for yet, loading, ready to
- * draw, or failed.
+ * Where the stylesheet of the heavy view bricks stands for the demo: not loaded yet, ready to
+ * draw, or given up on by the demo's last attempt.
  *
- * @type {'idle' | 'loading' | 'ready' | 'failed'}
+ * @type {'loading' | 'ready' | 'failed'}
  */
-type HomeViewsBrickStyles = 'idle' | 'loading' | 'ready' | 'failed';
-
-/**
- * Constant BRICK_STYLES_HREF
- *
- * @description
- * Address of the views bricks' stylesheet, relative to the locale's base href, as the build emits
- * it (`views-bricks` in `angular.json`).
- *
- * @type {string}
- */
-const BRICK_STYLES_HREF: string = 'views-bricks.css';
+type HomeViewsBrickStyles = 'loading' | 'ready' | 'failed';
 
 /**
  * Constant HEAVY_VIEWS
@@ -107,10 +98,13 @@ const HEAVY_VIEWS: ReadonlySet<HomeViewKey> = new Set<HomeViewKey>([
  * `cw-timeline` and `cw-heat-grid` bricks, each in a component loaded on its own when its tab is
  * first opened; the list composes the status, priority, badge and avatar bricks and the sheet is a
  * native `cwTable`. Those four bricks draw with a stylesheet of their own, `views-bricks.css`,
- * kept out of the initial one: the first heavy tab opened adds it to the document, and its view
- * waits for it. A view whose chunk or stylesheet takes over 300 ms shows a skeleton; one whose
- * chunk or stylesheet fails shows an error with a button that reloads the page. A view switch fades the new view in, unless
- * motion is reduced; no timer runs.
+ * kept out of the initial one and loaded by the site's single loader, `LazyBrickStyles`: the first
+ * heavy tab opened asks for it, and its view waits for it. A view whose chunk or stylesheet takes
+ * over 300 ms shows a skeleton. One whose chunk fails, or whose stylesheet fails or exceeds the
+ * loader's deadline, shows an error with a button that reloads the page; opening a heavy tab
+ * again asks for the stylesheet again, and a load that succeeds for anyone (such as a settings
+ * panel's retry) draws the view at once. A view switch fades the new view in, unless motion is
+ * reduced; no timer runs.
  *
  * The section gives every brick inside it the page's locale and the demo's status and priority
  * names, so dates and words follow the build's language.
@@ -262,28 +256,45 @@ export class HomeViews {
   private readonly injector: Injector = inject(Injector);
 
   /**
+   * Property lazyBrickStyles
+   *
+   * @description
+   * The site's loader of the views bricks' stylesheet, shared with the shell's panels.
+   *
+   * @type {LazyBrickStyles}
+   * @readonly
+   */
+  private readonly lazyBrickStyles: LazyBrickStyles = inject(LazyBrickStyles);
+
+  /**
+   * Property stylesFailed
+   *
+   * @description
+   * Whether the demo's last request for the views bricks' stylesheet failed or timed out. The next
+   * heavy tab opened clears it and asks again.
+   *
+   * @type {WritableSignal<boolean>}
+   * @readonly
+   */
+  private readonly stylesFailed: WritableSignal<boolean> = signal(false);
+
+  /**
    * Property brickStyles
    *
    * @description
    * Where the views bricks' stylesheet stands. Board, Calendar, Gantt and Workload are drawn only
-   * once it is ready, so no brick paints unstyled; if it fails, the panel shows the error state.
+   * once it is ready, whoever loaded it, so no brick paints unstyled; while the demo's last
+   * request has failed and no other succeeded, the panel shows the error state.
    *
-   * @type {WritableSignal<HomeViewsBrickStyles>}
+   * @type {Signal<HomeViewsBrickStyles>}
    * @readonly
    */
-  protected readonly brickStyles: WritableSignal<HomeViewsBrickStyles> =
-    signal<HomeViewsBrickStyles>('idle');
-
-  /**
-   * Property environment
-   *
-   * @description
-   * The browser, whose document receives the views bricks' stylesheet.
-   *
-   * @type {BrowserEnvironment}
-   * @readonly
-   */
-  private readonly environment: BrowserEnvironment = inject(BrowserEnvironment);
+  protected readonly brickStyles: Signal<HomeViewsBrickStyles> = computed(
+    (): HomeViewsBrickStyles => {
+      if (this.lazyBrickStyles.ready()) return 'ready';
+      return this.stylesFailed() ? 'failed' : 'loading';
+    },
+  );
 
   /**
    * Property focusInPanel
@@ -335,24 +346,16 @@ export class HomeViews {
    * Method loadBrickStyles
    *
    * @description
-   * Adds the views bricks' stylesheet to the document the first time a heavy view opens, in the
-   * browser only, and follows its loading. The prerendered page and the list view never ask for
-   * it.
+   * Asks `LazyBrickStyles` for the views bricks' stylesheet when a heavy view opens and it is not
+   * loaded yet, sharing a request in flight, and notes a failure or a timeout. Opening a heavy view
+   * after a failure asks again. The prerendered page and the list view never ask for it.
    */
   private loadBrickStyles(): void {
-    const document: Document | undefined = this.environment.window?.document;
-    if (document === undefined || this.brickStyles() !== 'idle') return;
-    this.brickStyles.set('loading');
-    const link: HTMLLinkElement = document.createElement('link');
-    link.rel = 'stylesheet';
-    link.href = BRICK_STYLES_HREF;
-    link.addEventListener('load', () => {
-      this.brickStyles.set('ready');
+    if (this.lazyBrickStyles.ready()) return;
+    this.stylesFailed.set(false);
+    void this.lazyBrickStyles.load().then((styled: boolean): void => {
+      if (!styled) this.stylesFailed.set(true);
     });
-    link.addEventListener('error', () => {
-      this.brickStyles.set('failed');
-    });
-    document.head.append(link);
   }
 
   /**
