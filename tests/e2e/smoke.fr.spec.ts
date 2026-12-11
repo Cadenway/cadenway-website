@@ -27,9 +27,7 @@ test('the French landing page serves the French catalog and links within /fr/', 
 
   await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
   await expect(page).toHaveTitle(fr('home.meta-title'));
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-    `${fr('home.hero.first-line')} ${fr('home.hero.second-line')}`,
-  );
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(fr('home.hero.title'));
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
     'href',
     'https://cadenway.com/fr/',
@@ -39,8 +37,8 @@ test('the French landing page serves the French catalog and links within /fr/', 
     'https://cadenway.com/',
   );
   await expect(
-    page.getByRole('main').getByRole('link', { name: fr('home.sign-in') }),
-  ).toHaveAttribute('href', `${webappOrigin}/fr/login`);
+    page.getByRole('main').getByRole('link', { name: fr('home.hero.create-workspace') }),
+  ).toHaveAttribute('href', `${webappOrigin}/fr/signup`);
 
   await page
     .getByRole('contentinfo')

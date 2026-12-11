@@ -18,9 +18,9 @@ test('the English landing page links to the help page and updates the metadata',
   await page.goto('./');
 
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
-  await expect(page).toHaveTitle('Cadenway — project management for teams');
+  await expect(page).toHaveTitle('Cadenway, project management for teams');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-    'Your projects move forward. So does your team.',
+    'Know where every task stands, without having to ask.',
   );
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
     'href',
@@ -30,10 +30,9 @@ test('the English landing page links to the help page and updates the metadata',
     'href',
     'https://cadenway.com/fr/',
   );
-  await expect(page.getByRole('main').getByRole('link', { name: 'Sign in' })).toHaveAttribute(
-    'href',
-    `${webappOrigin}/en/login`,
-  );
+  await expect(
+    page.getByRole('main').getByRole('link', { name: 'Create a free workspace' }),
+  ).toHaveAttribute('href', `${webappOrigin}/en/signup`);
 
   await page.getByRole('contentinfo').getByRole('link', { name: 'Help' }).click();
 

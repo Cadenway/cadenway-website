@@ -1,8 +1,10 @@
 import { Component, inject } from '@angular/core';
 
 import { PageMetadata } from '@core/seo';
-import { WebappLinks } from '@core/webapp';
-
+import { HomeHero } from '../../sections/hero/hero.component';
+import { HomeKeyboard } from '../../sections/keyboard/keyboard.component';
+import { HomeStatuses } from '../../sections/statuses/statuses.component';
+import { HomeViews } from '../../sections/views/views.component';
 import { HomeImport } from '../../sections/import/import.component';
 import { HomePlatform } from '../../sections/platform/platform.component';
 
@@ -10,28 +12,15 @@ import { HomePlatform } from '../../sections/platform/platform.component';
  * Component HomePage
  *
  * @description
- * Gives anonymous visitors a public entry to the application; the site shell around it carries the
- * navigation.
+ * The public landing page, inside the site shell that carries the navigation: its sections in page
+ * order, starting with the hero.
  */
 @Component({
   selector: 'cw-home-page',
-  imports: [HomeImport, HomePlatform],
+  imports: [HomeHero, HomeViews, HomeStatuses, HomeKeyboard, HomePlatform, HomeImport],
   templateUrl: './home-page.component.html',
 })
 export class HomePage {
-  // #region Properties
-  /**
-   * Property signInAddress
-   *
-   * @description
-   * Sign-in screen of the web application, in the language of the page.
-   *
-   * @type {string}
-   * @readonly
-   */
-  protected readonly signInAddress: string = inject(WebappLinks).signInAddress();
-  // #endregion
-
   // #region Constructor
   /**
    * Constructor
@@ -43,8 +32,8 @@ export class HomePage {
    */
   public constructor() {
     inject(PageMetadata).apply(
-      $localize`:@@home.meta-title:Cadenway — project management for teams`,
-      $localize`:@@home.meta-description:Your projects move forward. So does your team.`,
+      $localize`:@@home.meta-title:Cadenway, project management for teams`,
+      $localize`:@@home.meta-description:Cadenway brings together your team’s tasks, sprints, specs and goals. When someone changes a status, everyone sees it at once, and almost everything can be done from the keyboard.`,
       '/',
     );
   }

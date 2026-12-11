@@ -1,0 +1,66 @@
+<div class="min-h-0 overflow-hidden" aria-hidden="true">
+  @for (group of groups(); track group.status) {
+    <div>
+      <div
+        class="flex h-9 items-center gap-2 border-b border-line bg-muted px-3.5 text-xs font-semibold min-[760px]:px-4.5"
+      >
+        <cw-status-icon [status]="group.status" size="4" />
+        <span>{{ group.label }}</span>
+        <span class="font-normal text-muted-foreground">{{ group.rows.length }}</span>
+      </div>
+      @for (row of group.rows; track row.task.id) {
+        <div
+          class="grid h-10.5 grid-cols-[16px_minmax(0,1fr)_auto] items-center gap-2.5 border-b border-line px-3.5 transition-colors duration-400 min-[760px]:grid-cols-[16px_62px_minmax(0,1fr)_52px_74px_16px] min-[760px]:gap-3 min-[760px]:px-4.5"
+          [class]="row.cursor?.rowClass ?? ''"
+        >
+          <cw-status-icon [status]="row.status" [from]="row.from" size="4" />
+          <span class="hidden font-mono text-xs text-muted-foreground min-[760px]:inline">{{
+            row.task.id
+          }}</span>
+          <span class="flex min-w-0 items-center gap-2">
+            <span class="truncate">{{ row.task.title }}</span>
+            @if (row.cursor; as cursor) {
+              <span
+                class="inline-flex h-5 shrink-0 animate-pop-in items-center gap-1 rounded-[3px_9px_9px_9px] pr-1.75 pl-1.25 text-[11px] font-semibold text-white"
+                [class]="cursor.cursorClass"
+                ><svg viewBox="0 0 10 10" class="size-2.5" aria-hidden="true">
+                  <path d="M1 1l8 3.2-3.4 1.2L4.4 9z" fill="currentColor" /></svg
+                >{{ cursor.firstName }}</span
+              >
+            }
+          </span>
+          <span class="hidden min-[760px]:flex">
+            <cw-avatar-group size="xs" [max]="row.people.length">
+              @for (person of row.people; track person.name) {
+                <cw-avatar [name]="person.name" [class]="person.avatarClass" />
+              }
+            </cw-avatar-group>
+          </span>
+          <span
+            class="hidden text-xs whitespace-nowrap min-[760px]:inline"
+            [class]="row.task.dueToday ? 'font-medium text-primary' : 'text-muted-foreground'"
+            >{{ row.task.due }}</span
+          >
+          <cw-priority-icon [priority]="row.task.priority" size="4" />
+        </div>
+      }
+    </div>
+  }
+</div>
+<div
+  class="hidden min-h-0 min-w-0 flex-col overflow-hidden border-l border-line min-[1100px]:flex"
+  aria-hidden="true"
+>
+  @for (entry of feed(); track entry.key) {
+    <div
+      class="flex gap-2.5 border-b border-line px-4 py-3 leading-[1.45]"
+      [class.animate-row-in]="entry.fresh"
+    >
+      <cw-avatar size="xs" [name]="entry.person.name" [class]="entry.person.avatarClass" />
+      <span
+        ><b class="font-semibold">{{ entry.person.name }}</b> {{ entry.text
+        }}<small class="mt-0.5 block text-xs text-muted-foreground">{{ entry.time }}</small></span
+      >
+    </div>
+  }
+</div>

@@ -1,7 +1,23 @@
-import { Component, computed, DOCUMENT, inject, type Signal } from '@angular/core';
-import { RouterOutlet } from '@angular/router';
+import {
+  afterNextRender,
+  Component,
+  computed,
+  DestroyRef,
+  DOCUMENT,
+  inject,
+  Injector,
+  type Signal,
+} from '@angular/core';
+import {
+  type Event as RouterEvent,
+  NavigationEnd,
+  NavigationSkipped,
+  NavigationStart,
+  Router,
+  RouterOutlet,
+} from '@angular/router';
+import { type Subscription } from 'rxjs';
 
-import { BrowserEnvironment } from '@core/browser';
 import { PageMetadata } from '@core/seo';
 import { SiteFooter } from './components/site-footer/site-footer.component';
 import { SiteHeader } from './components/site-header/site-header.component';
@@ -14,8 +30,12 @@ import { SiteHeader } from './components/site-header/site-header.component';
  * landmark, and the site footer, kept at the bottom of the viewport on a short page. The skip link points at `main` on the current page's own path,
  * since the French build's `<base href="/fr/">` would resolve a bare `#main` to the French home page;
  * `main` takes focus (`tabindex="-1"`) so keyboard and screen reader users land on the content.
- * Once hydrated, following the skip link focuses `main` in place and only replaces the fragment of
- * the current address, so a query string survives and the document does not reload.
+ * A capture listener of `index.html` follows the skip link in place, before hydration too: it
+ * focuses `main` and only replaces the fragment of the current address, so a query string survives
+ * and the document does not reload; the link has no Angular handler, so event replay leaves it. After a link
+ * to an address without a fragment (another page, or the page shown), `main` takes the focus, so
+ * the keyboard and screen readers continue in the content the router scrolled to rather than from
+ * the link that stays in the header or footer. History steps and links to a fragment keep theirs.
  */
 @Component({
   selector: 'cw-site-shell',
@@ -50,17 +70,6 @@ export class SiteShell {
   );
 
   /**
-   * Property browser
-   *
-   * @description
-   * Gate to the window, inactive during prerender.
-   *
-   * @type {BrowserEnvironment}
-   * @readonly
-   */
-  private readonly browser: BrowserEnvironment = inject(BrowserEnvironment);
-
-  /**
    * Property document
    *
    * @description
@@ -72,27 +81,49 @@ export class SiteShell {
   private readonly document: Document = inject(DOCUMENT);
   // #endregion
 
-  // #region Methods
+  // #region Constructor
   /**
-   * Method skipToMain
+   * Constructor
    *
    * @description
-   * Moves the focus to `main` and sets the `#main` fragment on the current address, keeping its
-   * path and query. Without a window (or a `main`), the link's own address applies.
+   * Follows the router to move the focus to `main` after a link to an address without a fragment.
+   * Only the first page load is left alone: the home page and the legal pages each mount their own
+   * shell, so a shell created by a later navigation still moves the focus.
    *
-   * @param {MouseEvent} event - The activation of the skip link.
+   * @constructor
    */
-  protected skipToMain(event: MouseEvent): void {
-    const view: Window | null = this.browser.window;
-    const main: HTMLElement | null = this.document.getElementById('main');
-    if (view === null || main === null) return;
-    event.preventDefault();
-    view.history.replaceState(
-      view.history.state,
-      '',
-      `${view.location.pathname}${view.location.search}#main`,
-    );
-    main.focus();
+  public constructor() {
+    const router: Router = inject(Router);
+    const injector: Injector = inject(Injector);
+    let initial: boolean = !router.navigated;
+    let fromHistory: boolean = router.currentNavigation()?.trigger === 'popstate';
+    const navigation: Subscription = router.events.subscribe((event: RouterEvent) => {
+      if (event instanceof NavigationStart) {
+        fromHistory = event.navigationTrigger === 'popstate';
+        return;
+      }
+      if (event instanceof NavigationSkipped) {
+        const trigger: string | undefined = router.currentNavigation()?.trigger;
+        if (trigger !== 'popstate' && router.parseUrl(event.url).fragment === null) {
+          this.document.getElementById('main')?.focus({ preventScroll: true });
+        }
+        return;
+      }
+      if (!(event instanceof NavigationEnd)) return;
+      const first: boolean = initial;
+      initial = false;
+      if (first || fromHistory || router.parseUrl(event.urlAfterRedirects).fragment !== null)
+        return;
+      afterNextRender(
+        () => {
+          this.document.getElementById('main')?.focus({ preventScroll: true });
+        },
+        { injector },
+      );
+    });
+    inject(DestroyRef).onDestroy(() => {
+      navigation.unsubscribe();
+    });
   }
   // #endregion
 }

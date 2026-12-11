@@ -1,0 +1,409 @@
+<section
+  id="views"
+  class="border-t border-border py-22 md:py-32"
+  aria-labelledby="home-views-heading"
+>
+  <div class="mx-auto max-w-300 px-5 md:px-8">
+    @defer (hydrate never) {
+      <div class="site-reveal mb-9 max-w-180 md:mb-14">
+        <h2
+          id="home-views-heading"
+          class="text-[clamp(30px,3.5vw,46px)] leading-[1.08] font-semibold tracking-[-0.036em] text-balance"
+          i18n="@@home.views.heading"
+        >
+          Everyone works in their own view, on the same tasks.
+        </h2>
+        <p
+          class="mt-4.5 max-w-[60ch] text-[17px] leading-[1.6] text-pretty text-muted-foreground"
+          i18n="@@home.views.lede"
+        >
+          Product plans in the Gantt, developers move forward on the board, management reads the
+          workload. A task exists only once: change it in one view and it changes in all of them.
+        </p>
+      </div>
+    }
+
+    @defer (hydrate on interaction) {
+      <div
+        class="site-reveal overflow-hidden rounded-[14px] border border-line-strong bg-background shadow-[0_1px_2px_var(--shadow-contact),0_30px_70px_-50px_var(--shadow-ambient)]"
+      >
+        <div
+          class="flex min-h-13.5 flex-wrap items-center gap-4 border-b border-line py-2 pr-3 pl-4.5 max-[760px]:p-2.5"
+        >
+          <span class="flex items-center gap-1.75 text-[15px] font-semibold whitespace-nowrap">
+            <ng-icon name="phosphorRocketBold" class="text-amethyste" aria-hidden="true" />
+            <span i18n="@@home.views.space">Product</span>
+            <span class="font-normal text-muted-foreground">/</span>
+            <span i18n="@@home.views.sprint">Sprint 14</span>
+          </span>
+          <div
+            class="ml-auto flex max-w-full gap-0.5 overflow-x-auto max-[760px]:ml-0 max-[760px]:w-full"
+            role="tablist"
+            i18n-aria-label="@@home.views.tabs-label"
+            aria-label="Views of the list"
+          >
+            @for (tab of tabs; track tab.key) {
+              <button
+                #tab
+                type="button"
+                role="tab"
+                class="inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.75 rounded-xl px-2.75 text-[13px] font-medium whitespace-nowrap text-muted-foreground transition-colors hover:bg-hover hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-selected:bg-selected aria-selected:text-foreground motion-reduce:transition-none"
+                [id]="tabId(tab.key)"
+                aria-controls="home-views-panel"
+                [attr.aria-selected]="selected() === tab.key"
+                [attr.tabindex]="selected() === tab.key ? 0 : -1"
+                (click)="select(tab.key)"
+                (keydown)="onTabKeydown($event, $index)"
+              >
+                <ng-icon [name]="tab.icon" aria-hidden="true" />{{ tab.label }}
+              </button>
+            }
+          </div>
+        </div>
+
+        <div
+          id="home-views-panel"
+          role="tabpanel"
+          class="relative h-100 overflow-hidden text-[14px]"
+          [attr.aria-labelledby]="selectedTabId()"
+        >
+          @switch (selected()) {
+            @case ('list') {
+              <div class="h-full" [class.motion-safe:animate-fade-in]="switched()">
+                @for (group of listGroups; track group.status) {
+                  <div>
+                    <div
+                      class="flex h-9 items-center gap-2 border-b border-line bg-muted px-4.5 text-xs font-semibold max-[760px]:px-3.5"
+                    >
+                      <cw-status-icon [status]="group.status" /><span>{{ group.label }}</span
+                      ><span class="font-normal text-muted-foreground">{{
+                        group.tasks.length
+                      }}</span>
+                    </div>
+                    @for (task of group.tasks; track task.id) {
+                      <div
+                        class="grid h-11 grid-cols-[16px_64px_minmax(0,1fr)_auto_56px_84px_16px] items-center gap-3.5 border-b border-line px-4.5 max-[760px]:grid-cols-[16px_minmax(0,1fr)_16px] max-[760px]:gap-2.5"
+                      >
+                        <cw-status-icon [status]="task.status" />
+                        <span class="font-mono text-xs text-muted-foreground max-[760px]:hidden">{{
+                          task.id
+                        }}</span>
+                        <span class="truncate">{{ task.title }}</span>
+                        <span class="flex gap-1.5 max-[760px]:hidden">
+                          @for (tag of task.tags; track tag) {
+                            <span
+                              cwBadge
+                              variant="outline"
+                              class="rounded-lg! border-line-strong! font-normal! text-muted-foreground!"
+                              >{{ tag }}</span
+                            >
+                          }
+                        </span>
+                        <cw-avatar-group
+                          size="xs"
+                          class="max-[760px]:hidden!"
+                          [ariaLabel]="assigneesLabel"
+                        >
+                          @for (person of task.assignees; track person.name) {
+                            <cw-avatar [name]="person.name" />
+                          }
+                        </cw-avatar-group>
+                        <span
+                          class="text-xs whitespace-nowrap max-[760px]:hidden"
+                          [class]="
+                            task.dueToday ? 'font-medium text-primary' : 'text-muted-foreground'
+                          "
+                          >{{ task.due }}</span
+                        >
+                        <cw-priority-icon [priority]="task.priority" />
+                      </div>
+                    }
+                  </div>
+                }
+              </div>
+            }
+            @case ('board') {
+              <div
+                class="grid h-full grid-cols-[repeat(4,minmax(220px,1fr))] gap-3.5 overflow-x-auto bg-muted p-4 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset"
+                role="region"
+                tabindex="0"
+                [attr.aria-labelledby]="selectedTabId()"
+                [class.motion-safe:animate-fade-in]="switched()"
+              >
+                @for (column of boardColumns; track column.status) {
+                  <div class="flex min-w-0 flex-col gap-2.5">
+                    <div class="flex h-7 items-center gap-2 text-[13px] font-semibold">
+                      <cw-status-icon [status]="column.status" /><span>{{ column.label }}</span
+                      ><span class="font-mono text-xs font-normal text-muted-foreground">{{
+                        column.tasks.length
+                      }}</span>
+                    </div>
+                    @for (task of column.tasks; track task.id) {
+                      <div
+                        class="flex flex-col gap-2.5 rounded-[10px] border border-line-strong bg-background p-3"
+                        [class]="
+                          task.id === liftedCard
+                            ? '-translate-y-0.5 -rotate-[1.2deg] shadow-[0_16px_32px_-16px_var(--shadow-ambient),0_0_0_2px_var(--primary)]'
+                            : ''
+                        "
+                      >
+                        <span class="font-mono text-xs text-muted-foreground">{{ task.id }}</span>
+                        <span class="text-[14px] leading-[1.35] font-medium">{{ task.title }}</span>
+                        <div class="flex items-center gap-2">
+                          <cw-priority-icon [priority]="task.priority" />
+                          <span
+                            class="text-xs whitespace-nowrap"
+                            [class]="
+                              task.dueToday ? 'font-medium text-primary' : 'text-muted-foreground'
+                            "
+                            >{{ task.due }}</span
+                          >
+                          <cw-avatar-group size="xs" class="ml-auto" [ariaLabel]="assigneesLabel">
+                            @for (person of task.assignees; track person.name) {
+                              <cw-avatar [name]="person.name" />
+                            }
+                          </cw-avatar-group>
+                        </div>
+                      </div>
+                    }
+                  </div>
+                }
+              </div>
+            }
+            @case ('calendar') {
+              <div
+                class="grid h-full grid-cols-7 grid-rows-[34px_repeat(6,minmax(0,1fr))]"
+                [class.motion-safe:animate-fade-in]="switched()"
+              >
+                @for (weekday of weekdays; track $index) {
+                  <span
+                    class="flex items-center overflow-hidden border-b border-line px-3 text-xs text-muted-foreground max-[760px]:px-1.5"
+                    >{{ weekday }}</span
+                  >
+                }
+                @for (day of calendarDays; track day.key) {
+                  <div
+                    class="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] content-start gap-1 overflow-hidden border-r border-b border-line p-1.5 text-xs nth-[7n]:border-r-0 max-[760px]:flex max-[760px]:flex-col max-[760px]:gap-0.5 max-[760px]:p-1"
+                    [class]="day.inMonth ? '' : 'bg-muted text-muted-foreground'"
+                  >
+                    <span
+                      class="row-span-2 inline-flex size-5.5 items-center justify-center rounded-full tabular-nums max-[760px]:size-5"
+                      [class]="day.today ? 'bg-primary font-semibold text-primary-foreground' : ''"
+                      >{{ day.day }}</span
+                    >
+                    @for (chip of day.chips; track chip.label) {
+                      <span
+                        class="col-start-2 flex h-5.5 items-center gap-1.5 overflow-hidden rounded-lg border border-[color-mix(in_oklab,var(--tone)_30%,transparent)] bg-[color-mix(in_oklab,var(--tone)_14%,var(--background))] px-1.5 text-[11px] whitespace-nowrap max-[760px]:h-3.5 max-[760px]:px-1"
+                        [style.--tone]="chip.tone"
+                        ><i class="size-1.5 shrink-0 rounded-full bg-(--tone)"></i
+                        >{{ chip.label }}</span
+                      >
+                    }
+                  </div>
+                }
+              </div>
+            }
+            @case ('gantt') {
+              <div
+                class="grid h-full grid-cols-[230px_minmax(0,1fr)] max-[760px]:grid-cols-[120px_minmax(0,1fr)]"
+                [class.motion-safe:animate-fade-in]="switched()"
+              >
+                <div class="border-r border-line">
+                  <div
+                    class="flex h-10 items-center border-b border-line px-4 text-xs text-muted-foreground"
+                    i18n="@@home.views.gantt.task"
+                  >
+                    Task
+                  </div>
+                  @for (row of ganttRows; track row.key) {
+                    <div
+                      class="flex h-12 items-center gap-2 overflow-hidden border-b border-line px-4 text-[13px] whitespace-nowrap"
+                    >
+                      <cw-status-icon [status]="row.status" />
+                      @if (row.id !== null) {
+                        <span class="font-mono text-xs text-muted-foreground max-[760px]:hidden">{{
+                          row.id
+                        }}</span>
+                      }
+                      <span class="truncate">{{ row.title }}</span>
+                    </div>
+                  }
+                </div>
+                <div class="relative">
+                  <div class="absolute inset-0 grid grid-cols-14" aria-hidden="true">
+                    @for (day of ganttDays; track day.day) {
+                      <span class="border-r border-line" [class.bg-muted]="day.weekend"></span>
+                    }
+                  </div>
+                  <div class="relative grid h-10 grid-cols-14 items-center border-b border-line">
+                    @for (day of ganttDays; track day.day) {
+                      <span
+                        class="flex h-full flex-col items-center justify-center font-mono text-[10px] leading-[1.2]"
+                        [class]="
+                          (day.weekend ? 'bg-muted ' : '') +
+                          (day.today ? 'font-semibold text-primary' : 'text-muted-foreground')
+                        "
+                        >{{ day.letter }}<b class="font-medium">{{ day.day }}</b></span
+                      >
+                    }
+                  </div>
+                  @for (row of ganttRows; track row.key) {
+                    <div class="relative grid h-12 grid-cols-14 items-center border-b border-line">
+                      @if (row.tone === null) {
+                        <span
+                          class="size-3.5 rotate-45 justify-self-center rounded-[2px] bg-foreground"
+                          [style.grid-column]="row.columns"
+                        ></span>
+                      } @else {
+                        <span
+                          class="mx-0.75 flex h-7 items-center gap-1.5 overflow-hidden rounded-[7px] border border-[color-mix(in_oklab,var(--tone)_45%,transparent)] bg-[color-mix(in_oklab,var(--tone)_20%,var(--background))] px-2.5 text-xs font-medium whitespace-nowrap shadow-[inset_3px_0_0_var(--tone)]"
+                          [style.grid-column]="row.columns"
+                          [style.--tone]="row.tone"
+                          >{{ row.title }}</span
+                        >
+                      }
+                    </div>
+                  }
+                  <span
+                    class="absolute inset-y-0 left-[calc(100%/14*8.5)] w-0.5 bg-primary"
+                    aria-hidden="true"
+                  ></span>
+                </div>
+              </div>
+            }
+            @case ('workload') {
+              <div
+                class="grid h-full grid-cols-[220px_repeat(5,minmax(0,1fr))_90px] content-start max-[760px]:grid-cols-[110px_repeat(5,minmax(0,1fr))] *:flex *:h-19 *:items-center *:border-b *:border-line *:px-3.5 max-[760px]:*:px-1.5"
+                [class.motion-safe:animate-fade-in]="switched()"
+              >
+                <div
+                  class="h-10! text-xs text-muted-foreground"
+                  i18n="@@home.views.workload.person"
+                >
+                  Person
+                </div>
+                @for (day of workloadDays; track day) {
+                  <div class="h-10! text-xs text-muted-foreground">{{ day }}</div>
+                }
+                <div
+                  class="h-10! text-xs text-muted-foreground max-[760px]:hidden!"
+                  i18n="@@home.views.workload.week"
+                >
+                  Week
+                </div>
+                @for (row of workloadRows; track row.person.name) {
+                  <div class="gap-2.5 text-[14px] font-medium">
+                    <cw-avatar [name]="row.person.name" /><span class="max-[760px]:hidden">{{
+                      row.person.name
+                    }}</span>
+                  </div>
+                  @for (cell of row.cells; track cell.day) {
+                    <div
+                      class="flex-col justify-end gap-1.5 py-2.5 max-[760px]:px-1! max-[760px]:py-2"
+                    >
+                      <span class="relative h-9 w-full overflow-hidden rounded-[5px] bg-muted">
+                        <i
+                          class="absolute inset-x-0 bottom-0 rounded-[5px]"
+                          [class]="cell.over ? 'bg-grenat' : 'bg-azur'"
+                          [style.height]="cell.fill"
+                        ></i>
+                        <span
+                          class="absolute inset-x-0 top-[20%] border-t border-dashed border-line-strong"
+                        ></span>
+                      </span>
+                      <small
+                        class="text-[11px] tabular-nums"
+                        [class]="
+                          cell.over ? 'font-semibold text-grenat-text' : 'text-muted-foreground'
+                        "
+                        >{{ cell.hours }}</small
+                      >
+                    </div>
+                  }
+                  <div class="text-[14px] font-semibold tabular-nums max-[760px]:hidden!">
+                    {{ row.total }}
+                  </div>
+                }
+              </div>
+            }
+            @case ('sheet') {
+              <div
+                class="h-full overflow-x-auto focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset"
+                role="region"
+                tabindex="0"
+                [attr.aria-labelledby]="selectedTabId()"
+                [class.motion-safe:animate-fade-in]="switched()"
+              >
+                <div
+                  class="min-w-220 text-[13px]"
+                  role="table"
+                  i18n-aria-label="@@home.views.sheet.label"
+                  aria-label="Sprint 14 as a sheet"
+                >
+                  <div
+                    class="grid grid-cols-[minmax(0,2.6fr)_minmax(0,1.1fr)_minmax(0,1fr)_100px_110px_minmax(0,1fr)] *:flex *:h-9.5 *:min-w-0 *:items-center *:overflow-hidden *:border-r *:border-b *:border-line *:bg-muted *:px-3 *:font-medium *:whitespace-nowrap *:text-muted-foreground"
+                    role="row"
+                  >
+                    <span role="columnheader" i18n="@@home.views.sheet.task">Task</span>
+                    <span role="columnheader" i18n="@@home.views.sheet.status">Status</span>
+                    <span role="columnheader" i18n="@@home.views.sheet.priority">Priority</span>
+                    <span role="columnheader" class="justify-end" i18n="@@home.views.sheet.estimate"
+                      >Estimate</span
+                    >
+                    <span role="columnheader" i18n="@@home.views.sheet.due">Due date</span>
+                    <span role="columnheader" i18n="@@home.views.sheet.assignee">Assignee</span>
+                  </div>
+                  @for (row of sheetRows; track row.id) {
+                    <div
+                      class="grid grid-cols-[minmax(0,2.6fr)_minmax(0,1.1fr)_minmax(0,1fr)_100px_110px_minmax(0,1fr)] *:flex *:h-11 *:min-w-0 *:items-center *:gap-1.75 *:overflow-hidden *:border-r *:border-b *:border-line *:px-3 *:whitespace-nowrap"
+                      role="row"
+                    >
+                      <span role="cell"
+                        ><span class="font-mono text-xs text-muted-foreground">{{ row.id }}</span
+                        ><span class="truncate">{{ row.title }}</span></span
+                      >
+                      <span role="cell"
+                        ><cw-status-icon [status]="row.status" /><span>{{
+                          statusLabels[row.status]
+                        }}</span></span
+                      >
+                      <span role="cell"
+                        ><cw-priority-icon [priority]="row.priority" /><span>{{
+                          priorityLabels[row.priority]
+                        }}</span></span
+                      >
+                      <span
+                        role="cell"
+                        class="justify-end gap-0! tabular-nums"
+                        [class]="
+                          row.id === editedRow
+                            ? 'bg-[color-mix(in_oklab,var(--primary)_7%,var(--background))] shadow-[inset_0_0_0_2px_var(--primary)]'
+                            : ''
+                        "
+                        ><span>{{ row.estimate }}</span>
+                        @if (row.id === editedRow) {
+                          <span
+                            class="ml-px inline-block h-3.75 w-[1.5px] bg-primary motion-safe:animate-pulse"
+                            aria-hidden="true"
+                          ></span>
+                        }
+                      </span>
+                      <span role="cell">{{ row.due }}</span>
+                      <span role="cell">{{ firstNames(row.assignees) }}</span>
+                    </div>
+                  }
+                </div>
+              </div>
+            }
+          }
+        </div>
+      </div>
+    }
+
+    @defer (hydrate never) {
+      <p class="mt-5 text-[14px] text-muted-foreground" i18n="@@home.views.note">
+        Also in every space: a public request form, the activity feed and the timesheet.
+      </p>
+    }
+  </div>
+</section>

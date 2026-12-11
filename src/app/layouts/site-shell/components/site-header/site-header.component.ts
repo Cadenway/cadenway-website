@@ -45,7 +45,7 @@ import {
  *   carries `aria-current="location"` (scroll-spy), observed again after each navigation;
  * - the theme toggle names the theme it switches to, once `SiteTheme` knows the applied one.
  *
- * Below 1024 px a native disclosure (`details` and `summary`) opens the same links and both web
+ * Below 64rem (1024 px at the default font size) a native disclosure (`details` and `summary`) opens the same links and both web
  * application links in a panel, so the menu and its Sign in link work before hydration and without
  * JavaScript.
  * While it is open the page does not scroll; Escape closes it and returns the focus to the button,
@@ -120,26 +120,16 @@ export class SiteHeader {
   );
 
   /**
-   * Property openMenuLabel
+   * Property menuLabel
    *
    * @description
-   * Accessible name of the menu button while the menu is closed.
+   * Accessible name of the menu summary. It stays the same whether the menu is open or closed: the
+   * native disclosure announces its own expanded state, before hydration and without JavaScript too.
    *
    * @type {string}
    * @readonly
    */
-  protected readonly openMenuLabel: string = $localize`:@@site.header.open-menu:Open menu`;
-
-  /**
-   * Property closeMenuLabel
-   *
-   * @description
-   * Accessible name of the menu button while the menu is open.
-   *
-   * @type {string}
-   * @readonly
-   */
-  protected readonly closeMenuLabel: string = $localize`:@@site.header.close-menu:Close menu`;
+  protected readonly menuLabel: string = $localize`:@@site.header.menu:Menu`;
 
   /**
    * Property menuOpen
@@ -151,6 +141,18 @@ export class SiteHeader {
    * @readonly
    */
   protected readonly menuOpen: WritableSignal<boolean> = signal(false);
+
+  /**
+   * Property ready
+   *
+   * @description
+   * Whether the header is hydrated in a browser. The theme toggle stays disabled until then, so the
+   * prerendered page (or one whose scripts fail) never offers a button that does nothing.
+   *
+   * @type {WritableSignal<boolean>}
+   * @readonly
+   */
+  protected readonly ready: WritableSignal<boolean> = signal(false);
 
   /**
    * Property activeSection
@@ -195,6 +197,21 @@ export class SiteHeader {
     string,
     ElementRef<HTMLElement>
   >('menuButton', { read: ElementRef });
+
+  /**
+   * Property menu
+   *
+   * @description
+   * The native disclosure holding the narrow-screen menu. Its `open` state is the source of truth:
+   * it can open before hydration, so the header reads it once hydrated and only ever closes it.
+   *
+   * @type {Signal<ElementRef<HTMLDetailsElement> | undefined>}
+   * @readonly
+   */
+  private readonly menu: Signal<ElementRef<HTMLDetailsElement> | undefined> = viewChild<
+    string,
+    ElementRef<HTMLDetailsElement>
+  >('menu', { read: ElementRef });
 
   /**
    * Property browser
@@ -260,12 +277,23 @@ export class SiteHeader {
       const view: Window | null = this.browser.window;
       if (!view) return;
       this.theme.sync();
-      const wide: MediaQueryList | null = this.browser.mediaQuery('(min-width: 1024px)');
+      this.ready.set(true);
+      const wide: MediaQueryList | null = this.browser.mediaQuery('(min-width: 64rem)');
+      const details: HTMLDetailsElement | undefined = this.menu()?.nativeElement;
+      if (details?.open && wide?.matches) details.open = false;
+      else if (details?.open) this.syncMenu(true);
       const onWide: () => void = (): void => {
         if (wide?.matches) this.closeMenu(false);
       };
       wide?.addEventListener('change', onWide);
       this.observeSections();
+      let height: number = view.innerHeight;
+      const onResize: () => void = (): void => {
+        if (view.innerHeight === height) return;
+        height = view.innerHeight;
+        this.observeSections();
+      };
+      view.addEventListener('resize', onResize, { passive: true });
       const navigation: Subscription = router.events
         .pipe(
           filter((event: RouterEvent): event is NavigationEnd => event instanceof NavigationEnd),
@@ -281,6 +309,7 @@ export class SiteHeader {
         });
       destroyRef.onDestroy(() => {
         wide?.removeEventListener('change', onWide);
+        view.removeEventListener('resize', onResize);
         navigation.unsubscribe();
         this.spy?.disconnect();
         this.lockScroll(false);
@@ -319,15 +348,34 @@ export class SiteHeader {
    * Method closeMenu
    *
    * @description
-   * Closes the narrow-screen menu when it is open and releases the page scroll.
+   * Closes the narrow-screen menu when it is open and releases the page scroll. The disclosure's
+   * own state counts, since its `toggle` event reaches the header a task after it opens.
    *
    * @param {boolean} restoreFocus - Whether to give the focus back to the menu button (Escape).
    */
   protected closeMenu(restoreFocus: boolean): void {
-    if (!this.menuOpen()) return;
+    const details: HTMLDetailsElement | undefined = this.menu()?.nativeElement;
+    if (!this.menuOpen() && !details?.open) return;
+    if (details) details.open = false;
     this.menuOpen.set(false);
     this.lockScroll(false);
     if (restoreFocus) this.menuButton()?.nativeElement.focus();
+  }
+
+  /**
+   * Method leaveMenu
+   *
+   * @description
+   * Closes the menu when the keyboard focus moves to a control outside it, leaving the focus on
+   * that control, so the open panel never hides the focused element.
+   *
+   * @param {FocusEvent} event - The focus leaving an element of the disclosure.
+   */
+  protected leaveMenu(event: FocusEvent): void {
+    const next: EventTarget | null = event.relatedTarget;
+    const details: HTMLDetailsElement | undefined = this.menu()?.nativeElement;
+    if (!(next instanceof Node) || !details || details.contains(next)) return;
+    this.closeMenu(false);
   }
 
   /**
@@ -348,7 +396,9 @@ export class SiteHeader {
    *
    * @description
    * Observes the home sections of the navigation present on the page and records the one crossing
-   * the middle of the viewport. On a page without them, no link is current.
+   * the middle of the viewport. On a page without them, no link is current. The band is set in
+   * pixels from the viewport height, since percentages of a vertical root margin resolve against
+   * the width; a resize that changes the height observes again.
    */
   private observeSections(): void {
     this.spy?.disconnect();
@@ -359,13 +409,16 @@ export class SiteHeader {
       .map((id: string) => this.document.getElementById(id))
       .filter((element: HTMLElement | null): element is HTMLElement => element !== null);
     if (elements.length === 0) return;
+    const height: number = this.browser.window?.innerHeight ?? 0;
+    const top: number = Math.round(height * 0.45);
+    const bottom: number = Math.round(height * 0.5);
     const spy: IntersectionObserver = new IntersectionObserver(
       (entries: IntersectionObserverEntry[]) => {
         for (const entry of entries) {
           if (entry.isIntersecting) this.activeSection.set(entry.target.id);
         }
       },
-      { rootMargin: '-45% 0px -50% 0px' },
+      { rootMargin: `-${String(top)}px 0px -${String(bottom)}px 0px` },
     );
     for (const element of elements) spy.observe(element);
     this.spy = spy;
