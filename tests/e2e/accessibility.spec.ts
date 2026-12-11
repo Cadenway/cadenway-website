@@ -522,3 +522,23 @@ test('a stylesheet of another deployment counts as failed, and the next press fe
   await button.click();
   await expect(page.getByRole('dialog', { name: 'Accessibility settings' })).toBeVisible();
 });
+
+for (const width of [320, 360, 390] as const) {
+  test(`at ${String(width)} px with text at 130%, readable font and text spacing, the English home page never scrolls sideways`, async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      localStorage.setItem(
+        'cadenway-accessibility',
+        JSON.stringify({ textSize: 130, readableFont: true, textSpacing: true }),
+      );
+    });
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto('./');
+    await page.waitForLoadState('networkidle');
+
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      width,
+    );
+  });
+}

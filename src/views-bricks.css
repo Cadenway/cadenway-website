@@ -25,7 +25,7 @@
  * whenever the `@source` lines below or the rules of this sheet change.
  */
 :root {
-  --cw-lazy-bricks: 2;
+  --cw-lazy-bricks: 3;
 }
 
 /*
@@ -52,7 +52,6 @@
 @source '../node_modules/@cadenway/ui/fesm2022/cadenway-ui-components-number-field.mjs';
 @source '../node_modules/@cadenway/ui/fesm2022/cadenway-ui-components-tabs.mjs';
 @source '../node_modules/@cadenway/ui/fesm2022/cadenway-ui-components-table.mjs';
-@source '../node_modules/@cadenway/ui/fesm2022/cadenway-ui-components-popover.mjs';
 @source '../node_modules/@cadenway/ui/fesm2022/cadenway-ui-components-skeleton.mjs';
 @source '../node_modules/@cadenway/ui/fesm2022/cadenway-ui-components-empty.mjs';
 @source '../node_modules/@cadenway/ui/fesm2022/cadenway-ui-components-accordion.mjs';
@@ -66,11 +65,15 @@
 @source '../node_modules/@cadenway/ui/fesm2022/cadenway-ui-components-toggle.mjs';
 @source '../node_modules/@cadenway/ui/fesm2022/cadenway-ui-components-toggle-group.mjs';
 
-/* Lazy entries: drawn only by the views demo's lazily loaded views. */
+/*
+ * Lazy entries: drawn only by the views demo's lazily loaded views. The popover is among them: no
+ * page draws it, only the calendar and workload views do, through their bricks.
+ */
 @source '../node_modules/@cadenway/ui/fesm2022/cadenway-ui-components-kanban.mjs';
 @source '../node_modules/@cadenway/ui/fesm2022/cadenway-ui-components-calendar-view.mjs';
 @source '../node_modules/@cadenway/ui/fesm2022/cadenway-ui-components-timeline.mjs';
 @source '../node_modules/@cadenway/ui/fesm2022/cadenway-ui-components-heat-grid.mjs';
+@source '../node_modules/@cadenway/ui/fesm2022/cadenway-ui-components-popover.mjs';
 
 /* Lazy entries: drawn only by the shell's accessibility settings and cookie preferences. */
 @source '../node_modules/@cadenway/ui/fesm2022/cadenway-ui-components-sheet.mjs';

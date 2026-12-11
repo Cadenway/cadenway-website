@@ -32,7 +32,6 @@
 @source '../node_modules/@cadenway/ui/fesm2022/cadenway-ui-components-number-field.mjs';
 @source '../node_modules/@cadenway/ui/fesm2022/cadenway-ui-components-tabs.mjs';
 @source '../node_modules/@cadenway/ui/fesm2022/cadenway-ui-components-table.mjs';
-@source '../node_modules/@cadenway/ui/fesm2022/cadenway-ui-components-popover.mjs';
 @source '../node_modules/@cadenway/ui/fesm2022/cadenway-ui-components-skeleton.mjs';
 @source '../node_modules/@cadenway/ui/fesm2022/cadenway-ui-components-empty.mjs';
 @source '../node_modules/@cadenway/ui/fesm2022/cadenway-ui-components-accordion.mjs';
@@ -113,16 +112,32 @@ body {
 }
 
 /*
- * The page's buttons with enlarged text: a brick button keeps its label on one line at a fixed
- * height, which a long label at a larger size, in the readable font or with text spacing can push
- * past a narrow viewport. While one is on, the button stays within its container, and the label
- * wraps there and the button grows to fit it.
+ * The page with enlarged text: the page must never scroll sideways (WCAG 1.4.10). Brick buttons,
+ * badges and toggle groups keep their labels on one line at a fixed height, and a long word (a
+ * French heading, a branch name) cannot break, so a larger size, the readable font or the text
+ * spacing could push them past a narrow viewport. While one is on, a long word may break anywhere,
+ * those controls stay within their container, wrap their items and labels and grow to fit them,
+ * and the decorative snippets of the platform section clip what still overflows (the chart's
+ * visually hidden table). At the design size nothing changes.
  */
-[data-enlarged] main [cwbutton] {
-  max-width: 100%;
-  height: auto;
-  padding-block: 8px;
-  text-wrap: wrap;
+[data-enlarged] main {
+  overflow-wrap: anywhere;
+
+  :is([cwbutton], [cwbadge], cw-status-badge, cw-toggle-group, [cwtogglegroupitem]) {
+    flex-wrap: wrap;
+    min-width: 0;
+    max-width: 100%;
+    height: auto;
+    text-wrap: wrap;
+  }
+
+  [cwbutton] {
+    padding-block: 8px;
+  }
+
+  [data-snippet] {
+    overflow: clip;
+  }
 }
 
 /* Increased contrast: secondary text and every rule take the main text color. */
