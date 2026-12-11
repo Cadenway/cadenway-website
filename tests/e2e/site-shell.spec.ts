@@ -62,6 +62,28 @@ test('the skip link keeps the query of the address', async ({ page }) => {
   await expect(page.getByRole('main')).toBeFocused();
 });
 
+test('the skip link brings the start of the content under the header', async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 500 });
+  await page.goto('./privacy');
+  await page.waitForLoadState('networkidle');
+  await page.evaluate(() => {
+    window.scrollTo({ top: 300, behavior: 'instant' });
+  });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+
+  await page.locator('a[data-skip-link]').focus();
+  await page.keyboard.press('Enter');
+
+  await expect(page.getByRole('main')).toBeFocused();
+  await expect
+    .poll(() =>
+      page.evaluate(() =>
+        Math.round(document.getElementById('main')?.getBoundingClientRect().top ?? -1),
+      ),
+    )
+    .toBe(60);
+});
+
 test('before the scripts run, the skip link stays in the page with its query', async ({ page }) => {
   let release: () => void = () => undefined;
   const held: Promise<void> = new Promise<void>((resolve) => {
