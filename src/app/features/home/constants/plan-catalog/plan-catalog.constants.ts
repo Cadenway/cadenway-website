@@ -230,11 +230,16 @@ export interface PlanOffer {
  * The plans of the public site, from the smallest to the largest, and the only place their display
  * names live. Keys, limits and prices come from the billing catalog of `cadenway-api-contracts`
  * (`components/billing-plans.yaml`, example `AtelierNordCatalog`): Free (`free`) includes ten
- * members, 5 GB, 10,000 API calls a month and a 90-day audit log; Pro (`team`) costs 6 EUR per member per
- * month billed monthly, or 60 EUR per member per year (shown as 5 EUR a month), with 100 GB, 500,000
- * API calls a month and a one-year audit log; Business (`enterprise`) is sold on quote, with 1 TB and its API
- * allowance set by contract. Every amount excludes taxes. The hero's fine print and the pricing
- * section read their names, numbers and features here.
+ * members, 5 GB and 10,000 API calls a month; Pro (`team`) costs 6 EUR per member per month billed
+ * monthly, or 60 EUR per member per year (shown as 5 EUR a month), with 100 GB and 500,000 API calls
+ * a month; Business (`enterprise`) is sold on quote, with 1 TB and its API allowance set by
+ * contract. Every amount excludes taxes. The audit log retention is the one organization-service
+ * enforces (`openapi/public/organizations.yaml`: 90 days, two years on `enterprise`), shorter than
+ * the billing catalog's example (one year on `team`, unlimited on `enterprise`), so the site never
+ * promises entries the service deletes. The features keep every catalog key, including those no
+ * contract delivers yet (`oidc-sso`, `scim-provisioning`, `siem-export`), which the pricing section
+ * does not show. The hero's fine print and the pricing section read their names, numbers and
+ * features here.
  *
  * @type {Readonly<Record<PlanKey, PlanOffer>>}
  */
@@ -260,7 +265,7 @@ export const PLAN_CATALOG: Readonly<Record<PlanKey, PlanOffer>> = {
       seatLimit: null,
       storageByteLimit: 100_000_000_000,
       apiCallsPerMonth: 500_000,
-      auditLogRetentionDays: 365,
+      auditLogRetentionDays: 90,
     },
     features: [
       'on-demand-seats',
@@ -283,7 +288,7 @@ export const PLAN_CATALOG: Readonly<Record<PlanKey, PlanOffer>> = {
       seatLimit: null,
       storageByteLimit: 1_000_000_000_000,
       apiCallsPerMonth: null,
-      auditLogRetentionDays: null,
+      auditLogRetentionDays: 730,
     },
     features: [
       'saml-sso',

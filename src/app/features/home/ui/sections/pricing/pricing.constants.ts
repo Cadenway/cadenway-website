@@ -72,8 +72,8 @@ export const PLAN_CARD_ITEMS: Readonly<Record<PlanKey, readonly PlanCardItem[]>>
     {
       kind: 'feature',
       id: 'sso',
-      label: $localize`:@@home.pricing.feature.oidc-sso:OpenID Connect SSO and enforced two-step verification`,
-      features: ['oidc-sso', 'enforceable-two-step-verification'],
+      label: $localize`:@@home.pricing.feature.two-step:Enforced two-step verification`,
+      features: ['enforceable-two-step-verification'],
     },
     {
       kind: 'feature',
@@ -93,8 +93,8 @@ export const PLAN_CARD_ITEMS: Readonly<Record<PlanKey, readonly PlanCardItem[]>>
     {
       kind: 'feature',
       id: 'audit',
-      label: $localize`:@@home.pricing.feature.audit-log:Unlimited audit log, SIEM export`,
-      features: ['unlimited-audit-log', 'siem-export'],
+      label: $localize`:@@home.pricing.feature.audit-log-two-years:Two-year audit log`,
+      features: ['unlimited-audit-log'],
     },
     { kind: 'uptime', id: 'uptime' },
   ],
@@ -344,16 +344,13 @@ export const PLAN_COMPARISON: readonly ComparisonGroup[] = [
       {
         id: 'sso',
         label: $localize`:@@home.pricing.compare.sso:Single sign-on (SSO)`,
-        feature: 'oidc-sso',
+        feature: 'saml-sso',
         cells: {
           free: EXCLUDED,
-          team: {
-            kind: 'text',
-            text: $localize`:@@home.pricing.compare.sso.oidc:OpenID Connect, Entra ID`,
-          },
+          team: EXCLUDED,
           enterprise: {
             kind: 'text',
-            text: $localize`:@@home.pricing.compare.sso.saml:Plus SAML`,
+            text: $localize`:@@home.pricing.compare.sso.saml:SAML`,
           },
         },
       },
@@ -370,10 +367,7 @@ export const PLAN_COMPARISON: readonly ComparisonGroup[] = [
         cells: {
           free: LIMIT,
           team: LIMIT,
-          enterprise: {
-            kind: 'text',
-            text: $localize`:@@home.pricing.compare.audit-log.unlimited:Unlimited, SIEM export`,
-          },
+          enterprise: LIMIT,
         },
       },
     ],

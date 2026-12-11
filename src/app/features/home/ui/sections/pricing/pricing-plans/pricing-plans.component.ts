@@ -10,6 +10,7 @@ import {
   phosphorPlusBold,
 } from '@ng-icons/phosphor-icons/bold';
 
+import { BrowserEnvironment } from '@core/browser';
 import { WebappLinks } from '@core/webapp';
 import {
   PLAN_CATALOG,
@@ -106,6 +107,17 @@ export class HomePricingPlans {
   private readonly localeId: string = inject(LOCALE_ID);
 
   /**
+   * Property browser
+   *
+   * @description
+   * Browser access, to read the prerendered seat field when the plans hydrate.
+   *
+   * @type {BrowserEnvironment}
+   * @readonly
+   */
+  private readonly browser: BrowserEnvironment = inject(BrowserEnvironment);
+
+  /**
    * Property seatField
    *
    * @description
@@ -197,12 +209,14 @@ export class HomePricingPlans {
    * Property seats
    *
    * @description
-   * Members the calculator prices, from 1 to 5,000.
+   * Members the calculator prices, from 1 to 5,000. It starts from the count already in the
+   * prerendered field, so digits typed before the plans hydrate are kept: hydration would otherwise
+   * write the default back into the field before replaying the visitor's input events.
    *
    * @type {WritableSignal<number>}
    * @readonly
    */
-  protected readonly seats: WritableSignal<number> = signal<number>(DEFAULT_SEATS);
+  protected readonly seats: WritableSignal<number> = signal<number>(this.prerenderedSeats());
 
   /**
    * Property lede
@@ -407,6 +421,26 @@ export class HomePricingPlans {
   // #endregion
 
   // #region Methods
+  /**
+   * Method prerenderedSeats
+   *
+   * @description
+   * Reads the seat count in the prerendered field of this page and clamps it like the calculator:
+   * an emptied field counts as one member, as `setSeats` does after hydration. Falls back to the
+   * default on the server, after a client-side navigation (no field yet) and when the field holds
+   * anything but a whole number.
+   *
+   * @returns {number} The seat count to start from.
+   */
+  private prerenderedSeats(): number {
+    const field: Element | null =
+      this.browser.window?.document.querySelector('input#home-pricing-seats') ?? null;
+    if (!(field instanceof HTMLInputElement)) return DEFAULT_SEATS;
+    const typed: string = field.value.trim();
+    if (typed === '') return clampSeats(null);
+    return /^\d+$/u.test(typed) ? clampSeats(Number(typed)) : DEFAULT_SEATS;
+  }
+
   /**
    * Method setSeats
    *

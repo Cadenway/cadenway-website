@@ -124,12 +124,7 @@ describe('HomePricingComparison', () => {
       'Unlimited',
     ]);
     expect(rowCells(host, 'Storage')).toEqual(['Storage', '5 GB', '100 GB', '1 TB']);
-    expect(rowCells(host, 'Audit log')).toEqual([
-      'Audit log',
-      '90 days',
-      '1 year',
-      'Unlimited, SIEM export',
-    ]);
+    expect(rowCells(host, 'Audit log')).toEqual(['Audit log', '90 days', '90 days', '2 years']);
     expect(rowCells(host, 'API calls per month')).toEqual([
       'API calls per month',
       '10,000',
@@ -139,8 +134,8 @@ describe('HomePricingComparison', () => {
     expect(rowCells(host, 'Single sign-on (SSO)')).toEqual([
       'Single sign-on (SSO)',
       'Not included',
-      'OpenID Connect, Entra ID',
-      'Plus SAML',
+      'Not included',
+      'SAML',
     ]);
     expect(rowCells(host, 'Uptime commitment')).toEqual([
       'Uptime commitment',
@@ -186,7 +181,7 @@ describe('HomePricingComparison', () => {
     const notes: string[] = Array.from(host.querySelectorAll(':scope > div:last-child p'), text);
 
     expect(notes).toEqual([
-      'Prices exclude tax. Seats adjust on demand and are prorated. Guests, limited to the lists you share with them, do not count.',
+      'Prices exclude tax. Added seats are prorated; removed seats leave at the next renewal, without a credit. Guests, limited to the lists you share with them, do not count.',
     ]);
   });
 });
