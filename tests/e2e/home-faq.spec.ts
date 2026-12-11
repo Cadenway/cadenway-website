@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { expectEarlyClickAppliedOnce } from './hydration';
+import { expectClickReplayedOnHydration } from './hydration';
 
 // The web application origin of the site under test: a local stack by default, the environment's
 // value (WEBAPP_ORIGIN of the container) when E2E_BASE_URL points at one.
@@ -106,9 +106,8 @@ test.describe('with reduced motion', () => {
 });
 
 test('a click on a question before the accordion hydrates is replayed once', async ({ page }) => {
-  await expectEarlyClickAppliedOnce(page, {
-    path: './',
-    component: 'cw-home-faq-accordion',
+  await expectClickReplayedOnHydration(page, {
+    path: './#faq',
     control: 'button[aria-controls="home-faq-answer-seats"]',
     attribute: 'aria-expanded',
     value: 'true',

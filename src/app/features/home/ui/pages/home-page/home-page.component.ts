@@ -4,6 +4,12 @@ import { PageMetadata } from '@core/seo';
 import { HomeClosing } from '../../sections/closing/closing.component';
 import { HomeFaq } from '../../sections/faq/faq.component';
 import { HomeHero } from '../../sections/hero/hero.component';
+import { HomeKeyboard } from '../../sections/keyboard/keyboard.component';
+import { HomeStatuses } from '../../sections/statuses/statuses.component';
+import { HomeViews } from '../../sections/views/views.component';
+import { HomeImport } from '../../sections/import/import.component';
+import { HomePlatform } from '../../sections/platform/platform.component';
+import { HomePricing } from '../../sections/pricing/pricing.component';
 
 /**
  * Component HomePage
@@ -14,7 +20,17 @@ import { HomeHero } from '../../sections/hero/hero.component';
  */
 @Component({
   selector: 'cw-home-page',
-  imports: [HomeClosing, HomeFaq, HomeHero],
+  imports: [
+    HomeHero,
+    HomeViews,
+    HomeStatuses,
+    HomeKeyboard,
+    HomePlatform,
+    HomeImport,
+    HomePricing,
+    HomeFaq,
+    HomeClosing,
+  ],
   templateUrl: './home-page.component.html',
 })
 export class HomePage {

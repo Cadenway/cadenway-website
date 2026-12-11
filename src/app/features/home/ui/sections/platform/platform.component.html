@@ -1,0 +1,27 @@
+<section
+  id="platform"
+  class="border-t border-border py-22 md:py-32"
+  aria-labelledby="home-platform-heading"
+>
+  <div class="mx-auto max-w-300 px-5 md:px-8">
+    @defer (hydrate never) {
+      <div class="site-reveal mb-9 max-w-180 md:mb-14">
+        <h2
+          id="home-platform-heading"
+          class="text-[clamp(30px,3.5vw,46px)] leading-[1.08] font-semibold tracking-[-0.036em] text-balance"
+          i18n="@@home.platform.heading"
+        >
+          The rest of the work, right beside the tasks.
+        </h2>
+        <p
+          class="mt-4.5 max-w-[60ch] text-[17px] leading-[1.6] text-pretty text-muted-foreground"
+          i18n="@@home.platform.lede"
+        >
+          Specs, goals, notifications, automatic rules and the link to the code are part of
+          Cadenway. Nobody has to copy a task from one tool to another.
+        </p>
+      </div>
+      <cw-home-platform-index />
+    }
+  </div>
+</section>

@@ -37,19 +37,21 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'], baseURL: localeBase('fr') },
     },
   ],
-  // A running dev server is reused and left running: never stop a server you did not start.
+  // A running dev server is reused and left running: never stop a server you did not start. The
+  // servers started here run without hot module replacement, which loads every `@defer` block
+  // eagerly (NG0751) and would defeat the incremental hydration checks; a reused server must too.
   webServer:
     externalOrigin === undefined
       ? [
           {
-            command: 'pnpm start',
+            command: 'pnpm start --no-hmr',
             cwd: workspace,
             url: localeBase('en'),
             reuseExistingServer: true,
             timeout: 120_000,
           },
           {
-            command: 'pnpm serve:fr',
+            command: 'pnpm serve:fr --no-hmr',
             cwd: workspace,
             url: localeBase('fr'),
             reuseExistingServer: true,

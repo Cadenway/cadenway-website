@@ -1,0 +1,31 @@
+<div class="mb-1.5 flex h-9 items-center gap-2.25 px-1.5 font-semibold">
+  <span
+    class="inline-flex size-5.5 items-center justify-center rounded-md bg-foreground text-[10px] font-bold text-background"
+    >AN</span
+  >Atelier Nord
+</div>
+@for (item of shortcuts; track item.icon) {
+  <div
+    class="flex h-7.5 items-center gap-2.25 rounded-[7px] px-2 whitespace-nowrap text-muted-foreground"
+  >
+    <ng-icon [name]="item.icon" size="1rem" />
+    <span>{{ item.label }}</span>
+    <span class="ml-auto text-[11px] font-medium tabular-nums">{{ item.count }}</span>
+  </div>
+}
+<div
+  class="mx-2 mt-3.5 mb-1 text-[11px] font-medium text-muted-foreground"
+  i18n="@@home.hero.sidebar.spaces"
+>
+  Spaces
+</div>
+@for (item of spaces; track $index) {
+  <div
+    class="flex h-7.5 items-center gap-2.25 rounded-[7px] px-2 whitespace-nowrap"
+    [class.pl-7.5]="item.nested"
+    [class]="item.current ? 'bg-selected font-medium text-foreground' : 'text-muted-foreground'"
+  >
+    <ng-icon [name]="item.icon" size="1rem" />
+    <span>{{ item.label }}</span>
+  </div>
+}

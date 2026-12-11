@@ -1,4 +1,4 @@
-import { PLATFORM_ID } from '@angular/core';
+import { Component, PLATFORM_ID, signal, type WritableSignal } from '@angular/core';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { CwStatusIcon } from '@cadenway/ui/components/status-icon';
@@ -6,6 +6,33 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { HomeLiveWindow } from './live-window.component';
 import { LIVE_STEP_MS } from './live-window.constants';
+
+/**
+ * Component WindowHost
+ *
+ * @description
+ * Test host that places the live window in a `figure`, as the hero does, and owns the paused
+ * state the hero's toolbar toggles.
+ */
+@Component({
+  selector: 'cw-window-host',
+  imports: [HomeLiveWindow],
+  template: '<figure><cw-home-live-window [paused]="paused()" /></figure>',
+})
+class WindowHost {
+  // #region Properties
+  /**
+   * Property paused
+   *
+   * @description
+   * Paused state passed to the window.
+   *
+   * @type {WritableSignal<boolean>}
+   * @readonly
+   */
+  public readonly paused: WritableSignal<boolean> = signal<boolean>(false);
+  // #endregion
+}
 
 /**
  * Interface FakeMotionQuery
@@ -66,13 +93,13 @@ const viewport: ((entries: { isIntersecting: boolean }[]) => void)[] = [];
  * Renders the window on a platform and runs its first browser render.
  *
  * @param {'browser' | 'server'} platform - Platform id the window runs on.
- * @returns {Promise<ComponentFixture<HomeLiveWindow>>} The settled fixture.
+ * @returns {Promise<ComponentFixture<WindowHost>>} The settled fixture.
  */
 async function render(
   platform: 'browser' | 'server' = 'browser',
-): Promise<ComponentFixture<HomeLiveWindow>> {
+): Promise<ComponentFixture<WindowHost>> {
   TestBed.configureTestingModule({ providers: [{ provide: PLATFORM_ID, useValue: platform }] });
-  const fixture: ComponentFixture<HomeLiveWindow> = TestBed.createComponent(HomeLiveWindow);
+  const fixture: ComponentFixture<WindowHost> = TestBed.createComponent(WindowHost);
   await fixture.whenStable();
   return fixture;
 }
@@ -83,11 +110,11 @@ async function render(
  * @description
  * Lets a number of loop steps elapse and renders the result.
  *
- * @param {ComponentFixture<HomeLiveWindow>} fixture - The window fixture.
+ * @param {ComponentFixture<WindowHost>} fixture - The window fixture.
  * @param {number} steps - Steps to elapse.
  * @returns {Promise<void>} Resolves once rendered.
  */
-async function advance(fixture: ComponentFixture<HomeLiveWindow>, steps: number): Promise<void> {
+async function advance(fixture: ComponentFixture<WindowHost>, steps: number): Promise<void> {
   vi.advanceTimersByTime(steps * LIVE_STEP_MS);
   await fixture.whenStable();
 }
@@ -119,12 +146,12 @@ function words(element: Element | null | undefined): string {
  * @description
  * Reads the list as one line per status group: its label and count, then its task keys.
  *
- * @param {ComponentFixture<HomeLiveWindow>} fixture - The window fixture.
+ * @param {ComponentFixture<WindowHost>} fixture - The window fixture.
  * @returns {string[]} One line per group, such as `In testing 1: CAD-475`.
  */
-function groups(fixture: ComponentFixture<HomeLiveWindow>): string[] {
+function groups(fixture: ComponentFixture<WindowHost>): string[] {
   const list: Element | null = (fixture.nativeElement as HTMLElement).querySelector(
-    'figure > div:nth-of-type(2) > div:nth-of-type(2)',
+    'cw-home-live-window > div:first-child',
   );
   return Array.from(list?.children ?? []).map((group) => {
     const children: Element[] = Array.from(group.children);
@@ -142,10 +169,10 @@ function groups(fixture: ComponentFixture<HomeLiveWindow>): string[] {
  * @description
  * Reads the teammate cursors shown in the list, with the task each one sits on.
  *
- * @param {ComponentFixture<HomeLiveWindow>} fixture - The window fixture.
+ * @param {ComponentFixture<WindowHost>} fixture - The window fixture.
  * @returns {string[]} Entries such as `CAD-475 Inès`.
  */
-function cursors(fixture: ComponentFixture<HomeLiveWindow>): string[] {
+function cursors(fixture: ComponentFixture<WindowHost>): string[] {
   return Array.from(
     (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLElement>('.animate-pop-in'),
   ).map((chip) => {
@@ -160,32 +187,15 @@ function cursors(fixture: ComponentFixture<HomeLiveWindow>): string[] {
  * @description
  * Reads the activity feed, one line per entry.
  *
- * @param {ComponentFixture<HomeLiveWindow>} fixture - The window fixture.
+ * @param {ComponentFixture<WindowHost>} fixture - The window fixture.
  * @returns {string[]} Entries such as `Inès Roux moved CAD-475 to In testing just now`.
  */
-function feed(fixture: ComponentFixture<HomeLiveWindow>): string[] {
+function feed(fixture: ComponentFixture<WindowHost>): string[] {
   return Array.from(
-    (fixture.nativeElement as HTMLElement).querySelectorAll('figure > div:last-child > div'),
-  )
-    .slice(1)
-    .map((entry) => words(entry.querySelector(':scope > span')));
-}
-
-/**
- * Function pauseButton
- *
- * @description
- * Finds the pause button of the toolbar.
- *
- * @param {ComponentFixture<HomeLiveWindow>} fixture - The window fixture.
- * @returns {HTMLButtonElement} The button.
- */
-function pauseButton(fixture: ComponentFixture<HomeLiveWindow>): HTMLButtonElement {
-  const button: HTMLButtonElement | null = (
-    fixture.nativeElement as HTMLElement
-  ).querySelector<HTMLButtonElement>('button[aria-pressed]');
-  if (button === null) throw new Error('The window has no pause button.');
-  return button;
+    (fixture.nativeElement as HTMLElement).querySelectorAll(
+      'cw-home-live-window > div:last-child > div',
+    ),
+  ).map((entry) => words(entry.querySelector(':scope > span')));
 }
 
 describe('HomeLiveWindow', () => {
@@ -214,25 +224,25 @@ describe('HomeLiveWindow', () => {
     TestBed.resetTestingModule();
     vi.useRealTimers();
     vi.unstubAllGlobals();
+    // jsdom has neither global: restoring them leaves an own `undefined` property behind, which
+    // would read as present to the specs that run next.
+    Reflect.deleteProperty(globalThis, 'matchMedia');
+    Reflect.deleteProperty(globalThis, 'IntersectionObserver');
     Reflect.deleteProperty(document, 'hidden');
   });
 
-  it('describes the demo in a visually hidden caption and hides the decorative parts', async () => {
-    const fixture: ComponentFixture<HomeLiveWindow> = await render();
-    const figure: HTMLElement | null = (fixture.nativeElement as HTMLElement).querySelector(
-      'figure',
+  it('hides both of its columns from assistive technologies', async () => {
+    const fixture: ComponentFixture<WindowHost> = await render();
+    const columns: Element[] = Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll('cw-home-live-window > div'),
     );
 
-    expect(figure?.querySelector('figcaption')?.className).toContain('sr-only');
-    expect(figure?.querySelector('figcaption')?.textContent).toContain(
-      'Inès, Hugo and Camille change statuses in sprint 14',
-    );
-    expect(figure?.querySelectorAll(':scope > div[aria-hidden="true"]')).toHaveLength(2);
-    expect(pauseButton(fixture).closest('[aria-hidden="true"]')).toBeNull();
+    expect(columns).toHaveLength(2);
+    expect(columns.every((column) => column.getAttribute('aria-hidden') === 'true')).toBe(true);
   });
 
   it('renders step 0 during prerender and schedules nothing', async () => {
-    const fixture: ComponentFixture<HomeLiveWindow> = await render('server');
+    const fixture: ComponentFixture<WindowHost> = await render('server');
     await advance(fixture, 3);
 
     expect(groups(fixture)).toEqual([
@@ -249,7 +259,7 @@ describe('HomeLiveWindow', () => {
   });
 
   it('replays the three changes: cursor first, then the change and its feed entry', async () => {
-    const fixture: ComponentFixture<HomeLiveWindow> = await render();
+    const fixture: ComponentFixture<WindowHost> = await render();
 
     await advance(fixture, 1);
     expect(cursors(fixture)).toEqual(['CAD-475 Inès']);
@@ -286,30 +296,36 @@ describe('HomeLiveWindow', () => {
     expect(feed(fixture)).toHaveLength(2);
   });
 
-  it('pauses and resumes the loop with the pause button', async () => {
-    const fixture: ComponentFixture<HomeLiveWindow> = await render();
-    const button: HTMLButtonElement = pauseButton(fixture);
-    expect(button.getAttribute('aria-pressed')).toBe('false');
-    expect(button.textContent.trim()).toBe('Pause');
+  it('stops on its step while paused and resumes from there', async () => {
+    const fixture: ComponentFixture<WindowHost> = await render();
 
-    button.click();
+    fixture.componentInstance.paused.set(true);
+    await fixture.whenStable();
+    await advance(fixture, 3);
+    expect(cursors(fixture)).toEqual([]);
+    expect(vi.getTimerCount()).toBe(0);
+
+    fixture.componentInstance.paused.set(false);
+    await fixture.whenStable();
+    await advance(fixture, 1);
+    expect(cursors(fixture)).toEqual(['CAD-475 Inès']);
+  });
+
+  it('starts paused when the visitor pressed pause before it hydrated', async () => {
+    TestBed.configureTestingModule({ providers: [{ provide: PLATFORM_ID, useValue: 'browser' }] });
+    const fixture: ComponentFixture<WindowHost> = TestBed.createComponent(WindowHost);
+    fixture.componentInstance.paused.set(true);
     await fixture.whenStable();
     await advance(fixture, 3);
 
-    expect(button.getAttribute('aria-pressed')).toBe('true');
-    expect(button.textContent.trim()).toBe('Resume the animation');
     expect(cursors(fixture)).toEqual([]);
-
-    button.click();
-    await advance(fixture, 1);
-    expect(button.getAttribute('aria-pressed')).toBe('false');
-    expect(cursors(fixture)).toEqual(['CAD-475 Inès']);
+    expect(vi.getTimerCount()).toBe(0);
   });
 
   it('skips its ticks while the document is hidden', async () => {
     let hidden: boolean = true;
     Object.defineProperty(document, 'hidden', { configurable: true, get: () => hidden });
-    const fixture: ComponentFixture<HomeLiveWindow> = await render();
+    const fixture: ComponentFixture<WindowHost> = await render();
 
     await advance(fixture, 2);
     expect(cursors(fixture)).toEqual([]);
@@ -337,7 +353,7 @@ describe('HomeLiveWindow', () => {
         }
       },
     );
-    const fixture: ComponentFixture<HomeLiveWindow> = await render();
+    const fixture: ComponentFixture<WindowHost> = await render();
     expect(observed.map((element) => element.tagName)).toEqual(['FIGURE']);
 
     await advance(fixture, 2);
@@ -356,7 +372,7 @@ describe('HomeLiveWindow', () => {
 
   it('shows the settled step without a timer when motion is reduced at load', async () => {
     motion.matches = true;
-    const fixture: ComponentFixture<HomeLiveWindow> = await render();
+    const fixture: ComponentFixture<WindowHost> = await render();
     await advance(fixture, 3);
 
     expect(groups(fixture)).toEqual([
@@ -373,11 +389,10 @@ describe('HomeLiveWindow', () => {
     ]);
     expect(feed(fixture).join(' ')).not.toContain('just now');
     expect(vi.getTimerCount()).toBe(0);
-    expect(pauseButton(fixture).className).toContain('motion-reduce:hidden!');
   });
 
   it('morphs a changed icon from its previous status, except when settled', async () => {
-    const previous: (fixture: ComponentFixture<HomeLiveWindow>) => (string | null | undefined)[] = (
+    const previous: (fixture: ComponentFixture<WindowHost>) => (string | null | undefined)[] = (
       fixture,
     ) =>
       fixture.debugElement
@@ -385,18 +400,18 @@ describe('HomeLiveWindow', () => {
         .map((icon) => (icon.componentInstance as CwStatusIcon).from())
         .filter((from) => typeof from === 'string');
 
-    const playing: ComponentFixture<HomeLiveWindow> = await render();
+    const playing: ComponentFixture<WindowHost> = await render();
     await advance(playing, 2);
     expect(previous(playing)).toEqual(['review']);
     TestBed.resetTestingModule();
 
     motion.matches = true;
-    const settled: ComponentFixture<HomeLiveWindow> = await render();
+    const settled: ComponentFixture<WindowHost> = await render();
     expect(previous(settled)).toEqual([]);
   });
 
   it('follows a motion preference that changes after load', async () => {
-    const fixture: ComponentFixture<HomeLiveWindow> = await render();
+    const fixture: ComponentFixture<WindowHost> = await render();
     await advance(fixture, 1);
     expect(cursors(fixture)).toEqual(['CAD-475 Inès']);
 

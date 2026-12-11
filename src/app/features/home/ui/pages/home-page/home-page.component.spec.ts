@@ -11,11 +11,23 @@ describe('HomePage', () => {
     const fixture: ComponentFixture<HomePage> = TestBed.createComponent(HomePage);
     await fixture.whenStable();
 
+    expect((fixture.nativeElement as HTMLElement).firstElementChild?.tagName).toBe('CW-HOME-HERO');
     expect(
-      Array.from((fixture.nativeElement as HTMLElement).children).map(
-        (section: Element) => section.tagName,
+      Array.from(
+        (fixture.nativeElement as HTMLElement).children,
+        (child: Element) => child.tagName,
       ),
-    ).toEqual(['CW-HOME-HERO', 'CW-HOME-FAQ', 'CW-HOME-CLOSING']);
+    ).toEqual([
+      'CW-HOME-HERO',
+      'CW-HOME-VIEWS',
+      'CW-HOME-STATUSES',
+      'CW-HOME-KEYBOARD',
+      'CW-HOME-PLATFORM',
+      'CW-HOME-IMPORT',
+      'CW-HOME-PRICING',
+      'CW-HOME-FAQ',
+      'CW-HOME-CLOSING',
+    ]);
     expect(TestBed.inject(Title).getTitle()).toBe('Cadenway, project management for teams');
     expect(TestBed.inject(Meta).getTag('name="description"')?.content).toBe(
       'Cadenway brings together your team’s tasks, sprints, specs and goals. When someone changes a status, everyone sees it at once, and almost everything can be done from the keyboard.',

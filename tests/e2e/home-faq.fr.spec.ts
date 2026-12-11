@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 
 import { expect, test } from '@playwright/test';
 
-import { expectEarlyClickAppliedOnce } from './hydration';
+import { expectClickReplayedOnHydration } from './hydration';
 
 // The French wording is read from the catalog that holds it, so no French text lives in the specs.
 const catalog = JSON.parse(
@@ -83,9 +83,8 @@ test('a French question opens its answer and closes the open one', async ({ page
 test('a click on a French question before the accordion hydrates is replayed once', async ({
   page,
 }) => {
-  await expectEarlyClickAppliedOnce(page, {
-    path: './',
-    component: 'cw-home-faq-accordion',
+  await expectClickReplayedOnHydration(page, {
+    path: './#faq',
     control: 'button[aria-controls="home-faq-answer-seats"]',
     attribute: 'aria-expanded',
     value: 'true',
