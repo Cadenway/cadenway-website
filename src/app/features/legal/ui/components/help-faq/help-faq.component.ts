@@ -35,7 +35,7 @@ import {
   phosphorMoonBold,
 } from '@ng-icons/phosphor-icons/bold';
 
-import { SiteTheme } from '@core/theme';
+import { SiteTheme, themeOriginOf } from '@core/theme';
 import { WebappLinks } from '@core/webapp';
 import {
   HELP_FAQ,
@@ -229,12 +229,14 @@ export class HelpFaq {
    * Method act
    *
    * @description
-   * Runs the action of an answer: switch the theme, or ask for the contact form.
+   * Runs the action of an answer: switch the theme, the reveal growing from the pressed button, or
+   * ask for the contact form.
    *
    * @param {HelpFaqEntry} entry - The question whose action was chosen.
+   * @param {MouseEvent} event - The press of the action button.
    */
-  protected act(entry: HelpFaqEntry): void {
-    if (entry.action?.kind === 'theme') this.theme.toggle();
+  protected act(entry: HelpFaqEntry, event: MouseEvent): void {
+    if (entry.action?.kind === 'theme') this.theme.toggle(themeOriginOf(event.currentTarget));
     else this.contact.emit();
   }
 

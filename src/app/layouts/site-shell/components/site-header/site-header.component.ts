@@ -27,7 +27,7 @@ import { filter, type Subscription } from 'rxjs';
 
 import { SiteAccessibility } from '@core/accessibility';
 import { BrowserEnvironment, type PanelOpening } from '@core/browser';
-import { SiteTheme } from '@core/theme';
+import { SiteTheme, themeOriginOf } from '@core/theme';
 import { WebappLinks } from '@core/webapp';
 import {
   SITE_NAV_LINKS,
@@ -402,10 +402,13 @@ export class SiteHeader {
    * Method toggleTheme
    *
    * @description
-   * Switches the site between light and dark.
+   * Switches the site between light and dark, the reveal growing from the center of the toggle, as
+   * the web application's theme toggle does.
+   *
+   * @param {MouseEvent} event - The press of the toggle, by pointer or keyboard.
    */
-  protected toggleTheme(): void {
-    this.theme.toggle();
+  protected toggleTheme(event: MouseEvent): void {
+    this.theme.toggle(themeOriginOf(event.currentTarget));
   }
 
   /**

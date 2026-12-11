@@ -8,6 +8,7 @@ import {
   LAZY_BRICK_STYLES_SENTINEL,
   LAZY_BRICK_STYLES_VERSION,
 } from '@core/browser';
+import { SiteTheme } from '@core/theme';
 
 import { SiteHeader } from './site-header.component';
 
@@ -144,6 +145,22 @@ describe('SiteHeader', () => {
 
     expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
     expect(toggle?.getAttribute('aria-label')).toBe('Switch to light theme');
+  });
+
+  it('starts the theme reveal from the center of the toggle', async () => {
+    const fixture: ComponentFixture<SiteHeader> = await headerIn('en-US');
+    const switchTheme: MockInstance<SiteTheme['toggle']> = vi
+      .spyOn(TestBed.inject(SiteTheme), 'toggle')
+      .mockImplementation(() => undefined);
+    const toggle: HTMLButtonElement | null = (
+      fixture.nativeElement as HTMLElement
+    ).querySelector<HTMLButtonElement>('button[aria-label="Switch to dark theme"]');
+    if (toggle === null) throw new Error('The header has no theme toggle.');
+    vi.spyOn(toggle, 'getBoundingClientRect').mockReturnValue(new DOMRect(100, 10, 32, 36));
+
+    toggle.click();
+
+    expect(switchTheme).toHaveBeenCalledExactlyOnceWith({ x: 116, y: 28 });
   });
 
   it('offers the accessibility settings next to the theme toggle, only once hydrated', async () => {

@@ -141,7 +141,12 @@ event replaces only the stored part, and a change leaves the overlay once its wr
 change waiting for the lock or refused by the storage stays applied for the visit. While a text size, the readable font or the text spacing is on, the header's section links
 and Create a workspace leave the row for the menu below 80rem, and the page's buttons, badges and
 toggle groups wrap and long words break, so the page never scrolls sideways (the root's
-`data-enlarged` attribute). The site sends no Content Security Policy today; one that
+`data-enlarged` attribute). The header's theme toggle and the Help answer that switches the theme
+reveal the new theme in a circle growing from the pressed button, the web application's animation:
+`SiteTheme` goes through `cwThemeTransition` of `@cadenway/ui/core`, whose reveal styles come
+with `@cadenway/tokens/theme.css`. Under reduced motion (the device preference or the site's
+setting) and in browsers without View Transitions the theme switches at once; a theme chosen in
+another tab or by the system always does. The site sends no Content Security Policy today; one that
 does must allow these inline scripts (by hash), or they must move to a file. The settings panel
 and the cookie preferences load lazily, and their sheet, switch and dialog bricks draw with the
 lazy `views-bricks.css`, which `LazyBrickStyles` (`src/app/core/browser`) loads before either
