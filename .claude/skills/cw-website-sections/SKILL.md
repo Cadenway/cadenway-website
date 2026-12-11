@@ -30,7 +30,9 @@ There are no logos, testimonials, key figures or other social proof: do not add 
   (`components/billing-plans.yaml`), never from the mockup alone. Billing reads prices from the
   active Stripe prices and the catalog's amounts are examples: the site shows the mockup's amounts
   below, and a release that shows them first checks they match the target environment's active
-  Billing offers (interval, amount, currency, tax behavior). The catalog keys are `free`,
+  Billing offers (interval, amount, currency, tax behavior), and that the environment already
+  enforces the ten-member, 5 GB Starter allowance (`BILLING_NEW_FREE_LIMITS_ENABLED` in
+  cadenway-ops, existing organizations migrated). The catalog keys are `free`,
   `team` and `enterprise`; the displayed names (Starter, Team, Enterprise) live in one source of the
   pricing feature.
 - Free (Starter): 10 members, 5 GB of storage, 10,000 API calls a month, without time limit or card.
