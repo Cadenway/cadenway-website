@@ -96,7 +96,13 @@ export interface SiteFooterLink {
  *
  * @type {readonly SiteNavLink[]}
  */
-export const SITE_NAV_LINKS: readonly SiteNavLink[] = [];
+export const SITE_NAV_LINKS: readonly SiteNavLink[] = [
+  {
+    anchor: 'views',
+    label: $localize`:@@site.nav.product:Product`,
+    sections: ['views', 'statuses', 'keyboard'],
+  },
+];
 
 /**
  * Constant SITE_FOOTER_LINKS
@@ -107,4 +113,6 @@ export const SITE_NAV_LINKS: readonly SiteNavLink[] = [];
  *
  * @type {readonly SiteFooterLink[]}
  */
-export const SITE_FOOTER_LINKS: readonly SiteFooterLink[] = [];
+export const SITE_FOOTER_LINKS: readonly SiteFooterLink[] = [
+  { anchor: 'views', label: $localize`:@@site.footer.views:Views`, column: 'product' },
+];

@@ -1,7 +1,7 @@
 import { LOCALE_ID, PLATFORM_ID } from '@angular/core';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { SiteHeader } from './site-header.component';
 
@@ -52,6 +52,7 @@ describe('SiteHeader', () => {
   afterEach(() => {
     document.documentElement.removeAttribute('data-theme');
     document.documentElement.style.overflow = '';
+    vi.unstubAllGlobals();
     TestBed.resetTestingModule();
   });
 
@@ -127,11 +128,64 @@ describe('SiteHeader', () => {
     expect(document.activeElement).toBe(button);
   });
 
-  it('prerenders a closed menu and no section navigation while the home page has none', async () => {
+  it('prerenders a closed menu and the Product link to the views section, none current', async () => {
     const fixture: ComponentFixture<SiteHeader> = await headerIn('en-US', 'server');
     const host: HTMLElement = fixture.nativeElement as HTMLElement;
+    const product: HTMLAnchorElement[] = Array.from(
+      host.querySelectorAll<HTMLAnchorElement>('nav a[href="/#views"]'),
+    );
 
     expect(menuButton(fixture).getAttribute('aria-expanded')).toBe('false');
-    expect(host.querySelector('nav')).toBeNull();
+    expect(product.map((link: HTMLAnchorElement) => link.textContent.trim())).toEqual([
+      'Product',
+      'Product',
+    ]);
+    expect(host.querySelector('[aria-current]')).toBeNull();
+  });
+
+  it('marks Product current when the views section crosses the middle of the viewport', async () => {
+    let notify: IntersectionObserverCallback = () => undefined;
+    const observed: Element[] = [];
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        public constructor(callback: IntersectionObserverCallback) {
+          notify = callback;
+        }
+
+        public observe(element: Element): void {
+          observed.push(element);
+        }
+
+        public disconnect(): void {
+          observed.length = 0;
+        }
+      },
+    );
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: false,
+      media: query,
+      addEventListener: (): void => undefined,
+      removeEventListener: (): void => undefined,
+    }));
+    const views: HTMLElement = document.createElement('section');
+    views.id = 'views';
+    document.body.appendChild(views);
+    const fixture: ComponentFixture<SiteHeader> = await headerIn('en-US');
+    const product: () => HTMLAnchorElement | null = (): HTMLAnchorElement | null =>
+      (fixture.nativeElement as HTMLElement).querySelector<HTMLAnchorElement>(
+        'nav a[href="/#views"]',
+      );
+    expect(observed).toEqual([views]);
+    expect(product()?.getAttribute('aria-current')).toBeNull();
+
+    notify(
+      [{ isIntersecting: true, target: views } as unknown as IntersectionObserverEntry],
+      {} as IntersectionObserver,
+    );
+    await fixture.whenStable();
+
+    expect(product()?.getAttribute('aria-current')).toBe('location');
+    views.remove();
   });
 });
