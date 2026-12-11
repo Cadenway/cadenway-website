@@ -33,8 +33,9 @@
         document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
       })();
     </script>
-    <!-- Follows the skip link (SiteShell) in place, before hydration and after: focuses main and
-         sets the #main fragment on the current address, query included, without a page load. The
+    <!-- Follows the skip link (SiteShell) in place, before hydration and after: scrolls to the start
+         of main (below the sticky header), focuses it and sets the #main fragment on the current
+         address, query included, without a page load. The
          link's own address (the canonical page) applies only when scripts do not run. -->
     <script>
       document.addEventListener(
@@ -45,7 +46,8 @@
           if (!link || !main) return;
           event.preventDefault();
           history.replaceState(history.state, '', location.pathname + location.search + '#main');
-          main.focus();
+          main.scrollIntoView({ block: 'start' });
+          main.focus({ preventScroll: true });
         },
         true,
       );

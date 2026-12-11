@@ -229,10 +229,10 @@ export interface PlanOffer {
  * @description
  * The plans of the public site, from the smallest to the largest, and the only place their display
  * names live. Keys, limits and prices come from the billing catalog of `cadenway-api-contracts`
- * (`components/billing-plans.yaml`, example `AtelierNordCatalog`): Starter (`free`) includes ten
- * members, 5 GB, 10,000 API calls a month and a 90-day audit log; Team costs 6 EUR per member per
+ * (`components/billing-plans.yaml`, example `AtelierNordCatalog`): Free (`free`) includes ten
+ * members, 5 GB, 10,000 API calls a month and a 90-day audit log; Pro (`team`) costs 6 EUR per member per
  * month billed monthly, or 60 EUR per member per year (shown as 5 EUR a month), with 100 GB, 500,000
- * API calls a month and a one-year audit log; Enterprise is sold on quote, with 1 TB and its API
+ * API calls a month and a one-year audit log; Business (`enterprise`) is sold on quote, with 1 TB and its API
  * allowance set by contract. Every amount excludes taxes. The hero's fine print and the pricing
  * section read their names, numbers and features here.
  *
@@ -241,7 +241,7 @@ export interface PlanOffer {
 export const PLAN_CATALOG: Readonly<Record<PlanKey, PlanOffer>> = {
   free: {
     plan: 'free',
-    name: 'Starter',
+    name: 'Free',
     availability: 'included',
     limits: {
       seatLimit: 10,
@@ -254,7 +254,7 @@ export const PLAN_CATALOG: Readonly<Record<PlanKey, PlanOffer>> = {
   },
   team: {
     plan: 'team',
-    name: 'Team',
+    name: 'Pro',
     availability: 'self-service',
     limits: {
       seatLimit: null,
@@ -277,7 +277,7 @@ export const PLAN_CATALOG: Readonly<Record<PlanKey, PlanOffer>> = {
   },
   enterprise: {
     plan: 'enterprise',
-    name: 'Enterprise',
+    name: 'Business',
     availability: 'contact-sales',
     limits: {
       seatLimit: null,

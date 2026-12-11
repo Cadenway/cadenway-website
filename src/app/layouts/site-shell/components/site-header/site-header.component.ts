@@ -396,7 +396,8 @@ export class SiteHeader {
    *
    * @description
    * Observes the home sections of the navigation present on the page and records the one crossing
-   * the middle of the viewport. On a page without them, no link is current. The band is set in
+   * the middle of the viewport; when none does (the hero, the footer), no link is current. On a page
+   * without them, no link is current either. The band is set in
    * pixels from the viewport height, since percentages of a vertical root margin resolve against
    * the width; a resize that changes the height observes again.
    */
@@ -412,10 +413,20 @@ export class SiteHeader {
     const height: number = this.browser.window?.innerHeight ?? 0;
     const top: number = Math.round(height * 0.45);
     const bottom: number = Math.round(height * 0.5);
+    const crossing: Set<string> = new Set<string>();
     const spy: IntersectionObserver = new IntersectionObserver(
       (entries: IntersectionObserverEntry[]) => {
         for (const entry of entries) {
-          if (entry.isIntersecting) this.activeSection.set(entry.target.id);
+          if (entry.isIntersecting) {
+            crossing.add(entry.target.id);
+            this.activeSection.set(entry.target.id);
+          } else {
+            crossing.delete(entry.target.id);
+          }
+        }
+        const active: string | null = this.activeSection();
+        if (active === null || !crossing.has(active)) {
+          this.activeSection.set([...crossing].at(-1) ?? null);
         }
       },
       { rootMargin: `-${String(top)}px 0px -${String(bottom)}px 0px` },

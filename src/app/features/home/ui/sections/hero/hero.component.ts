@@ -28,7 +28,7 @@ import { HomeLiveWindow } from './live-window/live-window.component';
  * `@defer (hydrate on viewport)` block, whose prerendered HTML shows them at rest. The hero owns the
  * paused state: the toolbar toggles it and the live window reads it, so a press on the pause button
  * applies at once, even while the live window's chunk is still loading.
- * The fine print reads the free seat limit and the Team prices from `PLAN_CATALOG` and formats the
+ * The fine print reads the free seat limit and the Pro prices from `PLAN_CATALOG` and formats the
  * euro amounts for the locale of the build ("€5" in English, "5 €" in French).
  */
 @Component({
@@ -76,7 +76,7 @@ export class HomeHero {
    * Property finePrint
    *
    * @description
-   * Line under the calls to action: the free plan's member limit, then the Team price per member
+   * Line under the calls to action: the free plan's member limit, then the Pro price per member
    * and per month billed yearly, and billed monthly.
    *
    * @type {string}
