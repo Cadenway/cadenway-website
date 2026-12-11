@@ -158,6 +158,7 @@ describe('ContactForm', () => {
 
   it.each([
     ['rate-limited', 'Too many messages in a short time'],
+    ['unconfirmed', 'The message may not have been sent'],
     ['failed', 'The message was not sent'],
   ] as const)('keeps the message and says why when the answer is %s', async (outcome, title) => {
     send.mockResolvedValue(outcome);

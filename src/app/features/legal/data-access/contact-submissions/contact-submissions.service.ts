@@ -1,7 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { inject, Service } from '@angular/core';
 import { type PublicContactSubmissionSubject, SiteService } from '@cadenway/api-client';
-import { firstValueFrom, timeout } from 'rxjs';
+import { firstValueFrom, timeout, TimeoutError } from 'rxjs';
 
 /**
  * Constant SEND_DEADLINE_MS
@@ -74,11 +74,12 @@ export interface ContactMessage {
  *
  * @description
  * What became of a message: recorded for delivery, refused for too many messages in a short time,
- * or not sent (network, the service unavailable, a request the route refused).
+ * unknown (no answer: the connection dropped or the deadline passed, so the route may have recorded
+ * it), or not sent (the service unavailable, a request the route refused).
  *
- * @type {'sent' | 'rate-limited' | 'failed'}
+ * @type {'sent' | 'rate-limited' | 'unconfirmed' | 'failed'}
  */
-export type ContactOutcome = 'sent' | 'rate-limited' | 'failed';
+export type ContactOutcome = 'sent' | 'rate-limited' | 'unconfirmed' | 'failed';
 
 /**
  * Service ContactSubmissions
@@ -147,7 +148,10 @@ export class ContactSubmissions {
         // The key was used for another message: the next try takes a new one.
         this.forget(attempt);
       }
-      return error instanceof HttpErrorResponse && error.status === 429 ? 'rate-limited' : 'failed';
+      if (error instanceof TimeoutError) return 'unconfirmed';
+      if (!(error instanceof HttpErrorResponse)) return 'failed';
+      if (error.status === 0) return 'unconfirmed';
+      return error.status === 429 ? 'rate-limited' : 'failed';
     }
   }
 

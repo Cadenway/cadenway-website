@@ -410,6 +410,8 @@
     "legal.contact.message.hint": " Never include your password or your backup codes. ",
     "legal.contact.rate-limited.title": " Too many messages in a short time ",
     "legal.contact.rate-limited.text": " Wait a minute, then send your message again. ",
+    "legal.contact.unconfirmed.title": " The message may not have been sent ",
+    "legal.contact.unconfirmed.text": " Send it again from this page: if the first one arrived, it will not arrive twice. ",
     "legal.contact.failed.title": " The message was not sent ",
     "legal.contact.failed.text": " Check your connection, then send it again. ",
     "legal.contact.sending": "Sending…",

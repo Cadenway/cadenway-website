@@ -130,6 +130,16 @@
             </cw-alert-description>
           </cw-alert>
         }
+        @case ('unconfirmed') {
+          <cw-alert variant="destructive">
+            <cw-alert-title i18n="@@legal.contact.unconfirmed.title">
+              The message may not have been sent
+            </cw-alert-title>
+            <cw-alert-description i18n="@@legal.contact.unconfirmed.text">
+              Send it again from this page: if the first one arrived, it will not arrive twice.
+            </cw-alert-description>
+          </cw-alert>
+        }
         @case ('failed') {
           <cw-alert variant="destructive">
             <cw-alert-title i18n="@@legal.contact.failed.title">
