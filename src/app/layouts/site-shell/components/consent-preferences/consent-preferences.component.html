@@ -1,4 +1,10 @@
-<cw-dialog size="md" scrollable [closeLabel]="closeLabel" [(open)]="consent.preferencesOpen">
+<cw-dialog
+  size="md"
+  scrollable
+  [closeLabel]="closeLabel"
+  [(open)]="consent.preferencesOpen"
+  (closed)="afterClose()"
+>
   <cw-dialog-header>
     <h2 cwDialogTitle i18n="@@site.consent.preferences.title">Cookie preferences</h2>
     <p cwDialogDescription i18n="@@site.consent.preferences.description">
@@ -93,7 +99,7 @@
         cwButton
         type="button"
         variant="outline"
-        (click)="void consent.rejectAll()"
+        (click)="void record(consent.rejectAll())"
         i18n="@@site.consent.reject-all"
       >
         Reject all
@@ -102,7 +108,7 @@
         cwButton
         type="button"
         variant="outline"
-        (click)="void consent.acceptAll()"
+        (click)="void record(consent.acceptAll())"
         i18n="@@site.consent.accept-all"
       >
         Accept all
@@ -110,7 +116,7 @@
       <button
         cwButton
         type="button"
-        (click)="void consent.save(edits())"
+        (click)="void record(consent.save(edits()))"
         i18n="@@site.consent.save"
       >
         Save my choices

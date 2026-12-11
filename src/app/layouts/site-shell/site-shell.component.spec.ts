@@ -195,4 +195,100 @@ describe('SiteShell', () => {
       expect(document.activeElement).toBe(trigger);
     },
   );
+
+  describe('focus after an answer', () => {
+    const analytics: { provide: unknown; useValue: unknown } = {
+      provide: CONSENT_CATEGORIES,
+      useValue: [{ id: 'analytics', label: 'audience measurement', description: 'Counts.' }],
+    };
+
+    it('lands on main when Reject all, pressed from the keyboard, removes the banner', async () => {
+      TestBed.configureTestingModule({ providers: [provideRouter([]), analytics] });
+      const fixture: ComponentFixture<SiteShell> = TestBed.createComponent(SiteShell);
+      await fixture.whenStable();
+      const host: HTMLElement = fixture.nativeElement as HTMLElement;
+
+      const reject: HTMLButtonElement | null = buttonNamed(host, 'Reject all');
+      reject?.focus();
+      reject?.click();
+      await settleFor(fixture, 0);
+      expect(host.querySelector('cw-consent-banner')).toBeNull();
+      expect(document.activeElement).toBe(host.querySelector('main'));
+    });
+
+    it('lands on main when the preferences opened from Customize close after saving', async () => {
+      TestBed.configureTestingModule({ providers: [provideRouter([]), analytics] });
+      const fixture: ComponentFixture<SiteShell> = TestBed.createComponent(SiteShell);
+      await fixture.whenStable();
+      const host: HTMLElement = fixture.nativeElement as HTMLElement;
+
+      const customize: HTMLButtonElement | null = buttonNamed(host, 'Customize');
+      customize?.focus();
+      customize?.click();
+      await loadBrickStyles();
+      await fixture.whenStable();
+      const save: HTMLButtonElement | null = buttonNamed(document.body, 'Save my choices');
+      save?.focus();
+      save?.click();
+      await settleFor(fixture, 400);
+      expect(document.querySelector('[role="dialog"]')).toBeNull();
+      expect(host.querySelector('cw-consent-banner')).toBeNull();
+      expect(document.activeElement).toBe(host.querySelector('main'));
+    });
+
+    it('gives the focus back to the footer Cookies link after saving there', async () => {
+      TestBed.configureTestingModule({ providers: [provideRouter([]), analytics] });
+      const fixture: ComponentFixture<SiteShell> = TestBed.createComponent(SiteShell);
+      await fixture.whenStable();
+      const host: HTMLElement = fixture.nativeElement as HTMLElement;
+      const link: HTMLAnchorElement | undefined = Array.from(
+        host.querySelectorAll<HTMLAnchorElement>('footer a'),
+      ).find((anchor: HTMLAnchorElement) => anchor.textContent.trim() === 'Cookies');
+
+      link?.focus();
+      link?.dispatchEvent(new MouseEvent('click', { cancelable: true }));
+      await loadBrickStyles();
+      await fixture.whenStable();
+      buttonNamed(document.body, 'Save my choices')?.click();
+      await settleFor(fixture, 400);
+      expect(document.querySelector('[role="dialog"]')).toBeNull();
+      expect(document.activeElement).toBe(link);
+    });
+  });
 });
+
+/**
+ * Function buttonNamed
+ *
+ * @description
+ * Finds a button by its text.
+ *
+ * @param {ParentNode} root - Where to look.
+ * @param {string} name - The button's text.
+ * @returns {HTMLButtonElement | null} The button, or null.
+ */
+function buttonNamed(root: ParentNode, name: string): HTMLButtonElement | null {
+  return (
+    Array.from(root.querySelectorAll<HTMLButtonElement>('button')).find(
+      (button: HTMLButtonElement) => button.textContent.trim() === name,
+    ) ?? null
+  );
+}
+
+/**
+ * Function settleFor
+ *
+ * @description
+ * Lets the shell render, waits a while (for a dialog's exit animation fallback), then renders again.
+ *
+ * @param {ComponentFixture<SiteShell>} fixture - The shell's fixture.
+ * @param {number} delay - How long to wait, in milliseconds.
+ * @returns {Promise<void>} Settles once the shell is stable.
+ */
+async function settleFor(fixture: ComponentFixture<SiteShell>, delay: number): Promise<void> {
+  await fixture.whenStable();
+  await new Promise<void>((resolve) => {
+    setTimeout(resolve, delay);
+  });
+  await fixture.whenStable();
+}

@@ -38,7 +38,7 @@
           cwButton
           type="button"
           variant="outline"
-          (click)="void consent.rejectAll()"
+          (click)="void answer(false)"
           i18n="@@site.consent.reject-all"
         >
           Reject all
@@ -48,7 +48,7 @@
             cwButton
             type="button"
             variant="outline"
-            (click)="void consent.acceptAll()"
+            (click)="void answer(true)"
             i18n="@@site.consent.accept-all"
           >
             Accept all
@@ -81,7 +81,7 @@
           cwButton
           type="button"
           variant="outline"
-          (click)="void consent.rejectAll()"
+          (click)="void answer(false)"
           i18n="@@site.consent.acknowledge"
         >
           OK

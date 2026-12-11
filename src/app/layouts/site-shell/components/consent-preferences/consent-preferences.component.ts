@@ -2,6 +2,7 @@ import {
   Component,
   computed,
   effect,
+  ElementRef,
   inject,
   type Signal,
   signal,
@@ -22,6 +23,8 @@ import { CwSwitch } from '@cadenway/ui/components/switch';
 
 import { type ConsentCategory, type NecessaryStorageKind, SiteConsent } from '@core/consent';
 
+import { focusMainIfLost } from '../../utils/main-focus/main-focus.utils';
+
 /**
  * Component ConsentPreferences
  *
@@ -35,7 +38,8 @@ import { type ConsentCategory, type NecessaryStorageKind, SiteConsent } from '@c
  * false, no Web Locks API), the switches stay off and disabled under a short note. While no
  * category is declared, it says so and only lists those items,
  * closed by Close. The dialog is named by its title; focus moves into it, stays inside, and returns
- * to the link or button that opened it.
+ * to the link or button that opened it. When an answer removed that trigger (the banner's
+ * Customize goes with the banner), the focus goes to the `main` landmark instead of the body.
  */
 @Component({
   selector: 'cw-consent-preferences',
@@ -119,6 +123,27 @@ export class ConsentPreferences {
    * @readonly
    */
   protected readonly closeLabel: string = $localize`:@@site.consent.close-label:Close`;
+
+  /**
+   * Property host
+   *
+   * @description
+   * The component's element, whose document holds the `main` landmark.
+   *
+   * @type {ElementRef<HTMLElement>}
+   * @readonly
+   */
+  private readonly host: ElementRef<HTMLElement> = inject<ElementRef<HTMLElement>>(ElementRef);
+
+  /**
+   * Property answered
+   *
+   * @description
+   * Whether the visitor saved an answer since the dialog opened.
+   *
+   * @type {boolean}
+   */
+  private answered: boolean = false;
   // #endregion
 
   // #region Constructor
@@ -137,12 +162,40 @@ export class ConsentPreferences {
       if (!this.consent.preferencesOpen()) return;
       untracked(() => {
         this.edits.set({});
+        this.answered = false;
       });
     });
   }
   // #endregion
 
   // #region Methods
+  /**
+   * Method record
+   *
+   * @description
+   * Notes that the visitor saved an answer (Reject all, Accept all or Save my choices).
+   *
+   * @param {Promise<void>} saving - The save under way.
+   * @returns {Promise<void>} Settles with it.
+   */
+  protected record(saving: Promise<void>): Promise<void> {
+    this.answered = true;
+    return saving;
+  }
+
+  /**
+   * Method afterClose
+   *
+   * @description
+   * Once the dialog has closed and given the focus back, sends it to the `main` landmark when an
+   * answer left it nowhere: the banner's Customize, which opened the dialog, went away with the
+   * banner. A dialog closed without an answer, or opened by a trigger that is still there (the
+   * footer's Cookies link), keeps the dialog's own focus return.
+   */
+  protected afterClose(): void {
+    if (this.answered) focusMainIfLost(this.host.nativeElement.ownerDocument);
+  }
+
   /**
    * Method choose
    *

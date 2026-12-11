@@ -699,6 +699,47 @@ describe('SiteConsent', () => {
     expect(consent.bannerVisible()).toBe(true);
   });
 
+  it.each([
+    ['2026-08-31T10:00:00.000Z', '2027-02-28T10:00:00.000Z'],
+    ['2027-08-31T10:00:00.000Z', '2028-02-29T10:00:00.000Z'],
+    ['2026-03-31T10:00:00.000Z', '2026-09-30T10:00:00.000Z'],
+  ])(
+    'ends a stored grant from %s on the last day of the month, %s',
+    (decidedAt: string, deadline: string) => {
+      vi.useFakeTimers({ now: Date.parse(deadline) - 1000 });
+      storeRecord({ decidedAt, choices: { analytics: true } });
+      const before: SiteConsent = consentWith({ categories: [ANALYTICS] });
+      before.sync();
+      expect(before.granted('analytics')()).toBe(true);
+      TestBed.resetTestingModule();
+
+      vi.setSystemTime(Date.parse(deadline));
+      const after: SiteConsent = consentWith({ categories: [ANALYTICS] });
+      after.sync();
+      expect(after.granted('analytics')()).toBe(false);
+    },
+  );
+
+  it.each([
+    ['2026-08-31T10:00:00.000Z', '2027-02-28T10:00:00.000Z'],
+    ['2027-08-31T10:00:00.000Z', '2028-02-29T10:00:00.000Z'],
+    ['2026-03-31T10:00:00.000Z', '2026-09-30T10:00:00.000Z'],
+  ])(
+    'drops a grant given on %s in an open tab on the last day of the month, %s',
+    (decidedAt: string, deadline: string) => {
+      vi.useFakeTimers({ now: Date.parse(decidedAt) });
+      const consent: SiteConsent = consentWith({ categories: [ANALYTICS] });
+      consent.sync();
+      void consent.acceptAll();
+      const granted: Signal<boolean> = consent.granted('analytics');
+
+      vi.advanceTimersByTime(Date.parse(deadline) - Date.now() - 1000);
+      expect(granted()).toBe(true);
+      vi.advanceTimersByTime(1000);
+      expect(granted()).toBe(false);
+    },
+  );
+
   it('keeps the original deadline of an untouched grant through an unrelated edit and an empty save', () => {
     vi.useFakeTimers({ now: new Date('2026-12-11T10:00:00Z') });
     storeRecord({ decidedAt: '2026-10-01T00:00:00.000Z', choices: { analytics: true } });

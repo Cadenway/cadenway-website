@@ -99,8 +99,9 @@ privacy policy.
 
 A non-essential cookie or tracker is declared in `OPTIONAL_CONSENT_CATEGORIES`, with a raised
 `CONSENT_POLICY_VERSION`, and its code loads nothing until `SiteConsent.granted(id)` answers true;
-it stops and clears what it set when that signal turns false. Each choice holds for six months
-from the instant the visitor made it (`decidedAtBy`; a save stamps only the categories edited,
+it stops and clears what it set when that signal turns false. Each choice holds for six calendar
+months (UTC) from the instant the visitor made it, ending on the target month's last day when it
+lacks the starting day (31 August ends on 28 or 29 February) (`decidedAtBy`; a save stamps only the categories edited,
 accepted or rejected, so it never extends an untouched grant), and an answer for one policy
 version; once its oldest choice expires the whole answer counts as none, every category refused
 and the banner back. A page left open drops it at its deadline (a timer, checked again when the
@@ -124,7 +125,9 @@ so the next page cannot grant that category again; if that fails too, the withdr
 memory (the tab stays denied and the preferences say the choice holds for this tab only) until a
 later write stores it or a read shows the grant is gone. `CONSENT_BANNER_DISPLAY_POLICY` is the one switch for the banner: it shows
 only while a non-essential category is declared (`optional-categories`, the owner's choice), or
-to every new visitor as an information banner (`always`).
+to every new visitor as an information banner (`always`). An answer that removes the banner while
+it holds the focus, or closes preferences opened from its Customize after a save, sends the focus
+to the `main` landmark instead of the body; the footer's Cookies link gets it back as usual.
 
 The accessibility settings (`SiteAccessibility`, `src/app/core/accessibility`) and the theme are
 applied before the first paint by inline scripts of `src/index.html`, as attributes of the root

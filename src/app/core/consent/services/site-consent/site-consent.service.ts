@@ -42,7 +42,8 @@ const MAX_TIMEOUT_DELAY: number = 2_147_483_647;
  * @description
  * When an answer expires: `CONSENT_VALIDITY_MONTHS` after its oldest choice, in calendar months
  * (UTC), so no choice outlives its own deadline; with no category declared, that many months after
- * it was saved.
+ * it was saved. A day the target month lacks becomes its last day (31 August gives 28 or 29
+ * February), so a deadline never spills into the month after.
  *
  * @param {ConsentRecord} record - The answer.
  * @returns {number} The deadline, in milliseconds since the epoch.
@@ -54,7 +55,13 @@ function expiryOf(record: ConsentRecord): number {
   const expiry: Date = new Date(
     instants.length === 0 ? new Date(record.decidedAt).getTime() : Math.min(...instants),
   );
+  const day: number = expiry.getUTCDate();
+  expiry.setUTCDate(1);
   expiry.setUTCMonth(expiry.getUTCMonth() + CONSENT_VALIDITY_MONTHS);
+  const lastDay: number = new Date(
+    Date.UTC(expiry.getUTCFullYear(), expiry.getUTCMonth() + 1, 0),
+  ).getUTCDate();
+  expiry.setUTCDate(Math.min(day, lastDay));
   return expiry.getTime();
 }
 

@@ -159,6 +159,23 @@ test('a stylesheet that stalls while the visitor types a contact message keeps t
   await expect(message).toHaveValue('A draft typed while the preferences load.');
 });
 
+test('the preferences opened from the footer Cookies link give it the focus back when they close', async ({
+  page,
+}) => {
+  await page.goto('./help');
+  await page.waitForLoadState('networkidle');
+  const link = page.getByRole('contentinfo').getByRole('link', { name: 'Cookies' });
+  const dialog = page.getByRole('dialog', { name: 'Cookie preferences' });
+
+  await link.focus();
+  await page.keyboard.press('Enter');
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole('button', { name: 'Close' }).last().click();
+  await expect(dialog).toHaveCount(0);
+  await expect(link).toBeFocused();
+  await expect(page.locator('main')).not.toBeFocused();
+});
+
 test('preferences that load after the visitor moved to the contact message never take the focus', async ({
   page,
 }) => {
