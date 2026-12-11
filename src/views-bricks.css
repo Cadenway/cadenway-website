@@ -25,18 +25,7 @@
  * whenever the `@source` lines below or the rules of this sheet change.
  */
 :root {
-  --cw-lazy-bricks: 3;
-}
-
-/*
- * Increased contrast (`styles.css`) turns the unchecked switch track to the text color, which is
- * also the dark theme's unchecked thumb, so under it every thumb takes the background color and
- * stays visible on its track in both themes and both states. The switch draws only with this
- * sheet, so the rule lives here, out of the initial stylesheet; unlayered, it wins over the
- * brick's utilities.
- */
-:root[data-contrast='more'] [role='switch'] > span {
-  background-color: var(--color-background);
+  --cw-lazy-bricks: 4;
 }
 
 @source '../node_modules/@cadenway/ui/fesm2022/cadenway-ui-core.mjs';
