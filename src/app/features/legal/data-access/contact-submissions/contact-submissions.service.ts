@@ -4,6 +4,16 @@ import { type PublicContactSubmissionSubject, SiteService } from '@cadenway/api-
 import { firstValueFrom } from 'rxjs';
 
 /**
+ * Type ContactSubject
+ *
+ * @description
+ * Topic of a contact message, one of the public contact route's subjects.
+ *
+ * @type {PublicContactSubmissionSubject}
+ */
+export type ContactSubject = PublicContactSubmissionSubject;
+
+/**
  * Interface ContactMessage
  *
  * @description

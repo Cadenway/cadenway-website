@@ -4,6 +4,7 @@ import { NgIcon, provideIcons } from '@ng-icons/core';
 import { phosphorEnvelopeSimpleBold, phosphorHardDrivesBold } from '@ng-icons/phosphor-icons/bold';
 
 import { PageMetadata } from '@core/seo';
+import { LEGAL_DOCUMENTS_IN_FORCE } from '../../../constants/legal-documents/legal-documents.constants';
 import { LegalLayout } from '../../components/legal-layout/legal-layout.component';
 
 /**
@@ -24,6 +25,19 @@ import { LegalLayout } from '../../components/legal-layout/legal-layout.componen
   templateUrl: './privacy-page.component.html',
 })
 export class PrivacyPage {
+  // #region Properties
+  /**
+   * Property inForce
+   *
+   * @description
+   * Whether the document is approved; until then the page says it is a draft and is not indexed.
+   *
+   * @type {boolean}
+   * @readonly
+   */
+  protected readonly inForce: boolean = LEGAL_DOCUMENTS_IN_FORCE;
+  // #endregion
+
   // #region Constructor
   /**
    * Constructor
@@ -38,6 +52,7 @@ export class PrivacyPage {
       $localize`:@@legal.privacy.meta-title:Privacy policy — Cadenway`,
       $localize`:@@legal.privacy.description:How Cadenway processes the data of its users and organizations: data, purposes, retention, hosting and your rights.`,
       '/privacy',
+      LEGAL_DOCUMENTS_IN_FORCE,
     );
   }
   // #endregion

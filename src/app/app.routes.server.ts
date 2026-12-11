@@ -5,7 +5,9 @@ import { RenderMode, type ServerRoute } from '@angular/ssr';
  *
  * @description
  * Rendering mode of each route: every route is prerendered at build time, because the site ships as
- * static files and must be readable by search engines without running scripts.
+ * static files and must be readable by search engines without running scripts. The build skips the
+ * application's wildcard route, which has no address of its own; the not-found page is prerendered
+ * through its explicit `404` path.
  *
  * @type {ServerRoute[]}
  */

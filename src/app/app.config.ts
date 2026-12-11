@@ -1,4 +1,4 @@
-import { provideHttpClient, withFetch, withInterceptors } from '@angular/common/http';
+import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { type ApplicationConfig, provideBrowserGlobalErrorListeners } from '@angular/core';
 import { provideClientHydration, withI18nSupport } from '@angular/platform-browser';
 import { provideRouter, withInMemoryScrolling } from '@angular/router';
@@ -31,6 +31,6 @@ export const appConfig: ApplicationConfig = {
     provideClientHydration(withI18nSupport()),
     // The generated client of the public form routes (`@cadenway/api-client`), sent to the API gateway
     // of the environment (`cw-api-origin` in `index.html`). Nothing is requested during prerender.
-    provideHttpClient(withFetch(), withInterceptors([siteApiInterceptor])),
+    provideHttpClient(withInterceptors([siteApiInterceptor])),
   ],
 };

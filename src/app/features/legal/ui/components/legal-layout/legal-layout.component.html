@@ -36,6 +36,14 @@
     </div>
 
     <div class="flex max-w-3xl min-w-0 flex-1 flex-col gap-6">
+      @if (draft()) {
+        <cw-alert variant="warning">
+          <cw-alert-title i18n="@@legal.draft.title">Draft</cw-alert-title>
+          <cw-alert-description i18n="@@legal.draft.text">
+            This document is not in force yet: the values in brackets are still to be set.
+          </cw-alert-description>
+        </cw-alert>
+      }
       <ng-content />
     </div>
   </div>

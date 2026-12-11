@@ -73,6 +73,8 @@ for (const { path, link, title, section, placeholder } of [
     await expect(page).toHaveTitle(`${title} — Cadenway`);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(title);
     await expect(page.getByText('[EFFECTIVE DATE]')).toBeVisible();
+    await expect(page.getByRole('alert')).toContainText('This document is not in force yet');
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex');
     await expect(page.getByText(placeholder).first()).toBeVisible();
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
       'href',

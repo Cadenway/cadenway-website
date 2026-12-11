@@ -1,5 +1,9 @@
 import { HttpClient, provideHttpClient, withInterceptors } from '@angular/common/http';
-import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import {
+  HttpTestingController,
+  provideHttpClientTesting,
+  type TestRequest,
+} from '@angular/common/http/testing';
 import { DOCUMENT } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -55,7 +59,7 @@ describe('siteApiInterceptor', () => {
   ])('sends /v1/ requests to the gateway named %s, without credentials', (origin, expected) => {
     clientFor(origin).post('/v1/contact-submissions', {}).subscribe();
 
-    const request = TestBed.inject(HttpTestingController).expectOne(expected);
+    const request: TestRequest = TestBed.inject(HttpTestingController).expectOne(expected);
     expect(request.request.withCredentials).toBe(false);
     request.flush(null, { status: 202, statusText: 'Accepted' });
   });

@@ -8,7 +8,6 @@ import {
   signal,
   type WritableSignal,
 } from '@angular/core';
-import type { PublicContactSubmissionSubject } from '@cadenway/api-client';
 import {
   CwAlert,
   CwAlertActions,
@@ -34,6 +33,7 @@ import {
 } from '../../../constants/contact-subjects/contact-subjects.constants';
 import {
   type ContactOutcome,
+  type ContactSubject,
   ContactSubmissions,
 } from '../../../data-access/contact-submissions/contact-submissions.service';
 
@@ -184,10 +184,10 @@ export class ContactForm {
    * @description
    * The topic chosen, or null.
    *
-   * @type {WritableSignal<PublicContactSubmissionSubject | null>}
+   * @type {WritableSignal<ContactSubject | null>}
    * @readonly
    */
-  protected readonly subject: WritableSignal<PublicContactSubmissionSubject | null> = signal(null);
+  protected readonly subject: WritableSignal<ContactSubject | null> = signal(null);
 
   /**
    * Property message
@@ -268,7 +268,7 @@ export class ContactForm {
    * @readonly
    */
   protected readonly messageValid: Signal<boolean> = computed(
-    () => [...this.message().trim()].length >= MESSAGE_MIN,
+    () => Array.from(this.message().trim()).length >= MESSAGE_MIN,
   );
 
   /**
@@ -304,7 +304,9 @@ export class ContactForm {
    * @constructor
    */
   public constructor() {
-    afterNextRender(() => this.readFields());
+    afterNextRender(() => {
+      this.readFields();
+    });
   }
   // #endregion
 
@@ -361,7 +363,7 @@ export class ContactForm {
     if (this.sending()) return;
     this.readFields();
     this.tried.set(true);
-    const subject: PublicContactSubmissionSubject | null = this.subject();
+    const subject: ContactSubject | null = this.subject();
     const invalid: string | null = !this.emailValid()
       ? 'contact-email'
       : subject === null

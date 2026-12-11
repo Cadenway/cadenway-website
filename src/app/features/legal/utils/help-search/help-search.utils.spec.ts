@@ -3,6 +3,14 @@ import { describe, expect, it } from 'vitest';
 import type { HelpFaqEntry } from '../../constants/help-faq/help-faq.constants';
 import { foldText, searchHelp } from './help-search.utils';
 
+/**
+ * Constant ENTRIES
+ *
+ * @description
+ * Two questions with accents, keywords and answers to search.
+ *
+ * @type {readonly HelpFaqEntry[]}
+ */
 const ENTRIES: readonly HelpFaqEntry[] = [
   {
     id: 'a',

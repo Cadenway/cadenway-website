@@ -20,8 +20,9 @@ import {
  *
  * @description
  * Maintains the same metadata on initial prerender and on subsequent browser navigation: title,
- * description, sharing tags, the canonical address of the page in the current locale and its
- * `hreflang` alternates in every locale.
+ * description, sharing tags, the canonical address of the page in the current locale, its
+ * `hreflang` alternates in every locale and, for a page search engines must not list, a robots
+ * `noindex` directive.
  */
 @Service()
 export class PageMetadata {
@@ -103,15 +104,25 @@ export class PageMetadata {
    * Titles and descriptions describe the page currently loaded on the public site, in the language
    * of the build.
    *
+   * A page that search engines must not list (the not-found page) passes `indexable: false`: the
+   * head then carries `<meta name="robots" content="noindex">`, which the next indexable page
+   * removes, so a browser navigation never carries it over.
+   *
    * @param {string} title - The translated title of the active page.
    * @param {string} description - The translated summary of the active page.
    * @param {string} path - The absolute path of the page in the source locale, without a locale
    *   segment (`/help`).
+   * @param {boolean} indexable - Whether search engines may list the page; `true` by default.
    */
-  public apply(title: string, description: string, path: string): void {
+  public apply(title: string, description: string, path: string, indexable: boolean = true): void {
     this.activePath.set(path);
     const canonical: string = this.addressOf(this.locale, path);
     this.title.setTitle(title);
+    if (indexable) {
+      this.meta.removeTag('name="robots"');
+    } else {
+      this.meta.updateTag({ name: 'robots', content: 'noindex' });
+    }
     this.meta.updateTag({ name: 'description', content: description });
     this.meta.updateTag({ property: 'og:title', content: title });
     this.meta.updateTag({ property: 'og:description', content: description });

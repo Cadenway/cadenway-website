@@ -63,4 +63,12 @@ describe('TermsPage', () => {
     expect(text).toContain('It has at least 12 characters.');
     expect(text).toContain('the account is locked for 15 minutes');
   });
+
+  it('says it is a draft while the document is not in force', async () => {
+    const host: HTMLElement = await render();
+
+    expect(host.querySelector('cw-alert')?.textContent).toContain(
+      'This document is not in force yet: the values in brackets are still to be set.',
+    );
+  });
 });

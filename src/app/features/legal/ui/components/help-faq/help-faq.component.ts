@@ -92,7 +92,7 @@ export class HelpFaq {
    * @type {OutputEmitterRef<void>}
    * @readonly
    */
-  public readonly contact: OutputEmitterRef<void> = output<void>();
+  public readonly contact: OutputEmitterRef<void> = output();
 
   /**
    * Property query
@@ -196,7 +196,9 @@ export class HelpFaq {
    * @constructor
    */
   public constructor() {
-    afterNextRender(() => this.query.set(this.search()?.nativeElement.value ?? ''));
+    afterNextRender(() => {
+      this.query.set(this.search()?.nativeElement.value ?? '');
+    });
   }
   // #endregion
 

@@ -19,6 +19,21 @@ describe('HelpFaq', () => {
   });
 
   /**
+   * Function element
+   *
+   * @description
+   * Finds an element of the component, failing the test when it is missing.
+   *
+   * @param {string} selector - CSS selector of the element.
+   * @returns {HTMLElement} The element.
+   */
+  function element(selector: string): HTMLElement {
+    const found: HTMLElement | null = host.querySelector<HTMLElement>(selector);
+    if (found === null) throw new Error(`${selector} is missing`);
+    return found;
+  }
+
+  /**
    * Function search
    *
    * @description
@@ -28,7 +43,7 @@ describe('HelpFaq', () => {
    * @returns {Promise<void>} Resolves once the view is stable.
    */
   async function search(query: string): Promise<void> {
-    const field: HTMLInputElement = host.querySelector('#help-search') as HTMLInputElement;
+    const field: HTMLInputElement = element('#help-search') as HTMLInputElement;
     field.value = query;
     field.dispatchEvent(new Event('input'));
     await fixture.whenStable();
@@ -81,7 +96,7 @@ describe('HelpFaq', () => {
     expect(count()).toBe('No results');
     expect(host.textContent).toContain('No question matches “kubernetes”');
 
-    (host.querySelector('cw-empty button') as HTMLButtonElement).click();
+    (element('cw-empty button') as HTMLButtonElement).click();
     await fixture.whenStable();
     expect(questions()).toHaveLength(8);
     expect(document.activeElement).toBe(host.querySelector('#help-search'));
@@ -96,7 +111,7 @@ describe('HelpFaq', () => {
 
   it('links the answers to the web application in the page language', async () => {
     await search('forgot');
-    (host.querySelector('[cwAccordionTrigger]') as HTMLButtonElement).click();
+    (element('[cwAccordionTrigger]') as HTMLButtonElement).click();
     await fixture.whenStable();
 
     const link: HTMLAnchorElement | null = host.querySelector('cw-accordion-content a');
@@ -105,10 +120,10 @@ describe('HelpFaq', () => {
   });
 
   it('switches the theme and asks for the contact form from their answers', async () => {
-    const toggle = vi
+    const toggle: ReturnType<typeof vi.spyOn> = vi
       .spyOn(TestBed.inject(SiteTheme), 'toggle')
       .mockImplementation(() => undefined);
-    const contact = vi.fn();
+    const contact: ReturnType<typeof vi.fn<() => void>> = vi.fn<() => void>();
     fixture.componentInstance.contact.subscribe(contact);
 
     for (const [query, label] of [
@@ -116,7 +131,7 @@ describe('HelpFaq', () => {
       ['support', 'Write to support'],
     ] as const) {
       await search(query);
-      (host.querySelector('[cwAccordionTrigger]') as HTMLButtonElement).click();
+      (element('[cwAccordionTrigger]') as HTMLButtonElement).click();
       await fixture.whenStable();
       const button: HTMLButtonElement | undefined = Array.from(
         host.querySelectorAll<HTMLButtonElement>('cw-accordion-content button'),

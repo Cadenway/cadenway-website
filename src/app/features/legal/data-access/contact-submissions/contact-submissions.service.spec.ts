@@ -1,5 +1,9 @@
 import { provideHttpClient } from '@angular/common/http';
-import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import {
+  HttpTestingController,
+  provideHttpClientTesting,
+  type TestRequest,
+} from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
@@ -9,12 +13,28 @@ import {
   ContactSubmissions,
 } from './contact-submissions.service';
 
+/**
+ * Constant MESSAGE
+ *
+ * @description
+ * A valid message to send.
+ *
+ * @type {ContactMessage}
+ */
 const MESSAGE: ContactMessage = {
   email: 'camille@example.com',
   subject: 'login',
   message: 'I can no longer sign in to my account.',
 };
 
+/**
+ * Constant UUID_V4
+ *
+ * @description
+ * Shape of the `Idempotency-Key` the contact route takes: a lowercase random UUID.
+ *
+ * @type {RegExp}
+ */
 const UUID_V4: RegExp = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/u;
 
 describe('ContactSubmissions', () => {
@@ -49,7 +69,7 @@ describe('ContactSubmissions', () => {
     status: number,
   ): Promise<{ outcome: ContactOutcome; key: string | null }> {
     const sending: Promise<ContactOutcome> = service.send(message);
-    const request = http.expectOne('/v1/contact-submissions');
+    const request: TestRequest = http.expectOne('/v1/contact-submissions');
     expect(request.request.method).toBe('POST');
     expect(request.request.body).toEqual(message);
     const key: string | null = request.request.headers.get('Idempotency-Key');
@@ -60,15 +80,18 @@ describe('ContactSubmissions', () => {
   }
 
   it('posts the message with a random UUIDv4 key and reports it sent', async () => {
-    const { outcome, key } = await answer(MESSAGE, 202);
+    const { outcome, key }: { outcome: ContactOutcome; key: string | null } = await answer(
+      MESSAGE,
+      202,
+    );
 
     expect(outcome).toBe('sent');
     expect(key).toMatch(UUID_V4);
   });
 
   it('reports too many messages, and keeps the key for a retry of the same message', async () => {
-    const first = await answer(MESSAGE, 429);
-    const retry = await answer(MESSAGE, 202);
+    const first: { outcome: ContactOutcome; key: string | null } = await answer(MESSAGE, 429);
+    const retry: { outcome: ContactOutcome; key: string | null } = await answer(MESSAGE, 202);
 
     expect(first.outcome).toBe('rate-limited');
     expect(retry.key).toBe(first.key);
@@ -79,10 +102,19 @@ describe('ContactSubmissions', () => {
   });
 
   it('takes a new key for a changed message, after a success and after a reused key', async () => {
-    const failed = await answer(MESSAGE, 503);
-    const changed = await answer({ ...MESSAGE, subject: 'other' }, 202);
-    const next = await answer({ ...MESSAGE, subject: 'other' }, 422);
-    const afterReuse = await answer({ ...MESSAGE, subject: 'other' }, 202);
+    const failed: { outcome: ContactOutcome; key: string | null } = await answer(MESSAGE, 503);
+    const changed: { outcome: ContactOutcome; key: string | null } = await answer(
+      { ...MESSAGE, subject: 'other' },
+      202,
+    );
+    const next: { outcome: ContactOutcome; key: string | null } = await answer(
+      { ...MESSAGE, subject: 'other' },
+      422,
+    );
+    const afterReuse: { outcome: ContactOutcome; key: string | null } = await answer(
+      { ...MESSAGE, subject: 'other' },
+      202,
+    );
 
     expect(changed.key).not.toBe(failed.key);
     expect(next.key).not.toBe(changed.key);

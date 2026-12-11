@@ -5,10 +5,11 @@
 ## Status
 
 The Angular build prerenders the home, help, privacy and terms routes in English (served at the root of the
-site) and in French (below `/fr/`). Privacy and terms carry the full text of the mockup's
-`Legal.dc.html`, with bracketed placeholders (company name, data protection officer, retention
-periods, hosting provider, processors, governing law and the like) that approved values replace
-before launch. The help page holds the contact form; the newsletter form is still pending.
+site) and in French (below `/fr/`), plus the not-found page at `/404` in each locale. Privacy and
+terms carry the full text of the mockup's `Legal.dc.html`, with bracketed placeholders (company
+name, data protection officer, retention periods, hosting provider, processors, governing law and
+the like) that approved values replace before launch. The help page holds the contact form; the
+newsletter form is still pending.
 
 ## Locales
 
@@ -22,7 +23,12 @@ metadata service sets the canonical address and the `hreflang` alternates of eac
 addresses the web application links to (`/help`, `/privacy`, `/terms`) answer directly. The image
 build drops the sitemap and robots copies that the French build leaves below `/fr/`. The French
 JavaScript and CSS keep their file names when only the catalog changes, so the server revalidates
-them (`no-cache`) instead of caching them as immutable like the English root build. Every page
+them (`no-cache`) instead of caching them as immutable like the English root build. An unknown
+address answers the 404 status with the prerendered not-found page of its locale (`/fr/404/index.html`
+below `/fr/`, `/404/index.html` elsewhere) through `error_page`, so the `sub_filter` of the web
+application origin applies to it too; `/404` itself answers 404 as well. The page carries
+`<meta name="robots" content="noindex">`, set by the page metadata service, and stays out of the
+sitemap; in the browser a router wildcard shows it for an unknown link. Every page
 footer carries a language link to the same page in the other locale, named in its own language
 with `lang` and `hreflang` (`Français` in English, `English` in French). The name comes from the
 platform (`Intl.DisplayNames`), not from a catalog or a literal. The base href of each build is its sub path
@@ -90,6 +96,8 @@ The application profile of the [Angular architecture checker](https://github.com
 
 - `src/app/features/home/`: home page, sections and newsletter form.
 - `src/app/features/legal/`: privacy, terms, help and contact form.
+- `src/app/features/not-found/`: the not-found page, prerendered at `/404` and served by the static
+  server for unknown addresses ([FEATURE.md](../src/app/features/not-found/FEATURE.md)).
 - `src/app/core/`: application-wide infrastructure; `layouts/`: shell composition;
   `shared/`: generic non-visual primitives. Create folders only when needed.
 - Features own their routes, UI, data access and public entries documented in `FEATURE.md`.

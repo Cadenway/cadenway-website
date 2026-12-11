@@ -1,4 +1,4 @@
-import type { PublicContactSubmissionSubject } from '@cadenway/api-client';
+import type { ContactSubject } from '../../data-access/contact-submissions/contact-submissions.service';
 
 /**
  * Interface ContactSubjectOption
@@ -14,10 +14,10 @@ export interface ContactSubjectOption {
    * @description
    * The `subject` the contact route takes (`PublicContactSubmission`).
    *
-   * @type {PublicContactSubmissionSubject}
+   * @type {ContactSubject}
    * @readonly
    */
-  readonly value: PublicContactSubmissionSubject;
+  readonly value: ContactSubject;
 
   /**
    * Property label

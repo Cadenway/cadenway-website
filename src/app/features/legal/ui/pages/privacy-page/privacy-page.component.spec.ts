@@ -87,4 +87,12 @@ describe('PrivacyPage', () => {
     expect(link?.textContent.trim()).toBe('Contact support');
     expect(link?.getAttribute('href')).toBe('/help#contact');
   });
+
+  it('says it is a draft while the document is not in force', async () => {
+    const host: HTMLElement = await render();
+
+    expect(host.querySelector('cw-alert')?.textContent).toContain(
+      'This document is not in force yet: the values in brackets are still to be set.',
+    );
+  });
 });

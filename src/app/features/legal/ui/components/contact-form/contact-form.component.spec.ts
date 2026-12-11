@@ -30,6 +30,21 @@ describe('ContactForm', () => {
   });
 
   /**
+   * Function element
+   *
+   * @description
+   * Finds an element of the component, failing the test when it is missing.
+   *
+   * @param {string} selector - CSS selector of the element.
+   * @returns {HTMLElement} The element.
+   */
+  function element(selector: string): HTMLElement {
+    const found: HTMLElement | null = host.querySelector<HTMLElement>(selector);
+    if (found === null) throw new Error(`${selector} is missing`);
+    return found;
+  }
+
+  /**
    * Function type
    *
    * @description
@@ -39,7 +54,8 @@ describe('ContactForm', () => {
    * @param {string} value - What the visitor types.
    */
   function type(id: string, value: string): void {
-    const field = host.querySelector(`#${id}`) as HTMLInputElement | HTMLTextAreaElement;
+    const field: HTMLInputElement | HTMLTextAreaElement = element(`#${id}`) as
+      HTMLInputElement | HTMLTextAreaElement;
     field.value = value;
     field.dispatchEvent(new Event('input'));
   }
@@ -54,7 +70,7 @@ describe('ContactForm', () => {
    * @returns {Promise<void>} Resolves once the choice shows.
    */
   async function choose(label: string): Promise<void> {
-    (host.querySelector('cw-select button, cw-select [role="combobox"]') as HTMLElement).click();
+    element('cw-select button, cw-select [role="combobox"]').click();
     await fixture.whenStable();
     const option: HTMLElement | undefined = Array.from(
       document.querySelectorAll<HTMLElement>('[role="option"]'),
@@ -72,7 +88,7 @@ describe('ContactForm', () => {
    * @returns {Promise<void>} Resolves once the view is stable.
    */
   async function submit(): Promise<void> {
-    (host.querySelector('button[type="submit"]') as HTMLButtonElement).click();
+    (element('button[type="submit"]') as HTMLButtonElement).click();
     await fixture.whenStable();
     await new Promise((resolve) => setTimeout(resolve, 0));
     await fixture.whenStable();
@@ -135,9 +151,9 @@ describe('ContactForm', () => {
       'Subject: Two-step verification. The Cadenway support team will answer you at camille@example.com.',
     );
 
-    (host.querySelector('#contact-again') as HTMLButtonElement).click();
+    (element('#contact-again') as HTMLButtonElement).click();
     await fixture.whenStable();
-    expect((host.querySelector('#contact-email') as HTMLInputElement).value).toBe('');
+    expect((element('#contact-email') as HTMLInputElement).value).toBe('');
   });
 
   it.each([
@@ -151,7 +167,7 @@ describe('ContactForm', () => {
     await submit();
 
     expect(host.querySelector('[role="alert"]')?.textContent).toContain(title);
-    expect((host.querySelector('#contact-message') as HTMLTextAreaElement).value).toBe(
+    expect((element('#contact-message') as HTMLTextAreaElement).value).toBe(
       'A question that is long enough.',
     );
   });
