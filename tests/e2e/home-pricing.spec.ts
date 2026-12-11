@@ -188,6 +188,40 @@ test('an arrow key on the billing switch before the plans hydrate selects Monthl
   await yearly.focus();
   const scripts = await holdScripts(page);
   await page.keyboard.press('ArrowLeft');
+  await expect.poll(scripts.held, 'the key press requests the deferred chunk').toBeGreaterThan(0);
+  await expect(yearly).toHaveAttribute('aria-checked', 'true');
+  await expect(monthly).toHaveAttribute('aria-checked', 'false');
+  scripts.release();
+  await page.waitForLoadState('networkidle');
+
+  await expect(monthly).toHaveAttribute('aria-checked', 'true');
+  await expect(yearly).toHaveAttribute('aria-checked', 'false');
+  await expect(monthly).toBeFocused();
+  await expect(team.locator('b')).toHaveText('€6');
+  await expect(team.locator('#home-pricing-seats-total')).toHaveText('12 members: €72 per month.');
+  expect(errors).toEqual([]);
+});
+
+test('an arrow key on the billing switch before the page boots selects Monthly and reprices', async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on('console', (message) => {
+    if (message.type() === 'error' || /NG0\d{3}/u.test(message.text())) errors.push(message.text());
+  });
+  page.on('pageerror', (error) => errors.push(error.message));
+  const scripts = await holdScripts(page);
+  await page.goto('./#pricing', { waitUntil: 'commit' });
+  const section = page.locator('section#pricing');
+  const team = section.locator('article[aria-labelledby="home-pricing-plan-team"]');
+  const monthly = section.getByRole('radio', { name: 'Monthly' });
+  const yearly = section.getByRole('radio', { name: /Yearly/u });
+  await expect(yearly).toBeVisible();
+
+  await yearly.focus();
+  await page.keyboard.press('ArrowLeft');
+  expect(scripts.held(), 'the application has not booted yet').toBeGreaterThan(0);
+  await expect(yearly).toHaveAttribute('aria-checked', 'true');
   scripts.release();
   await page.waitForLoadState('networkidle');
 
