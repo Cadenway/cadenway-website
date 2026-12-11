@@ -82,7 +82,7 @@ test('a click on the French pause button before the window hydrates is applied o
 });
 
 for (const width of [760, 900]) {
-  test(`the French pause and resume button stays whole at ${width} px`, async ({ page }) => {
+  test(`the French pause and resume button stays whole at ${String(width)} px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await page.goto('./');
     const figure = page.locator('section#top figure');
