@@ -177,14 +177,14 @@
             }
             @case ('calendar') {
               <div
-                class="h-full overflow-x-auto focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset"
+                class="h-full overflow-auto focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset"
                 role="region"
                 tabindex="0"
                 [attr.aria-labelledby]="selectedTabId()"
                 [class.motion-safe:animate-fade-in]="switched()"
               >
                 <div
-                  class="grid h-full min-w-280 grid-cols-7 grid-rows-[34px_repeat(6,minmax(0,1fr))]"
+                  class="grid min-h-full min-w-280 grid-cols-7 grid-rows-[34px_repeat(6,minmax(auto,1fr))]"
                 >
                   @for (weekday of weekdays; track $index) {
                     <span
@@ -194,7 +194,7 @@
                   }
                   @for (day of calendarDays; track day.key) {
                     <div
-                      class="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] content-start gap-1 overflow-hidden border-r border-b border-line p-1.5 text-xs nth-[7n]:border-r-0"
+                      class="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] content-start gap-1 border-r border-b border-line p-1.5 text-xs nth-[7n]:border-r-0"
                       [class]="day.inMonth ? '' : 'bg-muted text-muted-foreground'"
                     >
                       <span
@@ -206,7 +206,7 @@
                       >
                       @for (chip of day.chips; track chip.label) {
                         <span
-                          class="col-start-2 flex h-5.5 items-center gap-1.5 overflow-hidden rounded-lg border border-[color-mix(in_oklab,var(--tone)_30%,transparent)] bg-[color-mix(in_oklab,var(--tone)_14%,var(--background))] px-1.5 text-[11px] whitespace-nowrap"
+                          class="col-start-2 flex min-h-5.5 items-center gap-1.5 rounded-lg border border-[color-mix(in_oklab,var(--tone)_30%,transparent)] bg-[color-mix(in_oklab,var(--tone)_14%,var(--background))] px-1.5 py-0.75 text-[11px] leading-tight"
                           [style.--tone]="chip.tone"
                           ><i class="size-1.5 shrink-0 rounded-full bg-(--tone)"></i
                           >{{ chip.label }}</span
@@ -219,69 +219,76 @@
             }
             @case ('gantt') {
               <div
-                class="grid h-full grid-cols-[230px_minmax(0,1fr)] max-[760px]:grid-cols-[120px_minmax(0,1fr)]"
+                class="h-full overflow-x-auto focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset"
+                role="region"
+                tabindex="0"
+                [attr.aria-labelledby]="selectedTabId()"
                 [class.motion-safe:animate-fade-in]="switched()"
               >
-                <div class="border-r border-line">
-                  <div
-                    class="flex h-10 items-center border-b border-line px-4 text-xs text-muted-foreground"
-                    i18n="@@home.views.gantt.task"
-                  >
-                    Task
-                  </div>
-                  @for (row of ganttRows; track row.key) {
+                <div class="grid h-full min-w-240 grid-cols-[230px_minmax(0,1fr)]">
+                  <div class="border-r border-line">
                     <div
-                      class="flex h-12 items-center gap-2 overflow-hidden border-b border-line px-4 text-[13px] whitespace-nowrap"
+                      class="flex h-10 items-center border-b border-line px-4 text-xs text-muted-foreground"
+                      i18n="@@home.views.gantt.task"
                     >
-                      <cw-status-icon [status]="row.status" />
-                      @if (row.id !== null) {
-                        <span class="font-mono text-xs text-muted-foreground max-[760px]:hidden">{{
-                          row.id
-                        }}</span>
-                      }
-                      <span class="truncate">{{ row.title }}</span>
+                      Task
                     </div>
-                  }
-                </div>
-                <div class="relative">
-                  <div class="absolute inset-0 grid grid-cols-14" aria-hidden="true">
-                    @for (day of ganttDays; track day.day) {
-                      <span class="border-r border-line" [class.bg-muted]="day.weekend"></span>
-                    }
-                  </div>
-                  <div class="relative grid h-10 grid-cols-14 items-center border-b border-line">
-                    @for (day of ganttDays; track day.day) {
-                      <span
-                        class="flex h-full flex-col items-center justify-center font-mono text-[10px] leading-[1.2]"
-                        [class]="
-                          (day.weekend ? 'bg-muted ' : '') +
-                          (day.today ? 'font-semibold text-primary' : 'text-muted-foreground')
-                        "
-                        >{{ day.letter }}<b class="font-medium">{{ day.day }}</b></span
+                    @for (row of ganttRows; track row.key) {
+                      <div
+                        class="flex h-12 items-center gap-2 overflow-hidden border-b border-line px-4 text-[13px] leading-tight"
                       >
+                        <cw-status-icon [status]="row.status" />
+                        @if (row.id !== null) {
+                          <span class="shrink-0 font-mono text-xs text-muted-foreground">{{
+                            row.id
+                          }}</span>
+                        }
+                        <span class="line-clamp-2">{{ row.title }}</span>
+                      </div>
                     }
                   </div>
-                  @for (row of ganttRows; track row.key) {
-                    <div class="relative grid h-12 grid-cols-14 items-center border-b border-line">
-                      @if (row.tone === null) {
+                  <div class="relative">
+                    <div class="absolute inset-0 grid grid-cols-14" aria-hidden="true">
+                      @for (day of ganttDays; track day.day) {
+                        <span class="border-r border-line" [class.bg-muted]="day.weekend"></span>
+                      }
+                    </div>
+                    <div class="relative grid h-10 grid-cols-14 items-center border-b border-line">
+                      @for (day of ganttDays; track day.day) {
                         <span
-                          class="size-3.5 rotate-45 justify-self-center rounded-[2px] bg-foreground"
-                          [style.grid-column]="row.columns"
-                        ></span>
-                      } @else {
-                        <span
-                          class="mx-0.75 flex h-7 items-center gap-1.5 overflow-hidden rounded-[7px] border border-[color-mix(in_oklab,var(--tone)_45%,transparent)] bg-[color-mix(in_oklab,var(--tone)_20%,var(--background))] px-2.5 text-xs font-medium whitespace-nowrap shadow-[inset_3px_0_0_var(--tone)]"
-                          [style.grid-column]="row.columns"
-                          [style.--tone]="row.tone"
-                          >{{ row.title }}</span
+                          class="flex h-full flex-col items-center justify-center font-mono text-[10px] leading-[1.2]"
+                          [class]="
+                            (day.weekend ? 'bg-muted ' : '') +
+                            (day.today ? 'font-semibold text-primary' : 'text-muted-foreground')
+                          "
+                          >{{ day.letter }}<b class="font-medium">{{ day.day }}</b></span
                         >
                       }
                     </div>
-                  }
-                  <span
-                    class="absolute inset-y-0 left-[calc(100%/14*8.5)] w-0.5 bg-primary"
-                    aria-hidden="true"
-                  ></span>
+                    @for (row of ganttRows; track row.key) {
+                      <div
+                        class="relative grid h-12 grid-cols-14 items-center border-b border-line"
+                      >
+                        @if (row.tone === null) {
+                          <span
+                            class="size-3.5 rotate-45 justify-self-center rounded-[2px] bg-foreground"
+                            [style.grid-column]="row.columns"
+                          ></span>
+                        } @else {
+                          <span
+                            class="mx-0.75 flex h-7 items-center gap-1.5 overflow-hidden rounded-[7px] border border-[color-mix(in_oklab,var(--tone)_45%,transparent)] bg-[color-mix(in_oklab,var(--tone)_20%,var(--background))] px-2.5 text-xs font-medium whitespace-nowrap shadow-[inset_3px_0_0_var(--tone)]"
+                            [style.grid-column]="row.columns"
+                            [style.--tone]="row.tone"
+                            >{{ row.title }}</span
+                          >
+                        }
+                      </div>
+                    }
+                    <span
+                      class="absolute inset-y-0 left-[calc(100%/14*8.5)] w-0.5 bg-primary"
+                      aria-hidden="true"
+                    ></span>
+                  </div>
                 </div>
               </div>
             }

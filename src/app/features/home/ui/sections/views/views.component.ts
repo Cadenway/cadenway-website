@@ -331,18 +331,31 @@ export class HomeViews {
    * Moves the selection and the focus to the previous (Left) or next (Right) tab, wrapping at the
    * ends. Each step starts from the selected tab, not from the tab that received the key, so
    * presses replayed together after hydration (all aimed at the prerendered tab) still advance one
-   * tab each. Other keys keep their default behavior.
+   * tab each. Focus follows only while it is still on a tab: a press replayed after the visitor
+   * tabbed away changes the view without pulling focus back. Event replay forbids
+   * `preventDefault()` (it throws) on a press made before the page booted, so the selection is
+   * applied first and that call comes last. Other keys keep their default behavior.
    *
    * @param {KeyboardEvent} event - Key press on a tab.
    */
   protected onTabKeydown(event: KeyboardEvent): void {
     if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
-    event.preventDefault();
     const step: number = event.key === 'ArrowRight' ? 1 : this.tabs.length - 1;
     const current: number = this.tabs.findIndex((tab: HomeViewTab) => tab.key === this.selected());
     const next: number = (current + step) % this.tabs.length;
+    const buttons: HTMLButtonElement[] = this.tabButtons().map(
+      (button: ElementRef<HTMLButtonElement>) => button.nativeElement,
+    );
+    const focusInTabs: boolean = buttons.some(
+      (button: HTMLButtonElement) => button === button.ownerDocument.activeElement,
+    );
     this.select(this.tabs[next].key);
-    this.tabButtons()[next]?.nativeElement.focus();
+    if (focusInTabs) buttons[next]?.focus();
+    try {
+      event.preventDefault();
+    } catch {
+      return;
+    }
   }
 
   /**

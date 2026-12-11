@@ -104,6 +104,52 @@ test('key presses before the views demo hydrates are replayed once each on the p
   expect(errors).toEqual([]);
 });
 
+test('an arrow key pressed before the page boots is replayed on the prerendered tabs', async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on('console', (message) => {
+    if (message.type() === 'error' || /NG0\d{3}/u.test(message.text())) errors.push(message.text());
+  });
+  page.on('pageerror', (error) => errors.push(error.message));
+  const { release, held } = await holdScripts(page);
+  await page.goto('./', { waitUntil: 'commit' });
+  const list = page.getByRole('tab', { name: 'List' });
+  await expect(list).toBeVisible();
+
+  await list.focus();
+  await page.keyboard.press('ArrowRight');
+  expect(held(), 'the application has not booted yet').toBeGreaterThan(0);
+  release();
+
+  const board = page.getByRole('tab', { name: 'Board' });
+  await expect(board).toHaveAttribute('aria-selected', 'true');
+  await expect(board).toBeFocused();
+  expect(errors).toEqual([]);
+});
+
+test('a key press replayed after the visitor tabbed away changes the view but leaves focus', async ({
+  page,
+}) => {
+  await page.goto('./');
+  await page.waitForLoadState('networkidle');
+  const { release, held } = await holdScripts(page);
+  const list = page.getByRole('tab', { name: 'List' });
+
+  await list.focus();
+  await page.keyboard.press('ArrowRight');
+  await expect.poll(held, 'the key press requests the deferred chunk').toBeGreaterThan(0);
+  await page.keyboard.press('Tab');
+  const left = await page.evaluate(() => document.activeElement?.getAttribute('role') ?? null);
+  release();
+
+  await expect(page.getByRole('tab', { name: 'Board' })).toHaveAttribute('aria-selected', 'true');
+  expect(left).not.toBe('tab');
+  expect(await page.evaluate(() => document.activeElement?.getAttribute('role') ?? null)).toBe(
+    left,
+  );
+});
+
 test('the tabs switch views by click and by arrow keys, wrapping at both ends', async ({
   page,
 }) => {
@@ -177,21 +223,37 @@ test.describe('on a phone', () => {
     await expect(page.getByRole('tab', { name: 'List' })).toBeVisible();
   });
 
-  test('the calendar scrolls sideways so each entry reads in full', async ({ page }) => {
-    await page.goto('./');
-    await page.waitForLoadState('networkidle');
-    await page.getByRole('tab', { name: 'Calendar' }).click();
-    const region = page.locator('#home-views-panel').getByRole('region', { name: 'Calendar' });
-    const demo = region.getByText('Sprint 14 demo');
+  for (const view of ['Calendar', 'Gantt']) {
+    test(`the ${view.toLowerCase()} scrolls sideways and shows each task name in full`, async ({
+      page,
+    }) => {
+      await page.goto('./');
+      await page.waitForLoadState('networkidle');
+      await page.getByRole('tab', { name: view }).click();
+      const region = page.locator('#home-views-panel').getByRole('region', { name: view });
 
-    expect(
-      await region.evaluate((element: Element) => element.scrollWidth > element.clientWidth),
-    ).toBe(true);
-    await demo.scrollIntoViewIfNeeded();
-    await expect(demo).toBeInViewport();
-    expect(
-      await demo.evaluate((element: Element) => element.scrollWidth <= element.clientWidth),
-      'the entry is not clipped',
-    ).toBe(true);
-  });
+      expect(
+        await region.evaluate((element: Element) => element.scrollWidth > element.clientWidth),
+      ).toBe(true);
+      await expect(region.getByText('Redesign the SSO sign-in screen').first()).toBeAttached();
+      expect(
+        await region.evaluate((element: Element) =>
+          Array.from(element.querySelectorAll('span'))
+            .filter(
+              (span: HTMLSpanElement) =>
+                span.children.length === 0 &&
+                span.textContent.trim().length > 0 &&
+                !span.closest('[style*="grid-column"]'),
+            )
+            .filter(
+              (span: HTMLSpanElement) =>
+                span.scrollWidth > span.clientWidth + 1 ||
+                span.scrollHeight > span.clientHeight + 1,
+            )
+            .map((span: HTMLSpanElement) => span.textContent),
+        ),
+        'no task name is clipped',
+      ).toEqual([]);
+    });
+  }
 });
