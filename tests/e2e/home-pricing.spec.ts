@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { expectClickReplayedOnHydration } from './hydration';
+import { expectClickReplayedOnHydration, holdScripts } from './hydration';
 
 // The web application origin of the site under test: a local stack by default, the environment's
 // value (WEBAPP_ORIGIN of the container) when E2E_BASE_URL points at one.
@@ -77,7 +77,7 @@ test.describe('without JavaScript', () => {
     ).toHaveText([/Not included$/u, /Not included$/u, 'Included']);
     await expect(
       page.getByText(
-        'Prices exclude tax. Seats adjust on demand and are prorated. Guests, limited to the lists you share with them, do not count.',
+        'Prices exclude tax. Added seats are prorated; removed seats leave at the next renewal, without a credit. Guests, limited to the lists you share with them, do not count.',
       ),
     ).toBeVisible();
     await expect(page.locator('section#pricing')).not.toContainText('$');
@@ -145,6 +145,23 @@ test('the comparison scrolls inside its focusable region on a narrow screen', as
   ).toBe(true);
   await region.focus();
   await expect(region).toBeFocused();
+});
+
+test('members typed before the plans hydrate are priced once they do', async ({ page }) => {
+  await page.goto('./#pricing');
+  await page.waitForLoadState('networkidle');
+  const team = page.locator('article[aria-labelledby="home-pricing-plan-team"]');
+  const field = team.getByRole('spinbutton', { name: 'Members' });
+
+  const scripts = await holdScripts(page);
+  await field.fill('40');
+  scripts.release();
+  await page.waitForLoadState('networkidle');
+
+  await expect(field).toHaveValue('40');
+  await expect(team.locator('#home-pricing-seats-total')).toHaveText(
+    '40 members: €2,400 per year, i.e. €200 per month.',
+  );
 });
 
 test('a click on Monthly before the plans hydrate is replayed once', async ({ page }) => {

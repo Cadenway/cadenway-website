@@ -297,14 +297,14 @@ describe('HomePricingPlans', () => {
         'Everything in Free, plus:',
         'Unlimited members, free guests',
         '100 GB of storage',
-        'OpenID Connect SSO and enforced two-step verification',
+        'Enforced two-step verification',
         'Email support within 48 hours',
       ],
       [
         'Everything in Pro, plus:',
         'SAML SSO',
         '1 TB of storage',
-        'Unlimited audit log, SIEM export',
+        'Two-year audit log',
         '99.9% guaranteed uptime',
       ],
     ]);
@@ -326,6 +326,9 @@ describe('HomePricingPlans', () => {
     );
     expect(text(find(fixture, '[aria-labelledby="home-pricing-plan-enterprise"] b'))).toBe(
       'On quote',
+    );
+    expect(text(find(fixture, '[aria-labelledby="home-pricing-plan-enterprise"]'))).toContain(
+      'On quote Annual contract, sized to the organization.',
     );
   });
 });
