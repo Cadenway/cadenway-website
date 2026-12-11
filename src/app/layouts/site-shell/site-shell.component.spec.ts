@@ -2,7 +2,7 @@ import { Component, LOCALE_ID } from '@angular/core';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { LAZY_BRICK_STYLES_HREF } from '@core/browser';
-import { CONSENT_CATEGORIES } from '@core/consent';
+import { CONSENT_BANNER_DISPLAY, CONSENT_CATEGORIES } from '@core/consent';
 import { PageMetadata } from '@core/seo';
 import { afterEach, describe, expect, it } from 'vitest';
 
@@ -147,4 +147,44 @@ describe('SiteShell', () => {
       document.getElementById(dialog?.getAttribute('aria-labelledby') ?? '')?.textContent.trim(),
     ).toBe('Cookie preferences');
   });
+
+  it.each([
+    [
+      'Customize',
+      {
+        provide: CONSENT_CATEGORIES,
+        useValue: [{ id: 'analytics', label: 'audience measurement', description: 'Counts.' }],
+      },
+    ],
+    ['Details', { provide: CONSENT_BANNER_DISPLAY, useValue: 'always' }],
+  ])(
+    'gives the focus back to the banner %s button when the preferences close without an answer',
+    async (action: string, policy: { provide: unknown; useValue: unknown }) => {
+      TestBed.configureTestingModule({ providers: [provideRouter([]), policy] });
+      const fixture: ComponentFixture<SiteShell> = TestBed.createComponent(SiteShell);
+      await fixture.whenStable();
+      const host: HTMLElement = fixture.nativeElement as HTMLElement;
+      const trigger: HTMLButtonElement | undefined = Array.from(
+        host.querySelectorAll<HTMLButtonElement>('cw-consent-banner button'),
+      ).find((button: HTMLButtonElement) => button.textContent.trim() === action);
+      expect(trigger).toBeDefined();
+
+      trigger?.focus();
+      trigger?.click();
+      await loadBrickStyles();
+      await fixture.whenStable();
+      const dialog: HTMLElement | null = document.querySelector<HTMLElement>('[role="dialog"]');
+      expect(dialog).not.toBeNull();
+      expect(host.querySelector('cw-consent-banner')).not.toBeNull();
+
+      dialog?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      await fixture.whenStable();
+      await new Promise<void>((resolve) => {
+        setTimeout(resolve, 50);
+      });
+      expect(document.querySelector('[role="dialog"]')).toBeNull();
+      expect(host.querySelector('cw-consent-banner')).not.toBeNull();
+      expect(document.activeElement).toBe(trigger);
+    },
+  );
 });

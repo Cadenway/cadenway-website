@@ -1,4 +1,12 @@
-import { computed, inject, Service, signal, type Signal, type WritableSignal } from '@angular/core';
+import {
+  computed,
+  DestroyRef,
+  inject,
+  Service,
+  signal,
+  type Signal,
+  type WritableSignal,
+} from '@angular/core';
 
 import { BrowserEnvironment, LazyBrickStyles } from '@core/browser';
 import {
@@ -15,6 +23,32 @@ import {
 import { type ConsentCategory } from '../../models/consent-category/consent-category.interface';
 import { type ConsentRecord } from '../../models/consent-record/consent-record.interface';
 import { type NecessaryStorageItem } from '../../models/necessary-storage-item/necessary-storage-item.interface';
+
+/**
+ * Constant MAX_TIMEOUT_DELAY
+ *
+ * @description
+ * Longest delay `setTimeout` accepts, in milliseconds (2^31 - 1, about 24.8 days); a longer one
+ * fires at once.
+ *
+ * @type {number}
+ */
+const MAX_TIMEOUT_DELAY: number = 2_147_483_647;
+
+/**
+ * Function expiryOf
+ *
+ * @description
+ * When an answer expires: `CONSENT_VALIDITY_MONTHS` after it was given, in calendar months (UTC).
+ *
+ * @param {ConsentRecord} record - The answer.
+ * @returns {number} The deadline, in milliseconds since the epoch.
+ */
+function expiryOf(record: ConsentRecord): number {
+  const expiry: Date = new Date(record.decidedAt);
+  expiry.setUTCMonth(expiry.getUTCMonth() + CONSENT_VALIDITY_MONTHS);
+  return expiry.getTime();
+}
 
 /**
  * Service SiteConsent
@@ -154,6 +188,32 @@ export class SiteConsent {
   private readonly requested: WritableSignal<boolean> = signal(false);
 
   /**
+   * Property loaded
+   *
+   * @description
+   * Whether the preferences dialog's code has loaded (`markPreferencesLoaded()`).
+   *
+   * @type {WritableSignal<boolean>}
+   * @readonly
+   */
+  private readonly loaded: WritableSignal<boolean> = signal(false);
+
+  /**
+   * Property preferencesAvailable
+   *
+   * @description
+   * Whether opening the preferences in place can work: before they were first asked for, or once
+   * their code has loaded. False while the code is loading or after it failed to load, when the
+   * Cookies link should lead to the privacy policy instead.
+   *
+   * @type {Signal<boolean>}
+   * @readonly
+   */
+  public readonly preferencesAvailable: Signal<boolean> = computed(
+    () => !this.requested() || this.loaded(),
+  );
+
+  /**
    * Property preferencesRequested
    *
    * @description
@@ -168,9 +228,10 @@ export class SiteConsent {
    * Property bannerVisible
    *
    * @description
-   * Whether the banner shows: in the browser, once synced, while the visitor holds no valid answer,
-   * the preferences are closed, and the display policy asks for it (a non-essential category is
-   * declared, or the policy is `always`).
+   * Whether the banner shows: in the browser, once synced, while the visitor holds no valid answer
+   * and the display policy asks for it (a non-essential category is declared, or the policy is
+   * `always`). It stays while the preferences are open, behind their modal dialog, so the dialog
+   * gives the focus back to the banner's button when it closes without an answer.
    *
    * @type {Signal<boolean>}
    * @readonly
@@ -179,7 +240,6 @@ export class SiteConsent {
     () =>
       this.synced() &&
       !this.answered() &&
-      !this.preferencesOpen() &&
       (this.categories.length > 0 || this.display === 'always'),
   );
 
@@ -203,6 +263,32 @@ export class SiteConsent {
    * @type {boolean}
    */
   private following: boolean = false;
+
+  /**
+   * Property expiryTimer
+   *
+   * @description
+   * Id of the timeout that drops the answer when it expires, or null when none is scheduled.
+   *
+   * @type {number | null}
+   */
+  private expiryTimer: number | null = null;
+  // #endregion
+
+  // #region Constructor
+  /**
+   * Constructor
+   *
+   * @description
+   * Clears the expiry timeout when the application is destroyed.
+   *
+   * @constructor
+   */
+  public constructor() {
+    inject(DestroyRef).onDestroy(() => {
+      if (this.expiryTimer !== null) this.browser.window?.clearTimeout(this.expiryTimer);
+    });
+  }
   // #endregion
 
   // #region Methods
@@ -246,19 +332,28 @@ export class SiteConsent {
    * Method sync
    *
    * @description
-   * Reads the stored answer, drops it when it is expired, damaged or answers another policy
-   * version, then follows an answer given in another tab of the site. Call it from
-   * `afterNextRender`; it does nothing during prerender.
+   * Reads the stored answer, ignores it when it is expired, damaged or answers another policy
+   * version, then follows an answer given in another tab of the site. While the page stays open,
+   * the answer is dropped when it expires: a timer runs to its deadline, and the deadline is checked
+   * again when the page shows again (`visibilitychange`, `pageshow`), since a sleeping device or
+   * a page in the back-forward cache delays timers. Call it from `afterNextRender`; it does nothing
+   * during prerender, and reads the storage once.
    */
   public sync(): void {
-    if (!this.browser.isBrowser) return;
-    this.record.set(this.stored());
-    this.synced.set(true);
-    if (this.following) return;
+    if (!this.browser.isBrowser || this.following) return;
     this.following = true;
-    this.browser.window?.addEventListener('storage', (event: StorageEvent) => {
+    this.apply(this.stored());
+    this.synced.set(true);
+    const view: Window | null = this.browser.window;
+    view?.addEventListener('storage', (event: StorageEvent) => {
       if (event.key !== CONSENT_STORAGE_KEY && event.key !== null) return;
-      this.record.set(this.stored());
+      this.apply(this.stored());
+    });
+    view?.addEventListener('pageshow', () => {
+      this.expire();
+    });
+    view?.document.addEventListener('visibilitychange', () => {
+      if (view.document.visibilityState === 'visible') this.expire();
     });
   }
 
@@ -307,7 +402,7 @@ export class SiteConsent {
       ),
     };
     this.browser.writeItem(CONSENT_STORAGE_KEY, JSON.stringify(record));
-    this.record.set(record);
+    this.apply(record);
     this.synced.set(true);
     this.preferencesOpen.set(false);
   }
@@ -328,20 +423,69 @@ export class SiteConsent {
   }
 
   /**
+   * Method markPreferencesLoaded
+   *
+   * @description
+   * Records that the preferences dialog's code has loaded, so the Cookies link opens it in place.
+   * The dialog calls it when it is created.
+   */
+  public markPreferencesLoaded(): void {
+    this.loaded.set(true);
+  }
+
+  /**
+   * Method apply
+   *
+   * @description
+   * Holds an answer in memory and schedules its expiry: a timeout to the deadline, clamped to the
+   * longest delay `setTimeout` accepts and scheduled again from there when the deadline is further.
+   *
+   * @param {ConsentRecord | null} record - The valid answer, or null.
+   */
+  private apply(record: ConsentRecord | null): void {
+    this.record.set(record);
+    const view: Window | null = this.browser.window;
+    if (this.expiryTimer !== null) view?.clearTimeout(this.expiryTimer);
+    this.expiryTimer = null;
+    if (record === null || view === null) return;
+    const delay: number = Math.min(expiryOf(record) - Date.now(), MAX_TIMEOUT_DELAY);
+    this.expiryTimer = view.setTimeout(
+      () => {
+        this.expiryTimer = null;
+        this.expire();
+      },
+      Math.max(delay, 0),
+    );
+  }
+
+  /**
+   * Method expire
+   *
+   * @description
+   * Drops the answer held in memory once its deadline has passed, which turns every `granted`
+   * signal off; otherwise schedules its expiry again. The storage keeps the entry: the next answer
+   * replaces it, and an expired entry is never applied.
+   */
+  private expire(): void {
+    const record: ConsentRecord | null = this.record();
+    if (record === null) return;
+    this.apply(expiryOf(record) <= Date.now() ? null : record);
+  }
+
+  /**
    * Method stored
    *
    * @description
    * The stored answer when it is well formed, answers the current policy version and is younger
-   * than `CONSENT_VALIDITY_MONTHS`; any other stored entry is removed.
+   * than `CONSENT_VALIDITY_MONTHS`. Any other entry counts as no answer but stays in the storage:
+   * it may be the answer of another policy version, saved by a newer tab of the site, which this
+   * tab must not erase.
    *
    * @returns {ConsentRecord | null} The valid answer, or null.
    */
   private stored(): ConsentRecord | null {
     const text: string | null = this.browser.readItem(CONSENT_STORAGE_KEY);
-    if (text === null) return null;
-    const record: ConsentRecord | null = this.parse(text);
-    if (record === null) this.browser.removeItem(CONSENT_STORAGE_KEY);
-    return record;
+    return text === null ? null : this.parse(text);
   }
 
   /**
@@ -364,20 +508,18 @@ export class SiteConsent {
     const raw: Partial<Record<keyof ConsentRecord, unknown>> = value;
     if (raw.version !== CONSENT_POLICY_VERSION || typeof raw.decidedAt !== 'string') return null;
     if (typeof raw.choices !== 'object' || raw.choices === null) return null;
-    const decided: Date = new Date(raw.decidedAt);
-    if (Number.isNaN(decided.getTime())) return null;
-    const expiry: Date = new Date(decided);
-    expiry.setUTCMonth(expiry.getUTCMonth() + CONSENT_VALIDITY_MONTHS);
-    const now: number = Date.now();
-    if (decided.getTime() > now || expiry.getTime() <= now) return null;
+    const decided: number = new Date(raw.decidedAt).getTime();
+    if (Number.isNaN(decided)) return null;
     const choices: Record<string, unknown> = raw.choices as Record<string, unknown>;
-    return {
+    const record: ConsentRecord = {
       version: CONSENT_POLICY_VERSION,
       decidedAt: raw.decidedAt,
       choices: Object.fromEntries(
         this.categories.map((entry: ConsentCategory) => [entry.id, choices[entry.id] === true]),
       ),
     };
+    const now: number = Date.now();
+    return decided > now || expiryOf(record) <= now ? null : record;
   }
   // #endregion
 }

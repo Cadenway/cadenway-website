@@ -184,7 +184,9 @@ export class SiteFooter {
    *
    * @description
    * Opens the cookie preferences instead of following the Cookies link. A click with a modifier
-   * key or another button keeps the link's own behavior (a new tab on the privacy policy).
+   * key or another button keeps the link's own behavior (a new tab on the privacy policy), and so
+   * does a click while the preferences' code is loading or after it failed to load
+   * (`SiteConsent.preferencesAvailable()`): the link then leads to the privacy policy.
    *
    * @param {MouseEvent} event - The click on the link.
    */
@@ -192,6 +194,7 @@ export class SiteFooter {
     if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) {
       return;
     }
+    if (!this.consent.preferencesAvailable()) return;
     event.preventDefault();
     void this.consent.openPreferences();
   }

@@ -95,7 +95,7 @@ body {
 
 /*
  * The header at larger text sizes (SiteHeader): its Create a workspace link leaves the row below
- * 23rem at the design size and its section links give way to the menu below 64rem; larger text
+ * 24rem at the design size and its section links give way to the menu below 64rem; larger text
  * needs a wider row, so both happen at wider viewports. The menu keeps every link.
  */
 @media (width < 30rem) {

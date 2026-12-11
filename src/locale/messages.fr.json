@@ -670,6 +670,7 @@
     "site.accessibility.motion": "Réduire les animations",
     "site.accessibility.motion-hint-system": "Votre appareil demande déjà de réduire les animations, et le site le respecte.",
     "site.accessibility.motion-hint": "Arrête les animations, les transitions et le défilement fluide.",
+    "site.accessibility.load-error": "Les réglages d’accessibilité n’ont pas pu se charger. Rechargez la page pour réessayer.",
     "site.accessibility.underline": "Souligner les liens",
     "site.accessibility.underline-hint": "Souligne chaque lien du texte.",
     "site.accessibility.spacing": "Espacer le texte",
@@ -697,6 +698,9 @@
     "site.consent.close": "Fermer",
     "site.consent.kind.cookie": "Cookie",
     "site.consent.kind.local-storage": "Stockage local",
+    "site.consent.load-error": "Les préférences de cookies n’ont pas pu se charger. Rechargez la page, ou lisez la section sur les cookies de la politique de confidentialité.",
+    "site.consent.load-error.policy": "Lire la politique de confidentialité",
+    "site.load-error.reload": "Recharger la page",
     "site.consent.close-label": "Fermer",
     "site.footer.cookies": "Cookies",
     "site.header.accessibility": "Paramètres d’accessibilité"

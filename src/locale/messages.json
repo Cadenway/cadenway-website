@@ -671,6 +671,7 @@
     "site.consent.kind.cookie": "Cookie",
     "site.consent.kind.local-storage": "Local storage",
     "site.consent.close-label": "Close",
+    "site.load-error.reload": " Reload the page ",
     "site.footer.home": "Cadenway, home",
     "site.footer.product": " Product ",
     "site.footer.resources": " Resources ",
@@ -688,6 +689,7 @@
     "site.header.theme-to-light": "Switch to light theme",
     "site.header.theme-to-dark": "Switch to dark theme",
     "site.header.menu": "Menu",
+    "site.accessibility.load-error": "The accessibility settings could not load. Reload the page to try again.",
     "site.nav.product": "Product",
     "site.nav.platform": "Platform",
     "site.nav.import": "Import",
@@ -699,6 +701,8 @@
     "site.footer.import": "Import your projects",
     "site.footer.pricing": "Pricing",
     "site.footer.security": "Security",
-    "site.shell.skip-to-content": "Skip to content"
+    "site.shell.skip-to-content": "Skip to content",
+    "site.consent.load-error": "The cookie preferences could not load. Reload the page, or read the cookies section of the privacy policy.",
+    "site.consent.load-error.policy": "Read the privacy policy"
   }
 }

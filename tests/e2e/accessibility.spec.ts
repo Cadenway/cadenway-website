@@ -210,6 +210,10 @@ for (const theme of ['light', 'dark'] as const) {
 }
 
 for (const [width, textSize] of [
+  [360, 100],
+  [375, 100],
+  [390, 100],
+  [414, 100],
   [375, 115],
   [375, 130],
   [320, 130],
@@ -244,3 +248,70 @@ for (const [width, textSize] of [
     );
   });
 }
+
+test('widening past the enlarged-text breakpoint closes the open menu and frees the page scroll', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('cadenway-accessibility', JSON.stringify({ textSize: 115 }));
+  });
+  await page.setViewportSize({ width: 1120, height: 800 });
+  await page.goto('./');
+  await page.waitForLoadState('networkidle');
+  const menu = page.getByRole('banner').locator('details');
+  await menu.locator('summary').click();
+  await expect(menu).toHaveAttribute('open', '');
+  expect(await page.evaluate(() => document.documentElement.style.overflow)).toBe('hidden');
+
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await expect(menu).not.toHaveAttribute('open');
+  await expect(menu.locator('summary')).toBeHidden();
+  expect(await page.evaluate(() => document.documentElement.style.overflow)).toBe('');
+});
+
+test('at 320 px with text at 130%, the menu actions stack and show their whole labels', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('cadenway-accessibility', JSON.stringify({ textSize: 130 }));
+  });
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('./');
+  await page.waitForLoadState('networkidle');
+  const menu = page.getByRole('banner').locator('details');
+  await menu.locator('summary').click();
+
+  const actions = [
+    menu.getByRole('link', { name: 'Sign in' }),
+    menu.getByRole('link', { name: 'Create a workspace' }),
+  ];
+  const [signIn, create] = await Promise.all(actions.map((action) => action.boundingBox()));
+  expect(create?.y ?? 0).toBeGreaterThan((signIn?.y ?? 0) + (signIn?.height ?? 0) - 1);
+  for (const action of actions) {
+    expect(await action.evaluate((link) => link.scrollWidth <= link.clientWidth)).toBe(true);
+    const box = await action.boundingBox();
+    expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(320);
+  }
+});
+
+test('when the settings code fails to load, an alert offers to reload the page', async ({
+  page,
+}) => {
+  await page.goto('./help');
+  await page.waitForLoadState('networkidle');
+  let aborted = false;
+  await page.route(/\/chunk-[^/]+\.js$/u, async (route) => {
+    if (aborted) return route.continue();
+    aborted = true;
+    return route.abort();
+  });
+
+  await page.getByRole('button', { name: 'Accessibility settings' }).click();
+  const alert = page
+    .getByRole('alert')
+    .filter({ hasText: 'The accessibility settings could not load' });
+  await expect(alert).toBeVisible();
+  expect(aborted).toBe(true);
+  await expect(page.getByRole('dialog', { name: 'Accessibility settings' })).toHaveCount(0);
+  await expect(alert.getByRole('button', { name: 'Reload the page' })).toBeVisible();
+});

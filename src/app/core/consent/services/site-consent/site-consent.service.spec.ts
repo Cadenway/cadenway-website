@@ -1,6 +1,6 @@
 import { PLATFORM_ID, type Signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, type MockInstance, vi } from 'vitest';
 
 import { LAZY_BRICK_STYLES_HREF } from '@core/browser';
 
@@ -270,16 +270,18 @@ describe('SiteConsent', () => {
     });
   });
 
-  it('hides the banner while the preferences are open', async () => {
+  it('keeps the banner behind the open preferences until the visitor answers', async () => {
     const consent: SiteConsent = consentWith({ categories: [ANALYTICS] });
     consent.sync();
 
     const opened: Promise<void> = consent.openPreferences();
     await loadBrickStyles();
     await opened;
-    expect(consent.bannerVisible()).toBe(false);
+    expect(consent.bannerVisible()).toBe(true);
     consent.preferencesOpen.set(false);
     expect(consent.bannerVisible()).toBe(true);
+    consent.rejectAll();
+    expect(consent.bannerVisible()).toBe(false);
   });
 
   it('keeps a valid stored answer', () => {
@@ -292,7 +294,7 @@ describe('SiteConsent', () => {
     expect(consent.bannerVisible()).toBe(false);
   });
 
-  it('asks again six months after the answer and forgets the expired one', () => {
+  it('asks again six months after the answer, leaving the expired entry for the next answer', () => {
     vi.useFakeTimers({ now: new Date('2026-12-11T10:00:00Z') });
     storeRecord({ decidedAt: '2026-06-11T10:00:01Z' });
     const fresh: SiteConsent = consentWith({ categories: [ANALYTICS] });
@@ -305,7 +307,60 @@ describe('SiteConsent', () => {
     expired.sync();
     expect(expired.granted('analytics')()).toBe(false);
     expect(expired.bannerVisible()).toBe(true);
-    expect(localStorage.getItem(CONSENT_STORAGE_KEY)).toBeNull();
+    expect(localStorage.getItem(CONSENT_STORAGE_KEY)).toContain('2026-06-11T10:00:00Z');
+  });
+
+  it('drops a granted answer when it expires while the page stays open', () => {
+    vi.useFakeTimers({ now: new Date('2026-12-11T10:00:00Z') });
+    const consent: SiteConsent = consentWith({ categories: [ANALYTICS] });
+    consent.sync();
+    consent.acceptAll();
+    const granted: Signal<boolean> = consent.granted('analytics');
+    expect(granted()).toBe(true);
+
+    vi.advanceTimersByTime(Date.parse('2027-06-11T09:59:59Z') - Date.now());
+    expect(granted()).toBe(true);
+    vi.advanceTimersByTime(1000);
+    expect(granted()).toBe(false);
+    expect(consent.bannerVisible()).toBe(true);
+  });
+
+  it('checks the deadline again when the page shows after its timers slept', () => {
+    vi.useFakeTimers({ now: new Date('2026-12-11T10:00:00Z') });
+    const consent: SiteConsent = consentWith({ categories: [ANALYTICS] });
+    consent.sync();
+    consent.acceptAll();
+    const granted: Signal<boolean> = consent.granted('analytics');
+
+    vi.setSystemTime(new Date('2027-07-01T00:00:00Z'));
+    document.dispatchEvent(new Event('visibilitychange'));
+    expect(granted()).toBe(false);
+
+    consent.acceptAll();
+    vi.setSystemTime(new Date('2028-01-01T00:00:00Z'));
+    window.dispatchEvent(new Event('pageshow'));
+    expect(granted()).toBe(false);
+  });
+
+  it('leaves the answer of a newer policy, saved by another tab, in the storage', () => {
+    const consent: SiteConsent = consentWith({ categories: [ANALYTICS] });
+    consent.sync();
+    consent.acceptAll();
+    const newer: string = JSON.stringify({
+      version: CONSENT_POLICY_VERSION + 1,
+      decidedAt: new Date().toISOString(),
+      choices: { analytics: true },
+    });
+    localStorage.setItem(CONSENT_STORAGE_KEY, newer);
+    const remove: MockInstance<Storage['removeItem']> = vi.spyOn(Storage.prototype, 'removeItem');
+    const write: MockInstance<Storage['setItem']> = vi.spyOn(Storage.prototype, 'setItem');
+
+    window.dispatchEvent(new StorageEvent('storage', { key: CONSENT_STORAGE_KEY }));
+    expect(consent.granted('analytics')()).toBe(false);
+    expect(consent.answered()).toBe(false);
+    expect(localStorage.getItem(CONSENT_STORAGE_KEY)).toBe(newer);
+    expect(remove).not.toHaveBeenCalled();
+    expect(write).not.toHaveBeenCalled();
   });
 
   it.each([
@@ -320,7 +375,7 @@ describe('SiteConsent', () => {
 
     expect(consent.granted('analytics')()).toBe(false);
     expect(consent.bannerVisible()).toBe(true);
-    expect(localStorage.getItem(CONSENT_STORAGE_KEY)).toBeNull();
+    expect(localStorage.getItem(CONSENT_STORAGE_KEY)).not.toBeNull();
   });
 
   it('asks again when the stored answer is not JSON', () => {

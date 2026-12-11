@@ -115,7 +115,7 @@ describe('SiteAccessibility', () => {
     });
 
     localStorage.setItem(ACCESSIBILITY_STORAGE_KEY, '{not json');
-    accessibility.sync();
+    window.dispatchEvent(new StorageEvent('storage', { key: ACCESSIBILITY_STORAGE_KEY }));
     expect(accessibility.settings()).toEqual(DEFAULT_ACCESSIBILITY_SETTINGS);
     expect(rootAttributes()).toEqual({});
   });
@@ -169,6 +169,22 @@ describe('SiteAccessibility', () => {
     accessibility.setSwitch('contrast', true);
     expect(accessibility.settings().contrast).toBe(true);
     expect(rootAttributes()).toEqual({ 'data-contrast': 'more' });
+  });
+
+  it('keeps the settings held in memory when a new page header syncs again', () => {
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('denied', 'SecurityError');
+    });
+    const accessibility: SiteAccessibility = accessibilityOn('browser');
+    accessibility.sync();
+    accessibility.setSwitch('contrast', true);
+    accessibility.setTextSize(130);
+    const read: MockInstance<Storage['getItem']> = vi.spyOn(Storage.prototype, 'getItem');
+
+    accessibility.sync();
+    expect(read).not.toHaveBeenCalled();
+    expect(accessibility.settings()).toMatchObject({ contrast: true, textSize: 130 });
+    expect(rootAttributes()).toEqual({ 'data-contrast': 'more', 'data-text-size': '130' });
   });
 
   it('follows the settings changed in another tab without storing them again', () => {

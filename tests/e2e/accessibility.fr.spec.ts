@@ -27,3 +27,24 @@ test('the French accessibility settings speak French and apply at once', async (
   await expect(page.locator('html')).toHaveAttribute('data-underline-links', '');
   await expect(dialog.getByRole('button', { name: fr('site.accessibility.reset') })).toBeEnabled();
 });
+
+test('at 320 px with text at 130%, the French menu actions stack and show their whole labels', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('cadenway-accessibility', JSON.stringify({ textSize: 130 }));
+  });
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('./');
+  await page.waitForLoadState('networkidle');
+  const menu = page.getByRole('banner').locator('details');
+  await menu.locator('summary').click();
+
+  for (const id of ['site.header.sign-in', 'site.header.create-workspace']) {
+    const action = menu.getByRole('link', { name: fr(id) });
+    await expect(action).toBeVisible();
+    expect(await action.evaluate((link) => link.scrollWidth <= link.clientWidth)).toBe(true);
+    const box = await action.boundingBox();
+    expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(320);
+  }
+});

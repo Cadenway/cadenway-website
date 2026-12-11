@@ -100,7 +100,10 @@ privacy policy.
 A non-essential cookie or tracker is declared in `OPTIONAL_CONSENT_CATEGORIES`, with a raised
 `CONSENT_POLICY_VERSION`, and its code loads nothing until `SiteConsent.granted(id)` answers true;
 it stops and clears what it set when that signal turns false. An answer holds for six months and
-for one policy version. `CONSENT_BANNER_DISPLAY_POLICY` is the one switch for the banner: it shows
+for one policy version; a page left open drops it at its deadline (a timer, checked again when the
+page shows), so `granted` turns false without a reload. A tab never removes a stored answer it
+cannot read: it may come from a newer policy version saved by another tab, so it only counts as
+no answer until the visitor answers again. `CONSENT_BANNER_DISPLAY_POLICY` is the one switch for the banner: it shows
 only while a non-essential category is declared (`optional-categories`, the owner's choice), or
 to every new visitor as an information banner (`always`).
 
@@ -110,7 +113,9 @@ element that `src/styles.css` reads. The site sends no Content Security Policy t
 does must allow these inline scripts (by hash), or they must move to a file. The settings panel
 and the cookie preferences load lazily, and their sheet, switch and dialog bricks draw with the
 lazy `views-bricks.css`, which `LazyBrickStyles` (`src/app/core/browser`) loads before either
-opens, so neither adds to the initial bundle.
+opens, so neither adds to the initial bundle. When the code of either fails to load (a dropped
+connection, or a deployment that removed the chunk), an alert offers to reload the page, and the
+Cookies link leads to the privacy policy's cookies section instead.
 
 ## Deployment requirements
 

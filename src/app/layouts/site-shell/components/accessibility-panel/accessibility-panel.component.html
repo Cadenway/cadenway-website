@@ -30,7 +30,7 @@
           }
         </cw-toggle-group>
       </div>
-      @for (row of switches; track row.name) {
+      @for (row of switches(); track row.name) {
         <div class="flex items-start justify-between gap-4 border-t border-border pt-4">
           <label class="grid gap-0.5" [for]="'site-accessibility-' + row.name">
             <span class="text-sm leading-5 font-medium">{{ row.label }}</span>

@@ -34,6 +34,7 @@ import {
   type SiteNavLink,
 } from '../../constants/site-sections/site-sections.constants';
 import { AccessibilityPanel } from '../accessibility-panel/accessibility-panel.component';
+import { PanelLoadError } from '../panel-load-error/panel-load-error.component';
 
 /**
  * Component SiteHeader
@@ -52,9 +53,11 @@ import { AccessibilityPanel } from '../accessibility-panel/accessibility-panel.c
  *   the first opening) never loads with the page; `SiteAccessibility` reads the stored settings
  *   the inline script of `index.html` already applied.
  *
- * The Create a workspace link leaves the row below 23rem and the section links give way to the
- * menu below 64rem; at the larger text sizes of the accessibility settings both happen at wider
- * viewports (`site-header-cta`, `site-header-nav` and `site-header-menu` in `src/styles.css`).
+ * The Create a workspace link leaves the row below 24rem (the English row needs about 24rem
+ * beside the settings and theme buttons) and the section links give way to the menu below 64rem;
+ * at the larger text sizes of the accessibility settings both happen at wider viewports
+ * (`site-header-cta`, `site-header-nav` and `site-header-menu` in `src/styles.css`). The menu
+ * closes, releasing the page scroll, once its button stops being displayed.
  *
  * Below 64rem (1024 px at the default font size) a native disclosure (`details` and `summary`) opens the same links and both web
  * application links in a panel, so the menu and its Sign in link work before hydration and without
@@ -64,7 +67,7 @@ import { AccessibilityPanel } from '../accessibility-panel/accessibility-panel.c
  */
 @Component({
   selector: 'cw-site-header',
-  imports: [RouterLink, CwButton, CwLogo, NgIcon, AccessibilityPanel],
+  imports: [RouterLink, CwButton, CwLogo, NgIcon, AccessibilityPanel, PanelLoadError],
   providers: [
     provideIcons({
       phosphorListBold,
@@ -195,6 +198,17 @@ export class SiteHeader {
    * @readonly
    */
   private readonly brickStyles: LazyBrickStyles = inject(LazyBrickStyles);
+
+  /**
+   * Property accessibilityLoadError
+   *
+   * @description
+   * What the alert under the header says when the settings panel's code fails to load.
+   *
+   * @type {string}
+   * @readonly
+   */
+  protected readonly accessibilityLoadError: string = $localize`:@@site.accessibility.load-error:The accessibility settings could not load. Reload the page to try again.`;
 
   /**
    * Property menuOpen
@@ -352,6 +366,7 @@ export class SiteHeader {
         if (wide?.matches) this.closeMenu(false);
       };
       wide?.addEventListener('change', onWide);
+      const hidden: ResizeObserver | null = this.followMenuButton(view);
       this.observeSections();
       let height: number = view.innerHeight;
       const onResize: () => void = (): void => {
@@ -375,6 +390,7 @@ export class SiteHeader {
         });
       destroyRef.onDestroy(() => {
         wide?.removeEventListener('change', onWide);
+        hidden?.disconnect();
         view.removeEventListener('resize', onResize);
         navigation.unsubscribe();
         this.spy?.disconnect();
@@ -408,6 +424,32 @@ export class SiteHeader {
     this.accessibilityRequested.set(true);
     await this.brickStyles.load();
     this.accessibilityOpen.set(true);
+  }
+
+  /**
+   * Method followMenuButton
+   *
+   * @description
+   * Closes the menu, which releases the scroll lock, when its button stops being displayed. The
+   * styles hide it from 64rem, and from wider viewports at the larger text sizes
+   * (`site-header-menu` in `src/styles.css`), so a resize or a text size change can hide an open
+   * menu without crossing the `(min-width: 64rem)` query. A browser without `ResizeObserver` keeps
+   * the query alone.
+   *
+   * @param {Window} view - The browser window.
+   * @returns {ResizeObserver | null} The observer to disconnect, or null without one.
+   */
+  private followMenuButton(view: Window): ResizeObserver | null {
+    const button: HTMLElement | undefined = this.menuButton()?.nativeElement;
+    const Observer: typeof ResizeObserver | undefined = (
+      view as Window & { ResizeObserver?: typeof ResizeObserver }
+    ).ResizeObserver;
+    if (!button || typeof Observer !== 'function') return null;
+    const observer: ResizeObserver = new Observer(() => {
+      if (this.menuOpen() && button.getClientRects().length === 0) this.closeMenu(false);
+    });
+    observer.observe(button);
+    return observer;
   }
 
   /**

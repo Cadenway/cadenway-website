@@ -2,7 +2,7 @@ import { LOCALE_ID } from '@angular/core';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { ACCESSIBILITY_STORAGE_KEY } from '@core/accessibility';
+import { ACCESSIBILITY_STORAGE_KEY, SiteAccessibility } from '@core/accessibility';
 import { AccessibilityPanel } from './accessibility-panel.component';
 
 /**
@@ -160,17 +160,28 @@ describe('AccessibilityPanel', () => {
     expect(reset?.disabled).toBe(true);
   });
 
-  it('says the site follows the device when it already reduces motion', async () => {
+  it('says the site follows the device while it reduces motion, and follows its changes', async () => {
+    const listeners: ((event: { matches: boolean }) => void)[] = [];
     vi.stubGlobal('matchMedia', (query: string) => ({
       matches: query.includes('reduce'),
-      addEventListener: (): void => undefined,
+      addEventListener: (_type: string, listener: (event: { matches: boolean }) => void): void => {
+        listeners.push(listener);
+      },
       removeEventListener: (): void => undefined,
     }));
-    await openPanel();
+    const fixture: ComponentFixture<AccessibilityPanel> = await openPanel();
+    TestBed.inject(SiteAccessibility).sync();
+    await fixture.whenStable();
 
-    expect(switchNamed('Reduce motion').closest('div')?.textContent).toContain(
+    const hint: () => string | undefined = () =>
+      switchNamed('Reduce motion').closest('div')?.textContent;
+    expect(hint()).toContain(
       'Your device already asks for reduced motion, and the site follows it.',
     );
+
+    for (const listener of listeners) listener({ matches: false });
+    await fixture.whenStable();
+    expect(hint()).toContain('Stops animations, transitions and smooth scrolling.');
   });
 
   it('closes on its close button', async () => {

@@ -1,5 +1,11 @@
 import { expect, test } from '@playwright/test';
 
+// nginx sets the strictly necessary `cw_locale` cookie when it redirects `/` to a locale; the
+// Angular dev server serves one locale without that redirect, so the cookie is required only
+// against a production build (E2E_BASE_URL).
+const setsLocaleCookie = process.env['E2E_BASE_URL'] !== undefined;
+const necessaryCookies = ['cw_locale'];
+
 test('no cookie banner shows while the site uses strictly necessary storage only', async ({
   page,
 }) => {
@@ -8,8 +14,9 @@ test('no cookie banner shows while the site uses strictly necessary storage only
 
   await expect(page.getByRole('region', { name: 'Cookies on Cadenway' })).toHaveCount(0);
   expect(await page.evaluate(() => localStorage.getItem('cadenway-consent'))).toBeNull();
-  const cookies = await page.context().cookies();
-  expect(cookies.map((cookie) => cookie.name)).toEqual(['cw_locale']);
+  const names = (await page.context().cookies()).map((cookie) => cookie.name);
+  expect(names.filter((name) => !necessaryCookies.includes(name))).toEqual([]);
+  if (setsLocaleCookie) expect(names).toContain('cw_locale');
 });
 
 test('the footer Cookies link opens the preferences listing what the site stores', async ({
@@ -50,4 +57,33 @@ test.describe('without JavaScript', () => {
     await expect(page).toHaveURL(/\/en\/privacy#privacy-cookies$/u);
     await expect(page.getByRole('heading', { name: '8. Cookies and local storage' })).toBeVisible();
   });
+});
+
+test('when the preferences code fails to load, an alert and the Cookies link lead to the privacy policy', async ({
+  page,
+}) => {
+  await page.goto('./help');
+  await page.waitForLoadState('networkidle');
+  let aborted = false;
+  await page.route(/\/chunk-[^/]+\.js$/u, async (route) => {
+    if (aborted) return route.continue();
+    aborted = true;
+    return route.abort();
+  });
+  const link = page.getByRole('contentinfo').getByRole('link', { name: 'Cookies' });
+
+  await link.click();
+  const alert = page
+    .getByRole('alert')
+    .filter({ hasText: 'The cookie preferences could not load' });
+  await expect(alert).toBeVisible();
+  expect(aborted).toBe(true);
+  await expect(alert.getByRole('button', { name: 'Reload the page' })).toBeVisible();
+  await expect(alert.getByRole('link', { name: 'Read the privacy policy' })).toHaveAttribute(
+    'href',
+    '/en/privacy#privacy-cookies',
+  );
+
+  await link.click();
+  await expect(page).toHaveURL(/\/en\/privacy#privacy-cookies$/u);
 });

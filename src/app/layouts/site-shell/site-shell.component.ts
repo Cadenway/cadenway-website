@@ -22,6 +22,7 @@ import { SiteConsent } from '@core/consent';
 import { PageMetadata } from '@core/seo';
 import { ConsentBanner } from './components/consent-banner/consent-banner.component';
 import { ConsentPreferences } from './components/consent-preferences/consent-preferences.component';
+import { PanelLoadError } from './components/panel-load-error/panel-load-error.component';
 import { SiteFooter } from './components/site-footer/site-footer.component';
 import { SiteHeader } from './components/site-header/site-header.component';
 
@@ -44,11 +45,22 @@ import { SiteHeader } from './components/site-header/site-header.component';
  * (`SiteConsent.sync()`), then shows `ConsentBanner` while `bannerVisible()` and
  * `ConsentPreferences` once the visitor opens them. Both sit in `@defer` blocks triggered by those
  * signals, so their code loads only when shown: never while no non-essential category is declared
- * and the preferences stay closed. Neither renders in the prerendered page.
+ * and the preferences stay closed. Neither renders in the prerendered page. The banner stays while
+ * the preferences are open, behind their modal dialog, which gives the focus back to its button
+ * on closing. When the preferences' code fails to load, `PanelLoadError` says so, with a reload
+ * button and a link to the cookies section of the privacy policy, which the footer's Cookies link
+ * then follows too.
  */
 @Component({
   selector: 'cw-site-shell',
-  imports: [RouterOutlet, SiteHeader, SiteFooter, ConsentBanner, ConsentPreferences],
+  imports: [
+    RouterOutlet,
+    SiteHeader,
+    SiteFooter,
+    ConsentBanner,
+    ConsentPreferences,
+    PanelLoadError,
+  ],
   host: { class: 'flex min-h-dvh flex-col' },
   templateUrl: './site-shell.component.html',
 })
@@ -99,6 +111,40 @@ export class SiteShell {
    * @readonly
    */
   protected readonly consent: SiteConsent = inject(SiteConsent);
+
+  /**
+   * Property cookiesHref
+   *
+   * @description
+   * Address of the privacy policy's cookies section in this build's locale, offered when the
+   * preferences cannot load.
+   *
+   * @type {string}
+   * @readonly
+   */
+  protected readonly cookiesHref: string = `${this.metadata.pathIn(this.metadata.locale, '/privacy')}#privacy-cookies`;
+
+  /**
+   * Property preferencesLoadError
+   *
+   * @description
+   * What the alert says when the preferences' code fails to load.
+   *
+   * @type {string}
+   * @readonly
+   */
+  protected readonly preferencesLoadError: string = $localize`:@@site.consent.load-error:The cookie preferences could not load. Reload the page, or read the cookies section of the privacy policy.`;
+
+  /**
+   * Property cookiesLinkLabel
+   *
+   * @description
+   * Name of the link to the privacy policy's cookies section.
+   *
+   * @type {string}
+   * @readonly
+   */
+  protected readonly cookiesLinkLabel: string = $localize`:@@site.consent.load-error.policy:Read the privacy policy`;
   // #endregion
 
   // #region Constructor

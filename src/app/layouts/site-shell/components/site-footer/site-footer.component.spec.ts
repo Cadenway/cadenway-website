@@ -152,7 +152,7 @@ describe('SiteFooter Cookies link', () => {
     expect(link?.getAttribute('aria-haspopup')).toBe('dialog');
   });
 
-  it('opens the cookie preferences in place, and a modified click keeps the link', async () => {
+  it('opens the cookie preferences in place, and follows the link on a modified click or while they cannot open', async () => {
     TestBed.configureTestingModule({ providers: [provideRouter([])] });
     const fixture: ComponentFixture<SiteFooter> = TestBed.createComponent(SiteFooter);
     await fixture.whenStable();
@@ -173,5 +173,15 @@ describe('SiteFooter Cookies link', () => {
     expect(consent.preferencesOpen()).toBe(false);
     await loadBrickStyles();
     expect(consent.preferencesOpen()).toBe(true);
+
+    consent.preferencesOpen.set(false);
+    const unloaded: MouseEvent = new MouseEvent('click', { cancelable: true });
+    link?.dispatchEvent(unloaded);
+    expect(unloaded.defaultPrevented).toBe(false);
+
+    consent.markPreferencesLoaded();
+    const loaded: MouseEvent = new MouseEvent('click', { cancelable: true });
+    link?.dispatchEvent(loaded);
+    expect(loaded.defaultPrevented).toBe(true);
   });
 });

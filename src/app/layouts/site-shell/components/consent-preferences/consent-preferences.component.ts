@@ -97,12 +97,13 @@ export class ConsentPreferences {
    * Constructor
    *
    * @description
-   * Starts the switches again from the recorded answer each time the dialog opens, so a change
-   * left unsaved is dropped.
+   * Tells the consent that the dialog's code has loaded, then starts the switches again from the
+   * recorded answer each time the dialog opens, so a change left unsaved is dropped.
    *
    * @constructor
    */
   public constructor() {
+    this.consent.markPreferencesLoaded();
     effect(() => {
       if (!this.consent.preferencesOpen()) return;
       untracked(() => {

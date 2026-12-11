@@ -114,6 +114,17 @@ export class SiteAccessibility {
   private readonly systemReducesMotion: WritableSignal<boolean> = signal<boolean>(false);
 
   /**
+   * Property systemMotionReduced
+   *
+   * @description
+   * Read-only view of whether the system asks to reduce motion, followed from the first `sync()`.
+   *
+   * @type {Signal<boolean>}
+   * @readonly
+   */
+  public readonly systemMotionReduced: Signal<boolean> = this.systemReducesMotion.asReadonly();
+
+  /**
    * Property motionReduced
    *
    * @description
@@ -146,16 +157,17 @@ export class SiteAccessibility {
    * Method sync
    *
    * @description
-   * Reads the stored settings, applies them (the inline script already did, so this changes
-   * nothing visible), then follows the settings changed in another tab of the site (the `storage`
-   * event) without writing them back, and the system's motion preference. Call it from
-   * `afterNextRender`, as often as needed: it does nothing during prerender, and listens once.
+   * The first time, reads the stored settings, applies them (the inline script already did, so
+   * this changes nothing visible), then follows the settings changed in another tab of the site
+   * (the `storage` event) without writing them back, and the system's motion preference. Call it
+   * from `afterNextRender`, as often as needed: it does nothing during prerender, and later calls
+   * do nothing, so a page that mounts a new header keeps the settings held in memory (a browser
+   * that refuses storage keeps them for the visit).
    */
   public sync(): void {
-    if (!this.browser.isBrowser) return;
-    this.apply(this.stored());
-    if (this.following) return;
+    if (!this.browser.isBrowser || this.following) return;
     this.following = true;
+    this.apply(this.stored());
     this.browser.window?.addEventListener('storage', (event: StorageEvent) => {
       if (event.key !== ACCESSIBILITY_STORAGE_KEY && event.key !== null) return;
       this.apply(this.stored());

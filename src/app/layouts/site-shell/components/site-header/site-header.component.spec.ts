@@ -1,7 +1,7 @@
 import { LOCALE_ID, PLATFORM_ID } from '@angular/core';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi, type MockInstance } from 'vitest';
 
 import { LAZY_BRICK_STYLES_HREF } from '@core/browser';
 
@@ -192,6 +192,43 @@ describe('SiteHeader', () => {
 
     expect(summary?.getAttribute('aria-label')).toBe('Menu');
     expect(document.documentElement.style.overflow).toBe('hidden');
+  });
+
+  it('closes the menu and releases the scroll lock once its button stops being displayed', async () => {
+    let resized: (() => void) | undefined;
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        public constructor(callback: () => void) {
+          resized = callback;
+        }
+
+        public observe(): void {
+          return undefined;
+        }
+
+        public disconnect(): void {
+          return undefined;
+        }
+      },
+    );
+    const fixture: ComponentFixture<SiteHeader> = await headerIn('en-US');
+    const details: HTMLDetailsElement = await openMenu(fixture);
+    const summary: HTMLElement | null = details.querySelector('summary');
+    if (summary === null) throw new Error('The menu has no summary.');
+    const rects: MockInstance<() => DOMRectList> = vi
+      .spyOn(summary, 'getClientRects')
+      .mockReturnValue([new DOMRect(0, 0, 40, 40)] as unknown as DOMRectList);
+
+    resized?.();
+    await fixture.whenStable();
+    expect(details.open).toBe(true);
+
+    rects.mockReturnValue([] as unknown as DOMRectList);
+    resized?.();
+    await fixture.whenStable();
+    expect(details.open).toBe(false);
+    expect(document.documentElement.style.overflow).toBe('');
   });
 
   it('closes the menu on Escape and returns focus to its summary', async () => {

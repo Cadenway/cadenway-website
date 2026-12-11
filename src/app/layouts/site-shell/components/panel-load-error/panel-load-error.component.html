@@ -1,0 +1,14 @@
+<div
+  role="alert"
+  class="flex flex-col gap-3 rounded-lg border border-border bg-popover p-4 text-sm text-popover-foreground shadow-md"
+>
+  <p>{{ message() }}</p>
+  <div class="flex flex-wrap gap-2">
+    <button cwButton type="button" (click)="reload()" i18n="@@site.load-error.reload">
+      Reload the page
+    </button>
+    @if (href(); as address) {
+      <a cwButton variant="outline" [href]="address">{{ linkLabel() }}</a>
+    }
+  </div>
+</div>

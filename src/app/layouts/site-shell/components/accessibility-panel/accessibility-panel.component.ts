@@ -1,4 +1,12 @@
-import { Component, inject, LOCALE_ID, model, type ModelSignal } from '@angular/core';
+import {
+  Component,
+  computed,
+  inject,
+  LOCALE_ID,
+  model,
+  type ModelSignal,
+  type Signal,
+} from '@angular/core';
 import { CwButton } from '@cadenway/ui/components/button';
 import {
   CwSheet,
@@ -17,7 +25,6 @@ import {
   type AccessibilityTextSize,
   SiteAccessibility,
 } from '@core/accessibility';
-import { BrowserEnvironment } from '@core/browser';
 
 /**
  * Interface AccessibilitySwitchRow
@@ -150,20 +157,6 @@ export class AccessibilityPanel {
   protected readonly accessibility: SiteAccessibility = inject(SiteAccessibility);
 
   /**
-   * Property systemReducesMotion
-   *
-   * @description
-   * Whether the device already asks for reduced motion when the panel opens; the motion hint then
-   * says the site follows it.
-   *
-   * @type {boolean}
-   * @readonly
-   */
-  protected readonly systemReducesMotion: boolean = inject(BrowserEnvironment).matches(
-    '(prefers-reduced-motion: reduce)',
-  );
-
-  /**
    * Property textSizes
    *
    * @description
@@ -186,12 +179,14 @@ export class AccessibilityPanel {
    * Property switches
    *
    * @description
-   * The settings turned on or off, in display order.
+   * The settings turned on or off, in display order. The motion hint says the site already
+   * follows the device while the system asks for reduced motion
+   * (`SiteAccessibility.systemMotionReduced`), and changes with it.
    *
-   * @type {readonly AccessibilitySwitchRow[]}
+   * @type {Signal<readonly AccessibilitySwitchRow[]>}
    * @readonly
    */
-  protected readonly switches: readonly AccessibilitySwitchRow[] = [
+  protected readonly switches: Signal<readonly AccessibilitySwitchRow[]> = computed(() => [
     {
       name: 'contrast',
       label: $localize`:@@site.accessibility.contrast:Increase contrast`,
@@ -200,7 +195,7 @@ export class AccessibilityPanel {
     {
       name: 'reducedMotion',
       label: $localize`:@@site.accessibility.motion:Reduce motion`,
-      hint: this.systemReducesMotion
+      hint: this.accessibility.systemMotionReduced()
         ? $localize`:@@site.accessibility.motion-hint-system:Your device already asks for reduced motion, and the site follows it.`
         : $localize`:@@site.accessibility.motion-hint:Stops animations, transitions and smooth scrolling.`,
     },
@@ -224,7 +219,7 @@ export class AccessibilityPanel {
       label: $localize`:@@site.accessibility.focus:Stronger focus indicator`,
       hint: $localize`:@@site.accessibility.focus-hint:A thick outline around the element the keyboard is on.`,
     },
-  ];
+  ]);
 
   /**
    * Property closeLabel
