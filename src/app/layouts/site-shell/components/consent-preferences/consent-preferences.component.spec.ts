@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { LAZY_BRICK_STYLES_HREF } from '@core/browser';
 import {
   CONSENT_CATEGORIES,
+  CONSENT_POLICY_VERSION,
   CONSENT_STORAGE_KEY,
   type ConsentCategory,
   NECESSARY_STORAGE_ITEMS,
@@ -23,6 +24,20 @@ const ANALYTICS: ConsentCategory = {
   id: 'analytics',
   label: 'Audience measurement',
   description: 'Counts visits anonymously.',
+};
+
+/**
+ * Constant VIDEOS
+ *
+ * @description
+ * A second non-essential category, for answers that differ between categories.
+ *
+ * @type {ConsentCategory}
+ */
+const VIDEOS: ConsentCategory = {
+  id: 'videos',
+  label: 'Embedded videos',
+  description: 'Plays videos from another site.',
 };
 
 /**
@@ -181,5 +196,40 @@ describe('ConsentPreferences', () => {
 
     expect(dialog().querySelector('[role="switch"]')?.getAttribute('aria-checked')).toBe('true');
     expect(consent.granted('analytics')()).toBe(true);
+  });
+
+  it('follows an answer changed in another tab while open, keeping only what the visitor toggled', async () => {
+    const fixture: ComponentFixture<ConsentPreferences> = await openPreferences([
+      ANALYTICS,
+      VIDEOS,
+    ]);
+    const consent: SiteConsent = TestBed.inject(SiteConsent);
+    button('Accept all')?.click();
+    await fixture.whenStable();
+    await consent.openPreferences();
+    await fixture.whenStable();
+    const toggles: () => HTMLButtonElement[] = () =>
+      Array.from(dialog().querySelectorAll<HTMLButtonElement>('[role="switch"]'));
+    toggles()[1]?.click();
+    await fixture.whenStable();
+
+    localStorage.setItem(
+      CONSENT_STORAGE_KEY,
+      JSON.stringify({
+        version: CONSENT_POLICY_VERSION,
+        decidedAt: new Date().toISOString(),
+        choices: { analytics: false, videos: true },
+      }),
+    );
+    window.dispatchEvent(new StorageEvent('storage', { key: CONSENT_STORAGE_KEY }));
+    await fixture.whenStable();
+    expect(
+      toggles().map((toggle: HTMLButtonElement) => toggle.getAttribute('aria-checked')),
+    ).toEqual(['false', 'false']);
+
+    button('Save my choices')?.click();
+    await fixture.whenStable();
+    expect(consent.granted('analytics')()).toBe(false);
+    expect(consent.granted('videos')()).toBe(false);
   });
 });

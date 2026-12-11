@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import {
   afterNextRender,
   Component,
@@ -67,7 +68,15 @@ import { PanelLoadError } from '../panel-load-error/panel-load-error.component';
  */
 @Component({
   selector: 'cw-site-header',
-  imports: [RouterLink, CwButton, CwLogo, NgIcon, AccessibilityPanel, PanelLoadError],
+  imports: [
+    RouterLink,
+    CwButton,
+    CwLogo,
+    NgIcon,
+    AccessibilityPanel,
+    PanelLoadError,
+    NgTemplateOutlet,
+  ],
   providers: [
     provideIcons({
       phosphorListBold,
@@ -175,6 +184,18 @@ export class SiteHeader {
    * @readonly
    */
   protected readonly accessibilityRequested: WritableSignal<boolean> = signal(false);
+
+  /**
+   * Property accessibilityStylesFailed
+   *
+   * @description
+   * Whether the last opening of the settings gave up because the brick stylesheet did not load in
+   * time; `PanelLoadError` then shows, as when the panel's code fails to load.
+   *
+   * @type {WritableSignal<boolean>}
+   * @readonly
+   */
+  protected readonly accessibilityStylesFailed: WritableSignal<boolean> = signal(false);
 
   /**
    * Property accessibility
@@ -416,14 +437,17 @@ export class SiteHeader {
    *
    * @description
    * Opens the accessibility settings panel. The first time, its code starts loading at once and
-   * the panel opens once the brick stylesheet has loaded too (`LazyBrickStyles`).
+   * the panel opens once the brick stylesheet has loaded too (`LazyBrickStyles`). When the
+   * stylesheet fails or does not load in time, the panel stays closed and an alert offers to
+   * reload the page; another press tries again.
    *
-   * @returns {Promise<void>} Settles once the panel is open.
+   * @returns {Promise<void>} Settles once the panel is open, or once it gave up.
    */
   protected async openAccessibility(): Promise<void> {
     this.accessibilityRequested.set(true);
-    await this.brickStyles.load();
-    this.accessibilityOpen.set(true);
+    const styled: boolean = await this.brickStyles.load();
+    this.accessibilityStylesFailed.set(!styled);
+    if (styled) this.accessibilityOpen.set(true);
   }
 
   /**

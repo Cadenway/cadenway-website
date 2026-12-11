@@ -87,3 +87,34 @@ test('when the preferences code fails to load, an alert and the Cookies link lea
   await link.click();
   await expect(page).toHaveURL(/\/en\/privacy#privacy-cookies$/u);
 });
+
+test('a stylesheet that stalls past the bound shows the alert, then the Cookies link leads to the policy', async ({
+  page,
+}) => {
+  test.setTimeout(40_000);
+  let release: () => void = () => undefined;
+  const released = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route('**/views-bricks.css', async (route) => {
+    await released;
+    await route.continue();
+  });
+  await page.goto('./help');
+  await page.waitForLoadState('networkidle');
+  const link = page.getByRole('contentinfo').getByRole('link', { name: 'Cookies' });
+
+  await link.click();
+  const alert = page
+    .getByRole('alert')
+    .filter({ hasText: 'The cookie preferences could not load' });
+  await expect(alert).toBeVisible({ timeout: 12_000 });
+  await expect(page.getByRole('dialog', { name: 'Cookie preferences' })).toHaveCount(0);
+
+  release();
+  await link.click();
+  await expect(page).toHaveURL(/\/en\/privacy#privacy-cookies$/u);
+  await page.waitForLoadState('networkidle');
+  await page.getByRole('contentinfo').getByRole('link', { name: 'Cookies' }).click();
+  await expect(page.getByRole('dialog', { name: 'Cookie preferences' })).toBeVisible();
+});

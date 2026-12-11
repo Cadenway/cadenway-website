@@ -315,3 +315,41 @@ test('when the settings code fails to load, an alert offers to reload the page',
   await expect(page.getByRole('dialog', { name: 'Accessibility settings' })).toHaveCount(0);
   await expect(alert.getByRole('button', { name: 'Reload the page' })).toBeVisible();
 });
+
+test('a stylesheet that stalls past the bound shows the alert, and a later press opens the settings', async ({
+  page,
+}) => {
+  test.setTimeout(40_000);
+  let release: () => void = () => undefined;
+  const released = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route('**/views-bricks.css', async (route) => {
+    await released;
+    await route.continue();
+  });
+  await page.goto('./help');
+  await page.waitForLoadState('networkidle');
+  const button = page.getByRole('button', { name: 'Accessibility settings' });
+  const dialog = page.getByRole('dialog', { name: 'Accessibility settings' });
+  const alert = page
+    .getByRole('alert')
+    .filter({ hasText: 'The accessibility settings could not load' });
+
+  await button.click();
+  await expect(alert).toBeVisible({ timeout: 12_000 });
+  await expect(dialog).toHaveCount(0);
+
+  release();
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () =>
+          document.querySelector<HTMLLinkElement>('link[href="views-bricks.css"]')?.sheet !== null,
+      ),
+    )
+    .toBe(true);
+  await button.click();
+  await expect(dialog).toBeVisible();
+  await expect(alert).toHaveCount(0);
+});

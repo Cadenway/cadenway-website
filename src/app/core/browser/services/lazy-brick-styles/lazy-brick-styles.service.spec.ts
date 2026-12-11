@@ -1,7 +1,11 @@
 import { PLATFORM_ID } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { LAZY_BRICK_STYLES_HREF } from '../../constants/lazy-brick-styles/lazy-brick-styles.constants';
+import {
+  LAZY_BRICK_STYLES_HREF,
+  LAZY_BRICK_STYLES_TIMEOUT,
+} from '../../constants/lazy-brick-styles/lazy-brick-styles.constants';
 import { LazyBrickStyles } from './lazy-brick-styles.service';
 
 /**
@@ -20,7 +24,9 @@ function links(): HTMLLinkElement[] {
 
 describe('LazyBrickStyles', () => {
   afterEach(() => {
+    vi.useRealTimers();
     for (const link of links()) link.remove();
+    TestBed.resetTestingModule();
   });
 
   it('adds the stylesheet once and resolves every caller when it has loaded', async () => {
@@ -50,6 +56,37 @@ describe('LazyBrickStyles', () => {
     expect(links()).toHaveLength(1);
     links()[0]?.dispatchEvent(new Event('load'));
     await expect(retry).resolves.toBe(true);
+  });
+
+  it('gives up after the bound, then serves the sheet that arrives late to the next call', async () => {
+    vi.useFakeTimers();
+    const styles: LazyBrickStyles = TestBed.inject(LazyBrickStyles);
+
+    const stalled: Promise<boolean> = styles.load();
+    vi.advanceTimersByTime(LAZY_BRICK_STYLES_TIMEOUT - 1);
+    const shared: Promise<boolean> = styles.load();
+    vi.advanceTimersByTime(1);
+    await expect(stalled).resolves.toBe(false);
+    await expect(shared).resolves.toBe(false);
+    expect(links()).toHaveLength(1);
+
+    const retry: Promise<boolean> = styles.load();
+    expect(links()).toHaveLength(1);
+    links()[0]?.dispatchEvent(new Event('load'));
+    await expect(retry).resolves.toBe(true);
+    await expect(styles.load()).resolves.toBe(true);
+  });
+
+  it('answers at once once a sheet that arrived after the bound has loaded', async () => {
+    vi.useFakeTimers();
+    const styles: LazyBrickStyles = TestBed.inject(LazyBrickStyles);
+
+    const stalled: Promise<boolean> = styles.load();
+    vi.advanceTimersByTime(LAZY_BRICK_STYLES_TIMEOUT);
+    await expect(stalled).resolves.toBe(false);
+    links()[0]?.dispatchEvent(new Event('load'));
+
+    await expect(styles.load()).resolves.toBe(true);
   });
 
   it('adds nothing during prerender', async () => {

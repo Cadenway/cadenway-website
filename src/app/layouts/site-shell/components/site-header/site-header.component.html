@@ -49,10 +49,16 @@
       @defer (when accessibilityRequested()) {
         <cw-accessibility-panel [(open)]="accessibilityOpen" />
       } @error {
+        <ng-container [ngTemplateOutlet]="accessibilityError" />
+      }
+      @if (accessibilityStylesFailed()) {
+        <ng-container [ngTemplateOutlet]="accessibilityError" />
+      }
+      <ng-template #accessibilityError>
         <div class="absolute inset-x-4 top-full z-50 mt-2 sm:left-auto sm:w-96">
           <cw-panel-load-error [message]="accessibilityLoadError" />
         </div>
-      }
+      </ng-template>
       <button
         cwButton
         variant="ghost"

@@ -284,6 +284,26 @@ describe('SiteConsent', () => {
     expect(consent.bannerVisible()).toBe(false);
   });
 
+  it('keeps the preferences closed and reports it when their styles fail, then tries again', async () => {
+    const consent: SiteConsent = consentWith({ categories: [ANALYTICS] });
+    consent.sync();
+
+    const failed: Promise<void> = consent.openPreferences();
+    for (const link of document.head.querySelectorAll(`link[href="${LAZY_BRICK_STYLES_HREF}"]`)) {
+      link.dispatchEvent(new Event('error'));
+    }
+    await failed;
+    expect(consent.preferencesOpen()).toBe(false);
+    expect(consent.preferencesFailed()).toBe(true);
+    expect(consent.preferencesAvailable()).toBe(false);
+
+    const retried: Promise<void> = consent.openPreferences();
+    await loadBrickStyles();
+    await retried;
+    expect(consent.preferencesOpen()).toBe(true);
+    expect(consent.preferencesFailed()).toBe(false);
+  });
+
   it('keeps a valid stored answer', () => {
     storeRecord({});
     const consent: SiteConsent = consentWith({ categories: [ANALYTICS] });

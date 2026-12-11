@@ -1,4 +1,13 @@
-import { Component, effect, inject, signal, untracked, type WritableSignal } from '@angular/core';
+import {
+  Component,
+  computed,
+  effect,
+  inject,
+  type Signal,
+  signal,
+  untracked,
+  type WritableSignal,
+} from '@angular/core';
 import { CwButton } from '@cadenway/ui/components/button';
 import {
   CwDialog,
@@ -53,18 +62,33 @@ export class ConsentPreferences {
   protected readonly consent: SiteConsent = inject(SiteConsent);
 
   /**
-   * Property choices
+   * Property edits
    *
    * @description
-   * The switches' state before it is saved, by category id; reset to the recorded answer each time
-   * the dialog opens.
+   * The switches the visitor toggled since the dialog opened, by category id; emptied each time it
+   * opens.
    *
    * @type {WritableSignal<Readonly<Record<string, boolean>>>}
    * @readonly
    */
-  protected readonly choices: WritableSignal<Readonly<Record<string, boolean>>> = signal(
-    this.recorded(),
-  );
+  private readonly edits: WritableSignal<Readonly<Record<string, boolean>>> = signal({});
+
+  /**
+   * Property choices
+   *
+   * @description
+   * The switches' state before it is saved, by category id: the visitor's toggles in this dialog,
+   * and the recorded answer for every other category. The recorded part follows the consent live,
+   * so an answer changed in another tab while the dialog is open shows at once and a save never
+   * grants again a category withdrawn there unless the visitor turns it on here.
+   *
+   * @type {Signal<Readonly<Record<string, boolean>>>}
+   * @readonly
+   */
+  protected readonly choices: Signal<Readonly<Record<string, boolean>>> = computed(() => ({
+    ...this.recorded(),
+    ...this.edits(),
+  }));
 
   /**
    * Property kinds
@@ -97,8 +121,8 @@ export class ConsentPreferences {
    * Constructor
    *
    * @description
-   * Tells the consent that the dialog's code has loaded, then starts the switches again from the
-   * recorded answer each time the dialog opens, so a change left unsaved is dropped.
+   * Tells the consent that the dialog's code has loaded, then forgets the visitor's toggles each
+   * time the dialog opens, so a change left unsaved is dropped.
    *
    * @constructor
    */
@@ -107,7 +131,7 @@ export class ConsentPreferences {
     effect(() => {
       if (!this.consent.preferencesOpen()) return;
       untracked(() => {
-        this.choices.set(this.recorded());
+        this.edits.set({});
       });
     });
   }
@@ -124,8 +148,8 @@ export class ConsentPreferences {
    * @param {boolean} on - Whether it is now accepted.
    */
   protected choose(category: string, on: boolean): void {
-    this.choices.update((choices: Readonly<Record<string, boolean>>) => ({
-      ...choices,
+    this.edits.update((edits: Readonly<Record<string, boolean>>) => ({
+      ...edits,
       [category]: on,
     }));
   }

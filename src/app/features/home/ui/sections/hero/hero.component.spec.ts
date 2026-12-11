@@ -161,4 +161,40 @@ describe('HomeHero', () => {
     expect(button?.getAttribute('aria-pressed')).toBe('false');
     expect(button?.textContent.trim()).toBe('Pause');
   });
+
+  it('keeps a pause the visitor chose through a motion preference cycle, and resumes on demand', async () => {
+    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+    vi.stubGlobal('matchMedia', () => ({
+      matches: false,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }));
+    const fixture: ComponentFixture<HomeHero> = TestBed.createComponent(HomeHero);
+    const host: HTMLElement = fixture.nativeElement as HTMLElement;
+    await fixture.whenStable();
+    const accessibility: SiteAccessibility = TestBed.inject(SiteAccessibility);
+    const button: HTMLButtonElement | null = host.querySelector('button[aria-pressed]');
+    const pressed: () => string | null | undefined = () => button?.getAttribute('aria-pressed');
+
+    button?.click();
+    await fixture.whenStable();
+    expect(pressed()).toBe('true');
+    accessibility.setSwitch('reducedMotion', true);
+    await fixture.whenStable();
+    accessibility.setSwitch('reducedMotion', false);
+    await fixture.whenStable();
+    expect(pressed()).toBe('true');
+
+    accessibility.setSwitch('reducedMotion', true);
+    await fixture.whenStable();
+    button?.click();
+    await fixture.whenStable();
+    expect(pressed()).toBe('false');
+    accessibility.setSwitch('reducedMotion', false);
+    await fixture.whenStable();
+    expect(pressed()).toBe('false');
+    accessibility.setSwitch('reducedMotion', true);
+    await fixture.whenStable();
+    expect(pressed()).toBe('true');
+  });
 });

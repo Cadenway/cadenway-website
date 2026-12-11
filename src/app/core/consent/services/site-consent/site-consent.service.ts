@@ -199,18 +199,42 @@ export class SiteConsent {
   private readonly loaded: WritableSignal<boolean> = signal(false);
 
   /**
+   * Property stylesFailed
+   *
+   * @description
+   * Whether the last opening gave up because the brick stylesheet did not load in time.
+   *
+   * @type {WritableSignal<boolean>}
+   * @readonly
+   */
+  private readonly stylesFailed: WritableSignal<boolean> = signal(false);
+
+  /**
+   * Property preferencesFailed
+   *
+   * @description
+   * Read-only view of whether the preferences could not open for want of their styles; the shell
+   * then shows `PanelLoadError`, as it does when their code fails to load.
+   *
+   * @type {Signal<boolean>}
+   * @readonly
+   */
+  public readonly preferencesFailed: Signal<boolean> = this.stylesFailed.asReadonly();
+
+  /**
    * Property preferencesAvailable
    *
    * @description
    * Whether opening the preferences in place can work: before they were first asked for, or once
-   * their code has loaded. False while the code is loading or after it failed to load, when the
-   * Cookies link should lead to the privacy policy instead.
+   * their code has loaded, and unless their styles failed to load. False while the code is loading
+   * or after it or the styles failed, when the Cookies link should lead to the privacy policy
+   * instead.
    *
    * @type {Signal<boolean>}
    * @readonly
    */
   public readonly preferencesAvailable: Signal<boolean> = computed(
-    () => !this.requested() || this.loaded(),
+    () => (!this.requested() || this.loaded()) && !this.stylesFailed(),
   );
 
   /**
@@ -412,14 +436,17 @@ export class SiteConsent {
    *
    * @description
    * Opens the preferences dialog. The first time, its code starts loading at once and the dialog
-   * opens once the brick stylesheet has loaded too (`LazyBrickStyles`).
+   * opens once the brick stylesheet has loaded too (`LazyBrickStyles`). When the stylesheet fails
+   * or does not load in time, the dialog stays closed and `preferencesFailed()` turns true; a later
+   * call tries again.
    *
-   * @returns {Promise<void>} Settles once the dialog is open.
+   * @returns {Promise<void>} Settles once the dialog is open, or once it gave up.
    */
   public async openPreferences(): Promise<void> {
     this.requested.set(true);
-    await this.brickStyles.load();
-    this.preferencesOpen.set(true);
+    const styled: boolean = await this.brickStyles.load();
+    this.stylesFailed.set(!styled);
+    if (styled) this.preferencesOpen.set(true);
   }
 
   /**

@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import {
   afterNextRender,
   Component,
@@ -47,7 +48,8 @@ import { SiteHeader } from './components/site-header/site-header.component';
  * signals, so their code loads only when shown: never while no non-essential category is declared
  * and the preferences stay closed. Neither renders in the prerendered page. The banner stays while
  * the preferences are open, behind their modal dialog, which gives the focus back to its button
- * on closing. When the preferences' code fails to load, `PanelLoadError` says so, with a reload
+ * on closing. When the preferences' code fails to load, or their brick stylesheet fails or does
+ * not load in time (`SiteConsent.preferencesFailed()`), `PanelLoadError` says so, with a reload
  * button and a link to the cookies section of the privacy policy, which the footer's Cookies link
  * then follows too.
  */
@@ -60,6 +62,7 @@ import { SiteHeader } from './components/site-header/site-header.component';
     ConsentBanner,
     ConsentPreferences,
     PanelLoadError,
+    NgTemplateOutlet,
   ],
   host: { class: 'flex min-h-dvh flex-col' },
   templateUrl: './site-shell.component.html',
