@@ -183,7 +183,7 @@ export interface PlanOffer {
  * (`components/billing-plans.yaml`, example `AtelierNordCatalog`): Free (`free`) includes ten
  * members, 5 GB and 10,000 API calls a month; Pro (`team`) costs 6 EUR per member per month billed monthly,
  * or 60 EUR per member per year (shown as 5 EUR a month), with 100 GB and 500,000 API calls a month;
- * Business (`enterprise`) is sold on quote. Every amount excludes taxes. The hero's fine print and the pricing
+ * Business (`enterprise`) is sold on quote, with 1 TB. Every amount excludes taxes. The hero's fine print and the pricing
  * section read their numbers here.
  *
  * @type {Readonly<Record<PlanKey, PlanOffer>>}
@@ -210,7 +210,7 @@ export const PLAN_CATALOG: Readonly<Record<PlanKey, PlanOffer>> = {
     plan: 'enterprise',
     name: 'Business',
     availability: 'contact-sales',
-    limits: { seatLimit: null, storageByteLimit: null, apiCallsPerMonth: null },
+    limits: { seatLimit: null, storageByteLimit: 1_000_000_000_000, apiCallsPerMonth: null },
     prices: {},
   },
 };

@@ -89,4 +89,9 @@ test('a click on the pause button before the window hydrates is applied once, an
   const frame = await live.innerText();
   await page.waitForTimeout(2_700);
   expect(await live.innerText(), 'the paused window does not advance').toBe(frame);
+
+  await page.locator('figure button[aria-pressed="true"]').click();
+  await expect
+    .poll(() => live.innerText(), { timeout: 8_000, message: 'the resumed window advances' })
+    .not.toBe(frame);
 });

@@ -74,4 +74,26 @@ test('a click on the French pause button before the window hydrates is applied o
   const frame = await live.innerText();
   await page.waitForTimeout(2_700);
   expect(await live.innerText(), 'the paused window does not advance').toBe(frame);
+
+  await page.locator('figure button[aria-pressed="true"]').click();
+  await expect
+    .poll(() => live.innerText(), { timeout: 8_000, message: 'the resumed window advances' })
+    .not.toBe(frame);
 });
+
+for (const width of [760, 900]) {
+  test(`the French pause and resume button stays whole at ${width} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('./');
+    const figure = page.locator('section#top figure');
+    const button = figure.locator('button[aria-pressed]');
+
+    for (const label of [fr('home.hero.pause'), fr('home.hero.resume')]) {
+      await expect(button).toHaveAccessibleName(label);
+      const box = await button.boundingBox();
+      const frame = await figure.boundingBox();
+      expect(box && frame && box.x + box.width <= frame.x + frame.width - 1, label).toBe(true);
+      await button.click();
+    }
+  });
+}
