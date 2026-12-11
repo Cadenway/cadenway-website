@@ -233,6 +233,38 @@ test('an arrow key on the billing switch before the page boots selects Monthly a
   expect(errors).toEqual([]);
 });
 
+test('a click on Yearly after an arrow key before the page boots leaves the selection, focus and tab stop on Yearly', async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on('console', (message) => {
+    if (message.type() === 'error' || /NG0\d{3}/u.test(message.text())) errors.push(message.text());
+  });
+  page.on('pageerror', (error) => errors.push(error.message));
+  const scripts = await holdScripts(page);
+  await page.goto('./', { waitUntil: 'commit' });
+  const section = page.locator('section#pricing');
+  const team = section.locator('article[aria-labelledby="home-pricing-plan-team"]');
+  const monthly = section.getByRole('radio', { name: 'Monthly' });
+  const yearly = section.getByRole('radio', { name: /Yearly/u });
+  await expect(yearly).toBeVisible();
+
+  await yearly.focus();
+  await page.keyboard.press('ArrowLeft');
+  await yearly.click();
+  expect(scripts.held(), 'the application has not booted yet').toBeGreaterThan(0);
+  scripts.release();
+  await page.waitForLoadState('networkidle');
+
+  await expect(yearly).toHaveAttribute('aria-checked', 'true');
+  await expect(monthly).toHaveAttribute('aria-checked', 'false');
+  await expect(yearly).toBeFocused();
+  await expect(yearly).toHaveAttribute('tabindex', '0');
+  await expect(monthly).toHaveAttribute('tabindex', '-1');
+  await expect(team.locator('b')).toHaveText('€5');
+  expect(errors).toEqual([]);
+});
+
 test('an arrow key pressed before the page boots reprices without taking the focus back from the members field', async ({
   page,
 }) => {
