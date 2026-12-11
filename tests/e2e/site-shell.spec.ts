@@ -62,15 +62,40 @@ test('the skip link keeps the query of the address', async ({ page }) => {
   await expect(page.getByRole('main')).toBeFocused();
 });
 
-test('before the scripts run, the skip link keeps the query of the address', async ({ page }) => {
-  await page.route(/\/main(?:-[^/]*)?\.js$/u, (route) => route.abort());
-  await page.goto('./privacy?ref=newsletter');
-
-  await expect(page.locator('a[data-skip-link]')).toHaveAttribute(
-    'href',
-    /\/privacy\?ref=newsletter#main$/u,
-  );
+test('before the scripts run, the skip link stays in the page with its query', async ({ page }) => {
+  let release: () => void = () => undefined;
+  const held: Promise<void> = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route(/\/main(?:-[^/]*)?\.js$/u, async (route) => {
+    await held;
+    await route.continue();
+  });
+  let documents = 0;
+  page.on('request', (request) => {
+    if (request.resourceType() === 'document') documents += 1;
+  });
+  await page.goto('./privacy?ref=newsletter', { waitUntil: 'commit' });
+  await expect(page.locator('a[data-skip-link]')).toBeAttached();
   await expect(page.getByRole('button', { name: 'Switch to dark theme' })).toBeDisabled();
+
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Enter');
+
+  await expect(page).toHaveURL(/\/privacy\?ref=newsletter#main$/u);
+  await expect(page.getByRole('main')).toBeFocused();
+  expect(documents).toBe(1);
+  release();
+});
+
+test('a link to the page already shown moves the focus to its content', async ({ page }) => {
+  await page.goto('./help');
+  await page.waitForLoadState('networkidle');
+
+  await page.getByRole('contentinfo').getByRole('link', { name: 'Help' }).focus();
+  await page.keyboard.press('Enter');
+
+  await expect(page.getByRole('main')).toBeFocused();
 });
 
 test('the header stays at the top of the viewport while the page scrolls', async ({ page }) => {
@@ -152,6 +177,16 @@ test.describe('with a dark system preference', () => {
 
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 } });
+
+  test('the create-a-workspace button stays in the header with the menu closed', async ({
+    page,
+  }) => {
+    await page.goto('./help');
+
+    await expect(
+      page.getByRole('banner').getByRole('link', { name: 'Create a workspace' }).first(),
+    ).toBeVisible();
+  });
 
   test('the menu opens, locks the page scroll and closes on Escape', async ({ page }) => {
     await page.goto('./help');
