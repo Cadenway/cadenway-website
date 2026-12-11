@@ -75,7 +75,7 @@ async function loadBrickStyles(): Promise<void> {
     LAZY_BRICK_STYLES_SENTINEL,
     String(LAZY_BRICK_STYLES_VERSION),
   );
-  for (const link of document.head.querySelectorAll(`link[href="${LAZY_BRICK_STYLES_HREF}"]`)) {
+  for (const link of document.head.querySelectorAll(`link[href^="${LAZY_BRICK_STYLES_HREF}"]`)) {
     link.dispatchEvent(new Event('load'));
   }
   await new Promise<void>((resolve) => {
@@ -107,7 +107,7 @@ describe('ConsentBanner', () => {
 
   afterEach(() => {
     Reflect.deleteProperty(navigator, 'locks');
-    for (const link of document.head.querySelectorAll(`link[href="${LAZY_BRICK_STYLES_HREF}"]`)) {
+    for (const link of document.head.querySelectorAll(`link[href^="${LAZY_BRICK_STYLES_HREF}"]`)) {
       link.remove();
     }
     localStorage.clear();

@@ -104,9 +104,8 @@ for one policy version; a page left open drops it at its deadline (a timer, chec
 page shows), so `granted` turns false without a reload. A tab never removes a stored answer it
 cannot read: it may come from a newer policy version saved by another tab, so it only counts as
 no answer until the visitor answers again. A save records only the categories the visitor changed,
-on top of the latest stored answer, so a withdrawal stored by another tab survives. Each category
-carries when it was last changed (`updatedAt`), and a category the visitor did not touch keeps the
-most recent of the stored and in-memory choices, a refusal winning a tie. The read, merge and write
+on top of the stored answer read under the lock, which is the authority for every untouched
+category (no clock comparison), so a withdrawal stored by another tab survives. The read, merge and write
 of a save run under the `cw-consent` Web Locks lock (`CONSENT_LOCK_NAME`), so two tabs saving at
 once take turns. Every browser the site targets has offered that API since 2022; where it is
 missing (an insecure context, an older browser) or the browser refuses the lock, a save could

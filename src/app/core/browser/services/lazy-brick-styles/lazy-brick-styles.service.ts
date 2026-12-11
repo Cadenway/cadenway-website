@@ -18,11 +18,13 @@ import { BrowserEnvironment } from '../browser-environment/browser-environment.s
  *
  * During prerender `load()` resolves at once and adds nothing. A wait lasts at most
  * `LAZY_BRICK_STYLES_TIMEOUT`: past it, or when the sheet fails, `load()` resolves false and the
- * panel shows `PanelLoadError` (reload the page) instead of opening unstyled. The next call waits
- * again: for the same sheet when it is still loading, which may arrive later and then serves
- * every call at once, or for a new one when the previous one failed and was removed. A sheet that
- * loads but declares another version than `LAZY_BRICK_STYLES_VERSION` (the sheet of another
- * deployment) counts as failed and is removed too, so a later call fetches it again.
+ * panel shows `PanelLoadError` (reload the page) instead of opening unstyled. A sheet that arrives
+ * late, before the next call, still serves every later call at once. Otherwise the next call
+ * replaces the link with a fresh one whose address carries `?retry=<n>`, so the browser sends a new
+ * request instead of waiting on the stalled one; the superseded link's late `load` or `error`
+ * counts for nothing. A sheet that loads but declares another version than
+ * `LAZY_BRICK_STYLES_VERSION` (the sheet of another deployment) counts as failed and is removed
+ * too, so a later call fetches it again.
  */
 @Service()
 export class LazyBrickStyles {
@@ -42,11 +44,22 @@ export class LazyBrickStyles {
    * Property link
    *
    * @description
-   * The stylesheet's link once added, or null before and after a failure.
+   * The stylesheet's current link once added, or null before and after a failure. Only its events
+   * count; a link it replaced is ignored.
    *
    * @type {HTMLLinkElement | null}
    */
   private link: HTMLLinkElement | null = null;
+
+  /**
+   * Property attempts
+   *
+   * @description
+   * How many links were added, which numbers the `?retry=<n>` of each new one after the first.
+   *
+   * @type {number}
+   */
+  private attempts: number = 0;
 
   /**
    * Property loaded
@@ -74,8 +87,9 @@ export class LazyBrickStyles {
    * Method load
    *
    * @description
-   * Adds the stylesheet to the document the first time (and again after a failure), then waits
-   * until it has loaded, for `LAZY_BRICK_STYLES_TIMEOUT` at most.
+   * Adds the stylesheet to the document, the first time and on every call after a failure or a
+   * timeout (replacing a stalled link with a fresh request), then waits until it has loaded, for
+   * `LAZY_BRICK_STYLES_TIMEOUT` at most.
    *
    * @returns {Promise<boolean>} Resolves true once the styles apply (or during prerender), false
    * when the sheet failed or did not load in time.
@@ -85,7 +99,7 @@ export class LazyBrickStyles {
     if (view === null) return Promise.resolve(true);
     if (this.loaded) return Promise.resolve(true);
     this.pending ??= new Promise<boolean>((resolve) => {
-      const link: HTMLLinkElement = this.link ?? this.addLink(view.document);
+      const link: HTMLLinkElement = this.addLink(view.document);
       const settle: (styled: boolean) => void = (styled: boolean): void => {
         view.clearTimeout(timer);
         link.removeEventListener('load', onLoad);
@@ -110,21 +124,29 @@ export class LazyBrickStyles {
    * Method addLink
    *
    * @description
-   * Adds the stylesheet's link, which records its load when the sheet declares the expected
-   * version, and removes itself when it fails or declares another one.
+   * Adds a fresh stylesheet link in place of the current one, if any: the first has the plain
+   * address, each later one a `?retry=<n>` query so the browser requests it again. While it is
+   * the current link, it records its load when the sheet declares the expected version, and
+   * removes itself when it fails or declares another one.
    *
    * @param {Document} document - The page's document.
    * @returns {HTMLLinkElement} The added link.
    */
   private addLink(document: Document): HTMLLinkElement {
+    this.link?.remove();
+    const attempt: number = this.attempts;
+    this.attempts += 1;
     const link: HTMLLinkElement = document.createElement('link');
     link.rel = 'stylesheet';
-    link.href = LAZY_BRICK_STYLES_HREF;
+    link.href =
+      attempt === 0 ? LAZY_BRICK_STYLES_HREF : `${LAZY_BRICK_STYLES_HREF}?retry=${String(attempt)}`;
     const drop: () => void = (): void => {
+      if (this.link !== link) return;
       link.remove();
       this.link = null;
     };
     link.addEventListener('load', () => {
+      if (this.link !== link) return;
       const version: string =
         document.defaultView
           ?.getComputedStyle(document.documentElement)

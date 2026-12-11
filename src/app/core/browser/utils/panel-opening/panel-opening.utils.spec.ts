@@ -73,7 +73,7 @@ function loadStyles(): void {
     LAZY_BRICK_STYLES_SENTINEL,
     String(LAZY_BRICK_STYLES_VERSION),
   );
-  for (const link of document.head.querySelectorAll(`link[href="${LAZY_BRICK_STYLES_HREF}"]`)) {
+  for (const link of document.head.querySelectorAll(`link[href^="${LAZY_BRICK_STYLES_HREF}"]`)) {
     link.dispatchEvent(new Event('load'));
   }
 }
@@ -81,7 +81,7 @@ function loadStyles(): void {
 describe('PanelOpening', () => {
   afterEach(() => {
     vi.useRealTimers();
-    for (const link of document.head.querySelectorAll(`link[href="${LAZY_BRICK_STYLES_HREF}"]`)) {
+    for (const link of document.head.querySelectorAll(`link[href^="${LAZY_BRICK_STYLES_HREF}"]`)) {
       link.remove();
     }
     TestBed.resetTestingModule();

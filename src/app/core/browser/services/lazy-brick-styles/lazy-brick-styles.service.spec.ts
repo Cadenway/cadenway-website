@@ -20,7 +20,7 @@ import { LazyBrickStyles } from './lazy-brick-styles.service';
  */
 function links(): HTMLLinkElement[] {
   return [
-    ...document.head.querySelectorAll<HTMLLinkElement>(`link[href="${LAZY_BRICK_STYLES_HREF}"]`),
+    ...document.head.querySelectorAll<HTMLLinkElement>(`link[href^="${LAZY_BRICK_STYLES_HREF}"]`),
   ];
 }
 
@@ -76,22 +76,35 @@ describe('LazyBrickStyles', () => {
     await expect(retry).resolves.toBe(true);
   });
 
-  it('gives up after the bound, then serves the sheet that arrives late to the next call', async () => {
+  it('gives up after the bound, then requests a fresh sheet on the next call and ignores the stalled one', async () => {
     vi.useFakeTimers();
     const styles: LazyBrickStyles = TestBed.inject(LazyBrickStyles);
 
     const stalled: Promise<boolean> = styles.load();
+    const first: HTMLLinkElement = links()[0];
+    expect(first.getAttribute('href')).toBe(LAZY_BRICK_STYLES_HREF);
     vi.advanceTimersByTime(LAZY_BRICK_STYLES_TIMEOUT - 1);
     const shared: Promise<boolean> = styles.load();
     vi.advanceTimersByTime(1);
     await expect(stalled).resolves.toBe(false);
     await expect(shared).resolves.toBe(false);
-    expect(links()).toHaveLength(1);
 
     const retry: Promise<boolean> = styles.load();
     expect(links()).toHaveLength(1);
+    expect(links()[0]?.getAttribute('href')).toBe(`${LAZY_BRICK_STYLES_HREF}?retry=1`);
+    expect(first.isConnected).toBe(false);
+    first.dispatchEvent(new Event('load'));
+    first.dispatchEvent(new Event('error'));
+    expect(links()).toHaveLength(1);
+    vi.advanceTimersByTime(LAZY_BRICK_STYLES_TIMEOUT);
+    await expect(retry).resolves.toBe(false);
+
+    const again: Promise<boolean> = styles.load();
+    expect(links().map((link: HTMLLinkElement) => link.getAttribute('href'))).toEqual([
+      `${LAZY_BRICK_STYLES_HREF}?retry=2`,
+    ]);
     links()[0]?.dispatchEvent(new Event('load'));
-    await expect(retry).resolves.toBe(true);
+    await expect(again).resolves.toBe(true);
     await expect(styles.load()).resolves.toBe(true);
   });
 

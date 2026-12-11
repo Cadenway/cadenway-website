@@ -158,7 +158,7 @@ async function loadBrickStyles(): Promise<void> {
     LAZY_BRICK_STYLES_SENTINEL,
     String(LAZY_BRICK_STYLES_VERSION),
   );
-  for (const link of document.head.querySelectorAll(`link[href="${LAZY_BRICK_STYLES_HREF}"]`)) {
+  for (const link of document.head.querySelectorAll(`link[href^="${LAZY_BRICK_STYLES_HREF}"]`)) {
     link.dispatchEvent(new Event('load'));
   }
   await new Promise<void>((resolve) => {
@@ -230,7 +230,7 @@ describe('SiteConsent', () => {
   });
 
   afterEach(() => {
-    for (const link of document.head.querySelectorAll(`link[href="${LAZY_BRICK_STYLES_HREF}"]`)) {
+    for (const link of document.head.querySelectorAll(`link[href^="${LAZY_BRICK_STYLES_HREF}"]`)) {
       link.remove();
     }
     Reflect.deleteProperty(navigator, 'locks');
@@ -330,7 +330,6 @@ describe('SiteConsent', () => {
       version: CONSENT_POLICY_VERSION,
       decidedAt: '2026-12-11T10:00:00.000Z',
       choices: { analytics: true },
-      updatedAt: { analytics: '2026-12-11T10:00:00.000Z' },
     });
   });
 
@@ -384,7 +383,7 @@ describe('SiteConsent', () => {
     consent.sync();
 
     const failed: Promise<boolean> = consent.openPreferences();
-    for (const link of document.head.querySelectorAll(`link[href="${LAZY_BRICK_STYLES_HREF}"]`)) {
+    for (const link of document.head.querySelectorAll(`link[href^="${LAZY_BRICK_STYLES_HREF}"]`)) {
       link.dispatchEvent(new Event('error'));
     }
     await failed;
@@ -606,17 +605,26 @@ describe('SiteConsent', () => {
     },
   );
 
-  it('reads a record stored before per-category instants as made at its decision', () => {
-    storeRecord({ decidedAt: '2026-12-11T09:00:00.000Z', choices: { analytics: true } });
-    vi.useFakeTimers({ now: new Date('2026-12-11T10:00:00Z'), toFake: ['Date'] });
-    const consent: SiteConsent = consentWith({ categories: [ANALYTICS, VIDEOS] });
-    consent.sync();
+  it('keeps a withdrawal stored after the clock went back when another tab saves an unrelated edit', async () => {
+    serialLocks();
+    vi.useFakeTimers({ now: new Date('2026-12-11T10:05:00Z'), toFake: ['Date'] });
+    const tabA: SiteConsent = consentWith({ categories: [ANALYTICS, VIDEOS] });
+    tabA.sync();
+    await tabA.save({ analytics: true, videos: false });
+    const [tabB, injector]: [SiteConsent, EnvironmentInjector] = secondTab();
+    tabB.sync();
+    expect(tabB.granted('analytics')()).toBe(true);
 
-    void consent.save({ videos: true });
+    vi.setSystemTime(new Date('2026-12-11T10:00:00Z'));
+    await tabA.save({ analytics: false });
+    await tabB.save({ videos: true });
+
     expect(JSON.parse(localStorage.getItem(CONSENT_STORAGE_KEY) ?? 'null')).toMatchObject({
-      choices: { analytics: true, videos: true },
-      updatedAt: { analytics: '2026-12-11T09:00:00.000Z', videos: '2026-12-11T10:00:00.000Z' },
+      choices: { analytics: false, videos: true },
     });
+    expect(tabB.granted('analytics')()).toBe(false);
+    expect(tabB.granted('videos')()).toBe(true);
+    injector.destroy();
   });
 
   it('never restores an answer another tab erased', () => {
