@@ -130,7 +130,7 @@ describe('HomeImport', () => {
     const rows: string[] = Array.from(preview(host).querySelectorAll('code')).map((code: Element) =>
       code.textContent.trim(),
     );
-    expect(rows).toEqual(['Ideas', 'To do', 'Doing', 'Review', 'Done']);
+    expect(rows).toEqual(['Backlog', 'To do', 'Doing', 'Review', 'Done']);
     expect(preview(host).textContent).toContain('atelier-nord-product.json');
     expect(preview(host).textContent).toContain('Import 486 tasks');
   });

@@ -127,7 +127,7 @@ test('each source button shows its own mapping', async ({ page }) => {
 });
 
 test.describe('on a phone', () => {
-  test.use({ viewport: { width: 390, height: 844 } });
+  test.use({ viewport: { width: 320, height: 844 } });
 
   test('the preview drops its ready badge and keeps the mapping', async ({ page }) => {
     await page.goto('./');
@@ -138,12 +138,19 @@ test.describe('on a phone', () => {
     await expect(preview).toContainText('Import 912 tasks');
   });
 
-  test('the CSV mapping shows every source value whole', async ({ page }) => {
+  test('the CSV mapping shows every source value and person whole', async ({ page }) => {
     await page.goto('./');
     await page.waitForLoadState('networkidle');
     const section = page.locator('section#import');
     await section.getByRole('button', { name: 'CSV' }).click();
-    const values = section.locator('[data-import-preview] code');
+    const values = section
+      .locator('[data-import-preview] code')
+      .or(
+        section
+          .locator('[data-import-preview]')
+          .getByText('Camille Martin', { exact: true })
+          .last(),
+      );
 
     await expect(values.filter({ hasText: 'camille@atelier-nord.fr' })).toBeVisible();
     for (const value of await values.all()) {

@@ -20,8 +20,8 @@
           class="mt-4.5 max-w-[60ch] text-[17px] leading-[1.6] text-pretty text-muted-foreground"
           i18n="@@home.import.lede"
         >
-          Drop a Trello or Jira export, or any CSV file. Cadenway matches the statuses and the
-          people on its own, then everything is created at once.
+          Drop a Trello or Jira export, or any CSV file with a header row. Cadenway matches the
+          statuses and the people on its own, then everything is created at once.
         </p>
       </div>
     }
@@ -99,7 +99,7 @@
                     ><cw-avatar size="xs" [name]="row.to"
                   /></span>
                 }
-                <span class="truncate">{{ row.to }}</span>
+                <span class="min-w-0 wrap-anywhere min-[760px]:truncate">{{ row.to }}</span>
               </span>
             </div>
           }
