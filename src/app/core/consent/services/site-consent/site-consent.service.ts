@@ -10,6 +10,7 @@ import {
 
 import { BrowserEnvironment, PanelOpening } from '@core/browser';
 import {
+  CONSENT_LOCK_NAME,
   CONSENT_POLICY_VERSION,
   CONSENT_STORAGE_KEY,
   CONSENT_VALIDITY_MONTHS,
@@ -264,6 +265,17 @@ export class SiteConsent {
    * @type {number | null}
    */
   private expiryTimer: number | null = null;
+
+  /**
+   * Property listening
+   *
+   * @description
+   * Aborts the window and document listeners `sync` adds, when the application is destroyed.
+   *
+   * @type {AbortController}
+   * @readonly
+   */
+  private readonly listening: AbortController = new AbortController();
   // #endregion
 
   // #region Constructor
@@ -271,12 +283,13 @@ export class SiteConsent {
    * Constructor
    *
    * @description
-   * Clears the expiry timeout when the application is destroyed.
+   * Clears the expiry timeout and removes the listeners when the application is destroyed.
    *
    * @constructor
    */
   public constructor() {
     inject(DestroyRef).onDestroy(() => {
+      this.listening.abort();
       if (this.expiryTimer !== null) this.browser.window?.clearTimeout(this.expiryTimer);
     });
   }
@@ -328,7 +341,8 @@ export class SiteConsent {
    * the answer is dropped when it expires: a timer runs to its deadline, and the deadline is checked
    * again when the page shows again (`visibilitychange`, `pageshow`), since a sleeping device or
    * a page in the back-forward cache delays timers. Call it from `afterNextRender`; it does nothing
-   * during prerender, and reads the storage once.
+   * during prerender, and reads the storage once. Each change from another tab is merged with the
+   * answer this tab holds (`reconcile`).
    */
   public sync(): void {
     if (!this.browser.isBrowser || this.following) return;
@@ -336,17 +350,31 @@ export class SiteConsent {
     this.apply(this.stored());
     this.synced.set(true);
     const view: Window | null = this.browser.window;
-    view?.addEventListener('storage', (event: StorageEvent) => {
-      if (event.key !== CONSENT_STORAGE_KEY && event.key !== null) return;
-      this.apply(this.stored());
-      this.confirmWithdrawals();
-    });
-    view?.addEventListener('pageshow', () => {
-      this.expire();
-    });
-    view?.document.addEventListener('visibilitychange', () => {
-      if (view.document.visibilityState === 'visible') this.expire();
-    });
+    const signal: AbortSignal = this.listening.signal;
+    view?.addEventListener(
+      'storage',
+      (event: StorageEvent) => {
+        if (event.key !== CONSENT_STORAGE_KEY && event.key !== null) return;
+        void this.browser.exclusive(CONSENT_LOCK_NAME, () => {
+          this.reconcile();
+        });
+      },
+      { signal },
+    );
+    view?.addEventListener(
+      'pageshow',
+      () => {
+        this.expire();
+      },
+      { signal },
+    );
+    view?.document.addEventListener(
+      'visibilitychange',
+      () => {
+        if (view.document.visibilityState === 'visible') this.expire();
+      },
+      { signal },
+    );
   }
 
   /**
@@ -354,9 +382,11 @@ export class SiteConsent {
    *
    * @description
    * Accepts every declared category and closes the banner and the preferences.
+   *
+   * @returns {Promise<void>} Settles once the answer is saved, as `save` describes.
    */
-  public acceptAll(): void {
-    this.save(
+  public acceptAll(): Promise<void> {
+    return this.save(
       Object.fromEntries(this.categories.map((entry: ConsentCategory) => [entry.id, true])),
     );
   }
@@ -367,9 +397,11 @@ export class SiteConsent {
    * @description
    * Refuses every declared category and closes the banner and the preferences. With no category
    * declared, it records that the visitor saw the information banner.
+   *
+   * @returns {Promise<void>} Settles once the answer is saved, as `save` describes.
    */
-  public rejectAll(): void {
-    this.save(
+  public rejectAll(): Promise<void> {
+    return this.save(
       Object.fromEntries(this.categories.map((entry: ConsentCategory) => [entry.id, false])),
     );
   }
@@ -379,9 +411,16 @@ export class SiteConsent {
    *
    * @description
    * Records the visitor's edits for the current policy version, now, on top of the latest stored
-   * answer: a category the visitor did not touch keeps its stored value, so a withdrawal made in
-   * another tab survives. Then closes the banner and the preferences. Accept all and Reject all
-   * edit every category.
+   * answer, then closes the banner and the preferences. Accept all and Reject all edit every
+   * category. An edited category is stamped now in `updatedAt`; a category the visitor did not
+   * touch keeps the most recent of its stored and in-memory choices (`newest`), so a withdrawal
+   * made in another tab survives.
+   *
+   * The read, the merge and the write run under the `CONSENT_LOCK_NAME` Web Locks lock, so two
+   * tabs saving at once take turns and each merges over the other's write. Where the browser has
+   * no Web Locks API, they run at once, unguarded: a tab may then overwrite a newer choice with a
+   * stale one, and the tab that made the newer choice restores it when the storage event of that
+   * write arrives (`reconcile`).
    *
    * The answer applies to this tab even when the browser refuses to store it. A withdrawal that
    * can be neither stored nor erased (by removing the stored answer) is kept in `withdrawals`: the
@@ -390,35 +429,13 @@ export class SiteConsent {
    *
    * @param {Readonly<Partial<Record<string, boolean>>>} edits - The categories the visitor changed,
    *   and whether each is now accepted.
+   * @returns {Promise<void>} Settles once the answer is saved and applied to this tab.
    */
-  public save(edits: Readonly<Partial<Record<string, boolean>>>): void {
-    if (!this.browser.isBrowser) return;
-    const text: string | null | undefined = this.browser.tryReadItem(CONSENT_STORAGE_KEY);
-    const base: ConsentRecord | null =
-      text === undefined ? this.record() : text === null ? null : this.parse(text);
-    const withdrawals: Set<string> = new Set<string>(this.withdrawals());
-    for (const entry of this.categories) {
-      if (edits[entry.id] === false) withdrawals.add(entry.id);
-      if (edits[entry.id] === true) withdrawals.delete(entry.id);
-    }
-    const record: ConsentRecord = {
-      version: CONSENT_POLICY_VERSION,
-      decidedAt: new Date().toISOString(),
-      choices: Object.fromEntries(
-        this.categories.map((entry: ConsentCategory) => [
-          entry.id,
-          !withdrawals.has(entry.id) && (edits[entry.id] ?? base?.choices[entry.id] === true),
-        ]),
-      ),
-    };
-    const persisted: boolean =
-      this.browser.writeItem(CONSENT_STORAGE_KEY, JSON.stringify(record)) ||
-      (withdrawals.size > 0 && this.browser.removeItem(CONSENT_STORAGE_KEY));
-    if (persisted) withdrawals.clear();
-    this.withdrawals.set(withdrawals);
-    this.apply(record);
-    this.synced.set(true);
-    if (withdrawals.size === 0) this.preferencesOpen.set(false);
+  public save(edits: Readonly<Partial<Record<string, boolean>>>): Promise<void> {
+    if (!this.browser.isBrowser) return Promise.resolve();
+    return this.browser.exclusive(CONSENT_LOCK_NAME, () => {
+      this.commit(edits);
+    });
   }
 
   /**
@@ -437,6 +454,124 @@ export class SiteConsent {
     this.confirmWithdrawals();
     this.preferencesOpen.set(true);
     return true;
+  }
+
+  /**
+   * Method commit
+   *
+   * @description
+   * The read, merge and write of `save`, run while it holds the lock. The base is the stored
+   * answer merged with the one this tab holds (`newest`), or the one this tab holds when the
+   * storage cannot be read. No stored answer, or one that cannot apply, leaves every untouched
+   * category refused: it was never given, has expired, or was erased by a withdrawal.
+   *
+   * @param {Readonly<Partial<Record<string, boolean>>>} edits - The categories the visitor changed,
+   *   and whether each is now accepted.
+   */
+  private commit(edits: Readonly<Partial<Record<string, boolean>>>): void {
+    const now: string = new Date().toISOString();
+    const text: string | null | undefined = this.browser.tryReadItem(CONSENT_STORAGE_KEY);
+    const stored: ConsentRecord | null =
+      text === undefined || text === null ? null : this.parse(text);
+    const base: ConsentRecord | null =
+      text === undefined ? this.record() : stored === null ? null : this.newest(stored);
+    const withdrawals: Set<string> = new Set<string>(this.withdrawals());
+    for (const entry of this.categories) {
+      if (edits[entry.id] === false) withdrawals.add(entry.id);
+      if (edits[entry.id] === true) withdrawals.delete(entry.id);
+    }
+    const stamped: (category: string) => boolean = (category: string): boolean =>
+      edits[category] !== undefined || withdrawals.has(category);
+    const record: ConsentRecord = {
+      version: CONSENT_POLICY_VERSION,
+      decidedAt: now,
+      choices: Object.fromEntries(
+        this.categories.map((entry: ConsentCategory) => [
+          entry.id,
+          !withdrawals.has(entry.id) && (edits[entry.id] ?? base?.choices[entry.id] === true),
+        ]),
+      ),
+      updatedAt: Object.fromEntries(
+        this.categories.map((entry: ConsentCategory) => [
+          entry.id,
+          stamped(entry.id) || base === null ? now : base.updatedAt[entry.id],
+        ]),
+      ),
+    };
+    const persisted: boolean =
+      this.browser.writeItem(CONSENT_STORAGE_KEY, JSON.stringify(record)) ||
+      (withdrawals.size > 0 && this.browser.removeItem(CONSENT_STORAGE_KEY));
+    if (persisted) withdrawals.clear();
+    this.withdrawals.set(withdrawals);
+    this.apply(record);
+    this.synced.set(true);
+    if (withdrawals.size === 0) this.preferencesOpen.set(false);
+  }
+
+  /**
+   * Method reconcile
+   *
+   * @description
+   * Follows a change another tab stored, while holding the lock. The stored answer is merged with
+   * the one this tab holds (`newest`); when this tab holds a more recent choice for a category,
+   * which happens when a tab without the Web Locks API overwrote it with a stale one, the merged
+   * answer is stored again. No stored answer, or one that cannot apply, drops this tab's answer
+   * too: an answer erased elsewhere is never restored.
+   */
+  private reconcile(): void {
+    const stored: ConsentRecord | null = this.stored();
+    const merged: ConsentRecord | null = stored === null ? null : this.newest(stored);
+    if (merged !== null && merged !== stored) {
+      this.browser.writeItem(CONSENT_STORAGE_KEY, JSON.stringify(merged));
+    }
+    this.apply(merged);
+    this.confirmWithdrawals();
+  }
+
+  /**
+   * Method newest
+   *
+   * @description
+   * Merges a stored answer with the one this tab holds, category by category: each keeps the
+   * choice with the later `updatedAt`, and a refusal wins a tie. The stored answer itself comes
+   * back when this tab holds nothing more recent, so callers can tell nothing changed.
+   *
+   * @param {ConsentRecord} stored - The valid stored answer.
+   * @returns {ConsentRecord} The stored answer, or a merged copy.
+   */
+  private newest(stored: ConsentRecord): ConsentRecord {
+    const held: ConsentRecord | null = this.record();
+    if (held === null) return stored;
+    const taken: ConsentCategory[] = this.categories.filter((entry: ConsentCategory) => {
+      const mine: boolean = held.choices[entry.id];
+      if (mine === stored.choices[entry.id]) return false;
+      const heldAt: number = Date.parse(held.updatedAt[entry.id]);
+      const storedAt: number = Date.parse(stored.updatedAt[entry.id]);
+      return heldAt > storedAt || (heldAt === storedAt && !mine);
+    });
+    if (taken.length === 0) return stored;
+    const ids: Set<string> = new Set<string>(taken.map((entry: ConsentCategory) => entry.id));
+    const source: (category: string) => ConsentRecord = (category: string): ConsentRecord =>
+      ids.has(category) ? held : stored;
+    return {
+      version: CONSENT_POLICY_VERSION,
+      decidedAt:
+        Date.parse(held.decidedAt) > Date.parse(stored.decidedAt)
+          ? held.decidedAt
+          : stored.decidedAt,
+      choices: Object.fromEntries(
+        this.categories.map((entry: ConsentCategory) => [
+          entry.id,
+          source(entry.id).choices[entry.id],
+        ]),
+      ),
+      updatedAt: Object.fromEntries(
+        this.categories.map((entry: ConsentCategory) => [
+          entry.id,
+          source(entry.id).updatedAt[entry.id],
+        ]),
+      ),
+    };
   }
 
   /**
@@ -517,7 +652,8 @@ export class SiteConsent {
    * Method parse
    *
    * @description
-   * Validates a stored consent record.
+   * Validates a stored consent record. A missing, invalid or future `updatedAt` instant, as in
+   * a record written before per-category instants existed, counts as `decidedAt`.
    *
    * @param {string} text - The stored JSON.
    * @returns {ConsentRecord | null} The record, or null when it must be asked again.
@@ -535,15 +671,29 @@ export class SiteConsent {
     if (typeof raw.choices !== 'object' || raw.choices === null) return null;
     const decided: number = new Date(raw.decidedAt).getTime();
     if (Number.isNaN(decided)) return null;
+    const decidedAt: string = raw.decidedAt;
     const choices: Record<string, unknown> = raw.choices as Record<string, unknown>;
+    const updated: Record<string, unknown> =
+      typeof raw.updatedAt === 'object' && raw.updatedAt !== null
+        ? (raw.updatedAt as Record<string, unknown>)
+        : {};
+    const now: number = Date.now();
+    const instant: (category: string) => string = (category: string): string => {
+      const value: unknown = updated[category];
+      if (typeof value !== 'string') return decidedAt;
+      const time: number = Date.parse(value);
+      return Number.isNaN(time) || time > now ? decidedAt : value;
+    };
     const record: ConsentRecord = {
       version: CONSENT_POLICY_VERSION,
-      decidedAt: raw.decidedAt,
+      decidedAt,
       choices: Object.fromEntries(
         this.categories.map((entry: ConsentCategory) => [entry.id, choices[entry.id] === true]),
       ),
+      updatedAt: Object.fromEntries(
+        this.categories.map((entry: ConsentCategory) => [entry.id, instant(entry.id)]),
+      ),
     };
-    const now: number = Date.now();
     return decided > now || expiryOf(record) <= now ? null : record;
   }
   // #endregion

@@ -80,7 +80,7 @@
         cwButton
         type="button"
         variant="outline"
-        (click)="consent.rejectAll()"
+        (click)="void consent.rejectAll()"
         i18n="@@site.consent.reject-all"
       >
         Reject all
@@ -89,12 +89,17 @@
         cwButton
         type="button"
         variant="outline"
-        (click)="consent.acceptAll()"
+        (click)="void consent.acceptAll()"
         i18n="@@site.consent.accept-all"
       >
         Accept all
       </button>
-      <button cwButton type="button" (click)="consent.save(edits())" i18n="@@site.consent.save">
+      <button
+        cwButton
+        type="button"
+        (click)="void consent.save(edits())"
+        i18n="@@site.consent.save"
+      >
         Save my choices
       </button>
     } @else {

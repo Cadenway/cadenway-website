@@ -1,15 +1,14 @@
 import { LOCALE_ID } from '@angular/core';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import {
-  BrowserEnvironment,
   LAZY_BRICK_STYLES_HREF,
   LAZY_BRICK_STYLES_SENTINEL,
   LAZY_BRICK_STYLES_VERSION,
 } from '@core/browser';
 import { SiteConsent } from '@core/consent';
 import { PageMetadata } from '@core/seo';
-import { afterEach, describe, expect, it, type MockInstance, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { SiteFooter } from './site-footer.component';
 
@@ -162,7 +161,7 @@ describe('SiteFooter Cookies link', () => {
     expect(link?.getAttribute('aria-haspopup')).toBe('dialog');
   });
 
-  it('opens the cookie preferences in place, keeps the default of a modified click, and follows the link when the opening fails', async () => {
+  it('opens the cookie preferences in place, keeps the default of a modified click, and stays on the page when the opening fails', async () => {
     TestBed.configureTestingModule({ providers: [provideRouter([])] });
     const fixture: ComponentFixture<SiteFooter> = TestBed.createComponent(SiteFooter);
     await fixture.whenStable();
@@ -190,9 +189,6 @@ describe('SiteFooter Cookies link', () => {
     expect(consent.preferencesOpen()).toBe(true);
 
     consent.preferencesOpen.set(false);
-    const assign: MockInstance<BrowserEnvironment['assign']> = vi
-      .spyOn(TestBed.inject(BrowserEnvironment), 'assign')
-      .mockImplementation(() => undefined);
     consent.preferencesOpening.markCodeFailed();
     const failed: MouseEvent = new MouseEvent('click', { cancelable: true });
     link?.dispatchEvent(failed);
@@ -200,6 +196,8 @@ describe('SiteFooter Cookies link', () => {
     await new Promise<void>((resolve) => {
       setTimeout(resolve);
     });
-    expect(assign).toHaveBeenCalledWith('/en/privacy#privacy-cookies');
+    expect(consent.preferencesOpening.failed()).toBe(true);
+    expect(consent.preferencesOpen()).toBe(false);
+    expect(TestBed.inject(Router).url).toBe('/');
   });
 });

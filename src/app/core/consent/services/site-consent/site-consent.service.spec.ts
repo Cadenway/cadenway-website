@@ -1,8 +1,14 @@
-import { PLATFORM_ID, type Signal } from '@angular/core';
+import {
+  createEnvironmentInjector,
+  EnvironmentInjector,
+  PLATFORM_ID,
+  type Signal,
+} from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { afterEach, describe, expect, it, type MockInstance, vi } from 'vitest';
 
 import {
+  BrowserEnvironment,
   LAZY_BRICK_STYLES_HREF,
   LAZY_BRICK_STYLES_SENTINEL,
   LAZY_BRICK_STYLES_VERSION,
@@ -160,11 +166,53 @@ async function loadBrickStyles(): Promise<void> {
   });
 }
 
+/**
+ * Function secondTab
+ *
+ * @description
+ * Creates a second, independent service beside the root one, with its own browser gate, standing
+ * in for the site open in another tab: both share the test window's storage and events.
+ *
+ * @returns {[SiteConsent, EnvironmentInjector]} The service and the injector to destroy after the
+ *   test.
+ */
+function secondTab(): [SiteConsent, EnvironmentInjector] {
+  const injector: EnvironmentInjector = createEnvironmentInjector(
+    [BrowserEnvironment, SiteConsent],
+    TestBed.inject(EnvironmentInjector),
+  );
+  const consent: SiteConsent = injector.get(SiteConsent);
+  consent.preferencesOpening.markCodeReady();
+  return [consent, injector];
+}
+
+/**
+ * Function serialLocks
+ *
+ * @description
+ * Installs a Web Locks API stand-in on the test navigator that grants each request in turn,
+ * asynchronously, as a browser does for one lock name. The suite's `afterEach` removes it.
+ */
+function serialLocks(): void {
+  let queue: Promise<unknown> = Promise.resolve();
+  Object.defineProperty(navigator, 'locks', {
+    configurable: true,
+    value: {
+      request: (_name: string, callback: () => unknown): Promise<unknown> => {
+        const run: Promise<unknown> = queue.then(callback);
+        queue = run.catch(() => undefined);
+        return run;
+      },
+    },
+  });
+}
+
 describe('SiteConsent', () => {
   afterEach(() => {
     for (const link of document.head.querySelectorAll(`link[href="${LAZY_BRICK_STYLES_HREF}"]`)) {
       link.remove();
     }
+    Reflect.deleteProperty(navigator, 'locks');
     vi.useRealTimers();
     vi.restoreAllMocks();
     localStorage.clear();
@@ -205,7 +253,7 @@ describe('SiteConsent', () => {
       consent.sync();
       expect(consent.bannerVisible()).toBe(true);
 
-      consent.rejectAll();
+      void consent.rejectAll();
       expect(consent.bannerVisible()).toBe(false);
       expect(consent.granted('analytics')()).toBe(false);
     });
@@ -217,7 +265,7 @@ describe('SiteConsent', () => {
       consent.sync();
 
       expect(consent.bannerVisible()).toBe(true);
-      consent.rejectAll();
+      void consent.rejectAll();
       expect(consent.bannerVisible()).toBe(false);
       expect(JSON.parse(localStorage.getItem(CONSENT_STORAGE_KEY) ?? 'null')).toMatchObject({
         version: CONSENT_POLICY_VERSION,
@@ -238,7 +286,7 @@ describe('SiteConsent', () => {
     const consent: SiteConsent = consentWith({ platform: 'server', categories: [ANALYTICS] });
 
     consent.sync();
-    consent.acceptAll();
+    void consent.acceptAll();
     expect(consent.granted('analytics')()).toBe(false);
     expect(consent.bannerVisible()).toBe(false);
     expect(JSON.parse(localStorage.getItem(CONSENT_STORAGE_KEY) ?? 'null')).toMatchObject({
@@ -254,13 +302,14 @@ describe('SiteConsent', () => {
 
     expect(analytics()).toBe(false);
     expect(consent.choice('analytics')).toBe(false);
-    consent.acceptAll();
+    void consent.acceptAll();
     expect(analytics()).toBe(true);
     expect(consent.granted('unknown')()).toBe(false);
     expect(JSON.parse(localStorage.getItem(CONSENT_STORAGE_KEY) ?? 'null')).toEqual({
       version: CONSENT_POLICY_VERSION,
       decidedAt: '2026-12-11T10:00:00.000Z',
       choices: { analytics: true },
+      updatedAt: { analytics: '2026-12-11T10:00:00.000Z' },
     });
   });
 
@@ -279,14 +328,14 @@ describe('SiteConsent', () => {
   it('withdraws a category when the visitor saves the preferences with it off', async () => {
     const consent: SiteConsent = consentWith({ categories: [ANALYTICS] });
     consent.sync();
-    consent.acceptAll();
+    void consent.acceptAll();
     const opened: Promise<boolean> = consent.openPreferences();
     await loadBrickStyles();
     await opened;
     expect(consent.preferencesOpen()).toBe(true);
     expect(consent.preferencesRequested()).toBe(true);
 
-    consent.save({ analytics: false, undeclared: true });
+    void consent.save({ analytics: false, undeclared: true });
     expect(consent.granted('analytics')()).toBe(false);
     expect(consent.preferencesOpen()).toBe(false);
     expect(consent.preferencesRequested()).toBe(true);
@@ -305,7 +354,7 @@ describe('SiteConsent', () => {
     expect(consent.bannerVisible()).toBe(true);
     consent.preferencesOpen.set(false);
     expect(consent.bannerVisible()).toBe(true);
-    consent.rejectAll();
+    void consent.rejectAll();
     expect(consent.bannerVisible()).toBe(false);
   });
 
@@ -338,7 +387,7 @@ describe('SiteConsent', () => {
     });
     const remove: MockInstance<Storage['removeItem']> = vi.spyOn(Storage.prototype, 'removeItem');
 
-    consent.rejectAll();
+    void consent.rejectAll();
     expect(consent.granted('analytics')()).toBe(false);
     expect(remove).toHaveBeenCalledWith(CONSENT_STORAGE_KEY);
     expect(localStorage.getItem(CONSENT_STORAGE_KEY)).toBeNull();
@@ -358,7 +407,7 @@ describe('SiteConsent', () => {
       throw new DOMException('denied', 'SecurityError');
     });
 
-    consent.rejectAll();
+    void consent.rejectAll();
     expect(consent.granted('analytics')()).toBe(false);
     expect(consent.saveFailed()).toBe(true);
     expect(consent.preferencesOpen()).toBe(true);
@@ -373,7 +422,7 @@ describe('SiteConsent', () => {
     });
     const remove: MockInstance<Storage['removeItem']> = vi.spyOn(Storage.prototype, 'removeItem');
 
-    consent.acceptAll();
+    void consent.acceptAll();
     expect(consent.granted('analytics')()).toBe(true);
     expect(remove).not.toHaveBeenCalled();
     expect(consent.saveFailed()).toBe(false);
@@ -392,12 +441,12 @@ describe('SiteConsent', () => {
     );
     consent.preferencesOpen.set(true);
 
-    consent.rejectAll();
+    void consent.rejectAll();
     expect(consent.granted('analytics')()).toBe(false);
     expect(consent.saveFailed()).toBe(true);
     expect(consent.preferencesOpen()).toBe(true);
 
-    consent.save({});
+    void consent.save({});
     expect(consent.granted('analytics')()).toBe(false);
     expect(consent.saveFailed()).toBe(true);
     expect(consent.preferencesOpen()).toBe(true);
@@ -411,7 +460,7 @@ describe('SiteConsent', () => {
     expect(consent.granted('analytics')()).toBe(false);
 
     for (const spy of blocked) spy.mockRestore();
-    consent.save({});
+    void consent.save({});
     expect(consent.saveFailed()).toBe(false);
     expect(consent.preferencesOpen()).toBe(false);
     expect(JSON.parse(localStorage.getItem(CONSENT_STORAGE_KEY) ?? 'null')).toMatchObject({
@@ -429,7 +478,7 @@ describe('SiteConsent', () => {
           throw new DOMException('denied', 'SecurityError');
         }),
     );
-    consent.rejectAll();
+    void consent.rejectAll();
     expect(consent.saveFailed()).toBe(true);
     for (const spy of blocked) spy.mockRestore();
 
@@ -442,7 +491,7 @@ describe('SiteConsent', () => {
   it('keeps a withdrawal stored by another tab when an unrelated edit is saved before its event', () => {
     const consent: SiteConsent = consentWith({ categories: [ANALYTICS, VIDEOS] });
     consent.sync();
-    consent.acceptAll();
+    void consent.acceptAll();
     localStorage.setItem(
       CONSENT_STORAGE_KEY,
       JSON.stringify({
@@ -452,12 +501,105 @@ describe('SiteConsent', () => {
       }),
     );
 
-    consent.save({ videos: true });
+    void consent.save({ videos: true });
     expect(JSON.parse(localStorage.getItem(CONSENT_STORAGE_KEY) ?? 'null')).toMatchObject({
       choices: { analytics: false, videos: true },
     });
     expect(consent.granted('analytics')()).toBe(false);
     expect(consent.granted('videos')()).toBe(true);
+  });
+
+  it('keeps a withdrawal when another tab without Web Locks saves an unrelated edit over it', () => {
+    vi.useFakeTimers({ now: new Date('2026-12-11T10:00:00Z'), toFake: ['Date'] });
+    const tabA: SiteConsent = consentWith({ categories: [ANALYTICS, VIDEOS] });
+    tabA.sync();
+    void tabA.save({ analytics: true, videos: false });
+    const [tabB, injector]: [SiteConsent, EnvironmentInjector] = secondTab();
+    tabB.sync();
+    expect(tabB.granted('analytics')()).toBe(true);
+    vi.setSystemTime(new Date('2026-12-11T10:05:00Z'));
+
+    const browserB: BrowserEnvironment = injector.get(BrowserEnvironment);
+    const read: BrowserEnvironment['tryReadItem'] = browserB.tryReadItem.bind(browserB);
+    vi.spyOn(browserB, 'tryReadItem').mockImplementationOnce((key: string) => {
+      const stale: string | null | undefined = read(key);
+      void tabA.save({ analytics: false });
+      return stale;
+    });
+    void tabB.save({ videos: true });
+    expect(JSON.parse(localStorage.getItem(CONSENT_STORAGE_KEY) ?? 'null')).toMatchObject({
+      choices: { analytics: true, videos: true },
+    });
+
+    window.dispatchEvent(new StorageEvent('storage', { key: CONSENT_STORAGE_KEY }));
+    expect(JSON.parse(localStorage.getItem(CONSENT_STORAGE_KEY) ?? 'null')).toMatchObject({
+      choices: { analytics: false, videos: true },
+      updatedAt: { analytics: '2026-12-11T10:05:00.000Z', videos: '2026-12-11T10:05:00.000Z' },
+    });
+    expect(tabA.granted('analytics')()).toBe(false);
+    expect(tabB.granted('analytics')()).toBe(false);
+    expect(tabA.granted('videos')()).toBe(true);
+    expect(tabB.granted('videos')()).toBe(true);
+    injector.destroy();
+  });
+
+  it.each([
+    ['the withdrawal first', ['A', 'B']],
+    ['the unrelated edit first', ['B', 'A']],
+  ])(
+    'keeps a withdrawal when two tabs with Web Locks save at once, %s',
+    async (_order: string, order: string[]) => {
+      serialLocks();
+      vi.useFakeTimers({ now: new Date('2026-12-11T10:00:00Z'), toFake: ['Date'] });
+      const tabA: SiteConsent = consentWith({ categories: [ANALYTICS, VIDEOS] });
+      tabA.sync();
+      await tabA.save({ analytics: true, videos: false });
+      const [tabB, injector]: [SiteConsent, EnvironmentInjector] = secondTab();
+      tabB.sync();
+      vi.setSystemTime(new Date('2026-12-11T10:05:00Z'));
+
+      const saves: Promise<void>[] = order.map((tab: string) =>
+        tab === 'A' ? tabA.save({ analytics: false }) : tabB.save({ videos: true }),
+      );
+      expect(tabA.granted('analytics')()).toBe(true);
+      await Promise.all(saves);
+      expect(JSON.parse(localStorage.getItem(CONSENT_STORAGE_KEY) ?? 'null')).toMatchObject({
+        choices: { analytics: false, videos: true },
+      });
+      expect(tabA.granted('analytics')()).toBe(false);
+
+      window.dispatchEvent(new StorageEvent('storage', { key: CONSENT_STORAGE_KEY }));
+      await new Promise<void>((resolve) => {
+        setTimeout(resolve);
+      });
+      expect(tabB.granted('analytics')()).toBe(false);
+      expect(tabB.granted('videos')()).toBe(true);
+      injector.destroy();
+    },
+  );
+
+  it('reads a record stored before per-category instants as made at its decision', () => {
+    storeRecord({ decidedAt: '2026-12-11T09:00:00.000Z', choices: { analytics: true } });
+    vi.useFakeTimers({ now: new Date('2026-12-11T10:00:00Z'), toFake: ['Date'] });
+    const consent: SiteConsent = consentWith({ categories: [ANALYTICS, VIDEOS] });
+    consent.sync();
+
+    void consent.save({ videos: true });
+    expect(JSON.parse(localStorage.getItem(CONSENT_STORAGE_KEY) ?? 'null')).toMatchObject({
+      choices: { analytics: true, videos: true },
+      updatedAt: { analytics: '2026-12-11T09:00:00.000Z', videos: '2026-12-11T10:00:00.000Z' },
+    });
+  });
+
+  it('never restores an answer another tab erased', () => {
+    const consent: SiteConsent = consentWith({ categories: [ANALYTICS] });
+    consent.sync();
+    void consent.acceptAll();
+    localStorage.removeItem(CONSENT_STORAGE_KEY);
+
+    window.dispatchEvent(new StorageEvent('storage', { key: CONSENT_STORAGE_KEY }));
+    expect(consent.granted('analytics')()).toBe(false);
+    expect(localStorage.getItem(CONSENT_STORAGE_KEY)).toBeNull();
   });
 
   it('keeps a valid stored answer', () => {
@@ -490,7 +632,7 @@ describe('SiteConsent', () => {
     vi.useFakeTimers({ now: new Date('2026-12-11T10:00:00Z') });
     const consent: SiteConsent = consentWith({ categories: [ANALYTICS] });
     consent.sync();
-    consent.acceptAll();
+    void consent.acceptAll();
     const granted: Signal<boolean> = consent.granted('analytics');
     expect(granted()).toBe(true);
 
@@ -505,14 +647,14 @@ describe('SiteConsent', () => {
     vi.useFakeTimers({ now: new Date('2026-12-11T10:00:00Z') });
     const consent: SiteConsent = consentWith({ categories: [ANALYTICS] });
     consent.sync();
-    consent.acceptAll();
+    void consent.acceptAll();
     const granted: Signal<boolean> = consent.granted('analytics');
 
     vi.setSystemTime(new Date('2027-07-01T00:00:00Z'));
     document.dispatchEvent(new Event('visibilitychange'));
     expect(granted()).toBe(false);
 
-    consent.acceptAll();
+    void consent.acceptAll();
     vi.setSystemTime(new Date('2028-01-01T00:00:00Z'));
     window.dispatchEvent(new Event('pageshow'));
     expect(granted()).toBe(false);
@@ -521,7 +663,7 @@ describe('SiteConsent', () => {
   it('leaves the answer of a newer policy, saved by another tab, in the storage', () => {
     const consent: SiteConsent = consentWith({ categories: [ANALYTICS] });
     consent.sync();
-    consent.acceptAll();
+    void consent.acceptAll();
     const newer: string = JSON.stringify({
       version: CONSENT_POLICY_VERSION + 1,
       decidedAt: new Date().toISOString(),

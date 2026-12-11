@@ -73,6 +73,17 @@ export const CONSENT_VALIDITY_MONTHS: number = 6;
 export const CONSENT_STORAGE_KEY: string = 'cadenway-consent';
 
 /**
+ * Constant CONSENT_LOCK_NAME
+ *
+ * @description
+ * Name of the Web Locks API lock each tab holds while it reads, merges and writes the consent
+ * record, so two tabs never interleave those steps.
+ *
+ * @type {string}
+ */
+export const CONSENT_LOCK_NAME: string = 'cw-consent';
+
+/**
  * Constant NECESSARY_STORAGE_ITEMS
  *
  * @description

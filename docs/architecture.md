@@ -104,7 +104,14 @@ for one policy version; a page left open drops it at its deadline (a timer, chec
 page shows), so `granted` turns false without a reload. A tab never removes a stored answer it
 cannot read: it may come from a newer policy version saved by another tab, so it only counts as
 no answer until the visitor answers again. A save records only the categories the visitor changed,
-on top of the latest stored answer, so a withdrawal stored by another tab survives. When the
+on top of the latest stored answer, so a withdrawal stored by another tab survives. Each category
+carries when it was last changed (`updatedAt`), and a category the visitor did not touch keeps the
+most recent of the stored and in-memory choices, a refusal winning a tie. The read, merge and write
+of a save run under the `cw-consent` Web Locks lock (`CONSENT_LOCK_NAME`), so two tabs saving at
+once take turns. A browser without the Web Locks API (an insecure context, an older browser) saves
+unguarded: a tab may then store a stale grant over a newer withdrawal, and the tab holding the
+withdrawal stores it again when the storage event of that write arrives. An answer removed from
+the storage is never restored that way. When the
 browser refuses to store a withdrawal, the tab applies it anyway and the stored answer is removed,
 so the next page cannot grant that category again; if that fails too, the withdrawal waits in
 memory (the tab stays denied and the preferences say the choice holds for this tab only) until a
@@ -122,8 +129,9 @@ opens, so neither adds to the initial bundle. `PanelOpening` (`src/app/core/brow
 panel's code and that stylesheet under one deadline of 8 seconds (`LAZY_BRICK_STYLES_TIMEOUT`);
 meanwhile its trigger is busy (`aria-busy`). A panel never opens without both. When its code fails
 to load (a dropped connection, or a deployment that removed the chunk), or either is late, an alert
-offers to reload the page, and the Cookies click whose opening failed leads to the privacy policy's
-cookies section instead; every later click tries again. Code or styles that arrive after the deadline open nothing on their own; another press
+offers to reload the page and links to the privacy policy's cookies section. A failed Cookies click
+never leaves the page, since the visitor may have gone back to a form meanwhile; every later click
+tries again. Code or styles that arrive after the deadline open nothing on their own; another press
 on the settings button or on Customize tries again. A route change cancels an opening still
 waiting, so a panel never opens on the page the visitor went to. `views-bricks.css` has no
 hashed name, so a page may receive the sheet of another deployment: the sheet declares

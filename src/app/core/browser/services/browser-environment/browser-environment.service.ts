@@ -129,15 +129,39 @@ export class BrowserEnvironment {
   }
 
   /**
-   * Method assign
+   * Method exclusive
    *
    * @description
-   * Goes to an address, as following a link does. Does nothing during prerender.
+   * Runs a task while holding the Web Locks API lock of a name, so the same task in another tab
+   * of the site never interleaves with it: a read, a merge and a write of a shared storage item
+   * then happen as one step. The task runs later, once the lock is free. Where the API is missing
+   * (an insecure context, an older browser, prerender) or the browser refuses the request, the task
+   * runs at once, unguarded.
    *
-   * @param {string} href - The address.
+   * @param {string} name - Name of the lock, shared by every tab of the site.
+   * @param {() => void} task - The synchronous work to run while holding the lock.
+   * @returns {Promise<void>} Settles once the task ran.
    */
-  public assign(href: string): void {
-    this.window?.location.assign(href);
+  public exclusive(name: string, task: () => void): Promise<void> {
+    const navigator: Partial<Navigator> | undefined = this.window?.navigator;
+    const locks: LockManager | undefined = navigator?.locks;
+    if (locks === undefined) {
+      task();
+      return Promise.resolve();
+    }
+    let ran: boolean = false;
+    return locks
+      .request(name, () => {
+        ran = true;
+        task();
+      })
+      .then(
+        () => undefined,
+        (error: unknown) => {
+          if (ran) throw error;
+          task();
+        },
+      );
   }
 
   /**
