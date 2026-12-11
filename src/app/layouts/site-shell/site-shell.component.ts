@@ -96,7 +96,9 @@ export class SiteShell {
    * Constructor
    *
    * @description
-   * Follows the router to move the focus to `main` after a link changes the page.
+   * Follows the router to move the focus to `main` after a link changes the page. The home page and
+   * the legal pages each mount their own shell, so a shell created by a navigation (the router has
+   * already completed one) treats its first page as a change too.
    *
    * @constructor
    */
@@ -104,7 +106,8 @@ export class SiteShell {
     const router: Router = inject(Router);
     const injector: Injector = inject(Injector);
     let path: string | null = null;
-    let fromHistory: boolean = false;
+    let arrivedByLink: boolean = router.navigated;
+    let fromHistory: boolean = router.currentNavigation()?.trigger === 'popstate';
     const navigation: Subscription = router.events.subscribe((event: RouterEvent) => {
       if (event instanceof NavigationStart) {
         fromHistory = event.navigationTrigger === 'popstate';
@@ -112,7 +115,8 @@ export class SiteShell {
       }
       if (!(event instanceof NavigationEnd)) return;
       const next: string = event.urlAfterRedirects.split(/[?#]/u)[0] ?? '';
-      const changed: boolean = path !== null && next !== path;
+      const changed: boolean = path === null ? arrivedByLink : next !== path;
+      arrivedByLink = false;
       path = next;
       if (!changed || fromHistory || router.parseUrl(event.urlAfterRedirects).fragment !== null) {
         return;

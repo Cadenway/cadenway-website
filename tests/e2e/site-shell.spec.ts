@@ -86,6 +86,35 @@ test('a footer link to another page moves the focus to its content', async ({ pa
   await expect(page.getByRole('main')).toBeFocused();
 });
 
+test('the focus follows a link between the home page and a legal page', async ({ page }) => {
+  await page.goto('./');
+  await page.waitForLoadState('networkidle');
+
+  await page.getByRole('contentinfo').getByRole('link', { name: 'Help' }).focus();
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/\/help$/u);
+  await expect(page.getByRole('main')).toBeFocused();
+
+  await page.getByRole('banner').getByRole('link', { name: 'Cadenway, home' }).focus();
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/\/$/u);
+  await expect(page.getByRole('main')).toBeFocused();
+});
+
+test('the theme follows a change made in another tab', async ({ context }) => {
+  const first = await context.newPage();
+  const second = await context.newPage();
+  await first.goto('./help');
+  await second.goto('./help');
+  await first.waitForLoadState('networkidle');
+  await second.waitForLoadState('networkidle');
+
+  await first.getByRole('button', { name: 'Switch to dark theme' }).click();
+
+  await expect(second.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await expect(second.getByRole('button', { name: 'Switch to light theme' })).toBeVisible();
+});
+
 test('the theme toggle switches to dark and the choice applies before any script on reload', async ({
   page,
 }) => {
