@@ -123,6 +123,17 @@ export class PanelOpening {
   private codeReady: boolean = false;
 
   /**
+   * Property codeBroken
+   *
+   * @description
+   * Whether the panel's code failed to load (`markCodeFailed()`); a `@defer` block does not try
+   * again, so every later attempt fails at once.
+   *
+   * @type {boolean}
+   */
+  private codeBroken: boolean = false;
+
+  /**
    * Property waiters
    *
    * @description
@@ -190,6 +201,10 @@ export class PanelOpening {
     const view: Window | null = this.view;
     if (view === null) return false;
     this.attempt += 1;
+    if (this.codeBroken) {
+      this.failure.set(true);
+      return false;
+    }
     const attempt: number = this.attempt;
     this.pending.set(true);
     this.failure.set(false);
@@ -249,6 +264,7 @@ export class PanelOpening {
    * progress gives up at once.
    */
   public markCodeFailed(): void {
+    this.codeBroken = true;
     this.attempt += 1;
     this.pending.set(false);
     this.failure.set(true);

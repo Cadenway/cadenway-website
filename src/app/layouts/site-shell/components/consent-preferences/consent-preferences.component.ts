@@ -69,12 +69,12 @@ export class ConsentPreferences {
    *
    * @description
    * The switches the visitor toggled since the dialog opened, by category id; emptied each time it
-   * opens.
+   * opens. Save records only these (`SiteConsent.save`), on top of the latest stored answer.
    *
    * @type {WritableSignal<Readonly<Record<string, boolean>>>}
    * @readonly
    */
-  private readonly edits: WritableSignal<Readonly<Record<string, boolean>>> = signal({});
+  protected readonly edits: WritableSignal<Readonly<Record<string, boolean>>> = signal({});
 
   /**
    * Property choices

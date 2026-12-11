@@ -135,7 +135,7 @@ describe('PanelOpening', () => {
     expect(opening.failed()).toBe(false);
   });
 
-  it('fails at once when the code reports a load error', async () => {
+  it('fails at once when the code reports a load error, and on every later attempt', async () => {
     const { opening }: OpeningSetup = setUp();
 
     const pending: Promise<boolean> = opening.open();
@@ -144,5 +144,9 @@ describe('PanelOpening', () => {
 
     await expect(pending).resolves.toBe(false);
     expect(opening.failed()).toBe(true);
+
+    const again: Promise<boolean> = opening.open();
+    expect(opening.busy()).toBe(false);
+    await expect(again).resolves.toBe(false);
   });
 });

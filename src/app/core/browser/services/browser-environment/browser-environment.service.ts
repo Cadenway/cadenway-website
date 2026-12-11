@@ -129,6 +129,37 @@ export class BrowserEnvironment {
   }
 
   /**
+   * Method assign
+   *
+   * @description
+   * Goes to an address, as following a link does. Does nothing during prerender.
+   *
+   * @param {string} href - The address.
+   */
+  public assign(href: string): void {
+    this.window?.location.assign(href);
+  }
+
+  /**
+   * Method tryReadItem
+   *
+   * @description
+   * Reads an item of the local storage, telling an absent item from a storage that cannot be read.
+   *
+   * @param {string} key - Storage key.
+   * @returns {string | null | undefined} The stored value, null when the item is absent, or
+   *   undefined during prerender or when the browser refuses storage.
+   */
+  public tryReadItem(key: string): string | null | undefined {
+    if (this.window === null) return undefined;
+    try {
+      return this.window.localStorage.getItem(key);
+    } catch {
+      return undefined;
+    }
+  }
+
+  /**
    * Method writeItem
    *
    * @description

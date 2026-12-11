@@ -4,6 +4,7 @@ import { CwLogo } from '@cadenway/ui/components/logo';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { flagFr, flagGb } from '@ng-icons/flag-icons';
 
+import { BrowserEnvironment } from '@core/browser';
 import { SiteConsent } from '@core/consent';
 import { DEFAULT_SITE_LOCALE, PageMetadata, SITE_LOCALES } from '@core/seo';
 import {
@@ -164,6 +165,17 @@ export class SiteFooter {
   protected readonly consent: SiteConsent = inject(SiteConsent);
 
   /**
+   * Property browser
+   *
+   * @description
+   * Gate to the browser, which follows the Cookies link when the preferences cannot open.
+   *
+   * @type {BrowserEnvironment}
+   * @readonly
+   */
+  private readonly browser: BrowserEnvironment = inject(BrowserEnvironment);
+
+  /**
    * Property otherLocaleHref
    *
    * @description
@@ -184,20 +196,23 @@ export class SiteFooter {
    *
    * @description
    * Opens the cookie preferences instead of following the Cookies link. A click with a modifier
-   * key or another button keeps the link's own behavior (a new tab on the privacy policy), and so
-   * does a click after the preferences could not open (`SiteConsent.preferencesOpening.failed()`):
-   * the link then leads to the privacy policy. A click while they are loading does nothing more.
+   * key or another button keeps the link's own behavior (a new tab on the privacy policy). Every
+   * other click tries again, even after an earlier failure; a click while an opening is under way
+   * does nothing more. When this click's opening fails (`SiteConsent.preferencesOpening.failed()`),
+   * the page goes to the link's address, the cookies section of the privacy policy; an opening
+   * cancelled by a route change goes nowhere.
    *
    * @param {MouseEvent} event - The click on the link.
+   * @returns {Promise<void>} Settles once the preferences opened or the fallback was taken.
    */
-  protected openCookies(event: MouseEvent): void {
+  protected async openCookies(event: MouseEvent): Promise<void> {
     if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) {
       return;
     }
-    if (this.consent.preferencesOpening.failed()) return;
     event.preventDefault();
     if (this.consent.preferencesOpening.busy()) return;
-    void this.consent.openPreferences();
+    if (await this.consent.openPreferences()) return;
+    if (this.consent.preferencesOpening.failed()) this.browser.assign(this.cookiesHref);
   }
   // #endregion
 }

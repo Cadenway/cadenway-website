@@ -83,7 +83,7 @@ async function openPreferences(
   });
   const consent: SiteConsent = TestBed.inject(SiteConsent);
   consent.sync();
-  const opened: Promise<void> = consent.openPreferences();
+  const opened: Promise<boolean> = consent.openPreferences();
   const fixture: ComponentFixture<ConsentPreferences> = TestBed.createComponent(ConsentPreferences);
   await loadBrickStyles();
   await opened;

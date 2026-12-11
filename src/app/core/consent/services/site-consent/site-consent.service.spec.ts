@@ -82,6 +82,20 @@ interface ConsentSetup {
 }
 
 /**
+ * Constant VIDEOS
+ *
+ * @description
+ * A second non-essential category, for answers that differ between categories.
+ *
+ * @type {ConsentCategory}
+ */
+const VIDEOS: ConsentCategory = {
+  id: 'videos',
+  label: 'Embedded videos',
+  description: 'Plays videos from another site.',
+};
+
+/**
  * Function consentWith
  *
  * @description
@@ -254,7 +268,7 @@ describe('SiteConsent', () => {
     const consent: SiteConsent = consentWith({ categories: [ANALYTICS] });
     consent.sync();
 
-    const opened: Promise<void> = consent.openPreferences();
+    const opened: Promise<boolean> = consent.openPreferences();
     expect(consent.preferencesRequested()).toBe(true);
     expect(consent.preferencesOpen()).toBe(false);
     await loadBrickStyles();
@@ -266,7 +280,7 @@ describe('SiteConsent', () => {
     const consent: SiteConsent = consentWith({ categories: [ANALYTICS] });
     consent.sync();
     consent.acceptAll();
-    const opened: Promise<void> = consent.openPreferences();
+    const opened: Promise<boolean> = consent.openPreferences();
     await loadBrickStyles();
     await opened;
     expect(consent.preferencesOpen()).toBe(true);
@@ -285,7 +299,7 @@ describe('SiteConsent', () => {
     const consent: SiteConsent = consentWith({ categories: [ANALYTICS] });
     consent.sync();
 
-    const opened: Promise<void> = consent.openPreferences();
+    const opened: Promise<boolean> = consent.openPreferences();
     await loadBrickStyles();
     await opened;
     expect(consent.bannerVisible()).toBe(true);
@@ -299,7 +313,7 @@ describe('SiteConsent', () => {
     const consent: SiteConsent = consentWith({ categories: [ANALYTICS] });
     consent.sync();
 
-    const failed: Promise<void> = consent.openPreferences();
+    const failed: Promise<boolean> = consent.openPreferences();
     for (const link of document.head.querySelectorAll(`link[href="${LAZY_BRICK_STYLES_HREF}"]`)) {
       link.dispatchEvent(new Event('error'));
     }
@@ -307,7 +321,7 @@ describe('SiteConsent', () => {
     expect(consent.preferencesOpen()).toBe(false);
     expect(consent.preferencesOpening.failed()).toBe(true);
 
-    const retried: Promise<void> = consent.openPreferences();
+    const retried: Promise<boolean> = consent.openPreferences();
     await loadBrickStyles();
     await retried;
     expect(consent.preferencesOpen()).toBe(true);
@@ -364,6 +378,86 @@ describe('SiteConsent', () => {
     expect(remove).not.toHaveBeenCalled();
     expect(consent.saveFailed()).toBe(false);
     expect(consent.preferencesOpen()).toBe(false);
+  });
+
+  it('keeps a withdrawal the storage refuses through retries and reopenings, until it is stored', async () => {
+    storeRecord({});
+    const consent: SiteConsent = consentWith({ categories: [ANALYTICS] });
+    consent.sync();
+    const blocked: MockInstance[] = (['getItem', 'setItem', 'removeItem'] as const).map(
+      (method: 'getItem' | 'setItem' | 'removeItem') =>
+        vi.spyOn(Storage.prototype, method).mockImplementation(() => {
+          throw new DOMException('denied', 'SecurityError');
+        }),
+    );
+    consent.preferencesOpen.set(true);
+
+    consent.rejectAll();
+    expect(consent.granted('analytics')()).toBe(false);
+    expect(consent.saveFailed()).toBe(true);
+    expect(consent.preferencesOpen()).toBe(true);
+
+    consent.save({});
+    expect(consent.granted('analytics')()).toBe(false);
+    expect(consent.saveFailed()).toBe(true);
+    expect(consent.preferencesOpen()).toBe(true);
+
+    consent.preferencesOpen.set(false);
+    const reopened: Promise<boolean> = consent.openPreferences();
+    await loadBrickStyles();
+    await reopened;
+    expect(consent.preferencesOpen()).toBe(true);
+    expect(consent.saveFailed()).toBe(true);
+    expect(consent.granted('analytics')()).toBe(false);
+
+    for (const spy of blocked) spy.mockRestore();
+    consent.save({});
+    expect(consent.saveFailed()).toBe(false);
+    expect(consent.preferencesOpen()).toBe(false);
+    expect(JSON.parse(localStorage.getItem(CONSENT_STORAGE_KEY) ?? 'null')).toMatchObject({
+      choices: { analytics: false },
+    });
+  });
+
+  it('forgets a pending withdrawal once a read shows the stored grant is gone', () => {
+    storeRecord({});
+    const consent: SiteConsent = consentWith({ categories: [ANALYTICS] });
+    consent.sync();
+    const blocked: MockInstance[] = (['setItem', 'removeItem'] as const).map(
+      (method: 'setItem' | 'removeItem') =>
+        vi.spyOn(Storage.prototype, method).mockImplementation(() => {
+          throw new DOMException('denied', 'SecurityError');
+        }),
+    );
+    consent.rejectAll();
+    expect(consent.saveFailed()).toBe(true);
+    for (const spy of blocked) spy.mockRestore();
+
+    localStorage.removeItem(CONSENT_STORAGE_KEY);
+    window.dispatchEvent(new StorageEvent('storage', { key: CONSENT_STORAGE_KEY }));
+    expect(consent.saveFailed()).toBe(false);
+    expect(consent.granted('analytics')()).toBe(false);
+  });
+
+  it('keeps a withdrawal stored by another tab when an unrelated edit is saved before its event', () => {
+    const consent: SiteConsent = consentWith({ categories: [ANALYTICS, VIDEOS] });
+    consent.sync();
+    consent.acceptAll();
+    localStorage.setItem(
+      CONSENT_STORAGE_KEY,
+      JSON.stringify({
+        version: CONSENT_POLICY_VERSION,
+        decidedAt: new Date().toISOString(),
+        choices: { analytics: false, videos: true },
+      }),
+    );
+
+    consent.save({ videos: true });
+    expect(JSON.parse(localStorage.getItem(CONSENT_STORAGE_KEY) ?? 'null')).toMatchObject({
+      choices: { analytics: false, videos: true },
+    });
+    expect(consent.granted('analytics')()).toBe(false);
+    expect(consent.granted('videos')()).toBe(true);
   });
 
   it('keeps a valid stored answer', () => {

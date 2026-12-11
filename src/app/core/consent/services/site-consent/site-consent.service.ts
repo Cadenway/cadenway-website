@@ -177,28 +177,32 @@ export class SiteConsent {
   public readonly preferencesOpen: WritableSignal<boolean> = signal(false);
 
   /**
-   * Property unsaved
+   * Property withdrawals
    *
    * @description
-   * Whether the last answer withdrew a category but could neither be stored nor erase the stored
-   * answer, so it holds for this tab only.
+   * The categories the visitor withdrew in this tab while the storage could neither store the
+   * answer nor erase the stored one, so the stored answer may still grant them. The tab stays
+   * denied for them, through retries and reopenings, until a write that holds the withdrawal, an
+   * erasure, or a read showing the grant is gone.
    *
-   * @type {WritableSignal<boolean>}
+   * @type {WritableSignal<ReadonlySet<string>>}
    * @readonly
    */
-  private readonly unsaved: WritableSignal<boolean> = signal(false);
+  private readonly withdrawals: WritableSignal<ReadonlySet<string>> = signal<ReadonlySet<string>>(
+    new Set<string>(),
+  );
 
   /**
    * Property saveFailed
    *
    * @description
-   * Read-only view of `unsaved`; the preferences dialog then stays open and says the choice applies
-   * to this tab only.
+   * Whether a withdrawal holds for this tab only (`withdrawals`); the preferences dialog then stays
+   * open and says so, each time it opens, until the withdrawal reaches the storage.
    *
    * @type {Signal<boolean>}
    * @readonly
    */
-  public readonly saveFailed: Signal<boolean> = this.unsaved.asReadonly();
+  public readonly saveFailed: Signal<boolean> = computed(() => this.withdrawals().size > 0);
 
   /**
    * Property preferencesRequested
@@ -295,7 +299,7 @@ export class SiteConsent {
       const declared: boolean = this.categories.some(
         (entry: ConsentCategory) => entry.id === category,
       );
-      grant = computed(() => declared && this.record()?.choices[category] === true);
+      grant = computed(() => declared && this.choice(category));
       this.grants.set(category, grant);
     }
     return grant;
@@ -312,7 +316,7 @@ export class SiteConsent {
    * @returns {boolean} Whether the category is currently accepted.
    */
   public choice(category: string): boolean {
-    return this.record()?.choices[category] === true;
+    return this.record()?.choices[category] === true && !this.withdrawals().has(category);
   }
 
   /**
@@ -335,6 +339,7 @@ export class SiteConsent {
     view?.addEventListener('storage', (event: StorageEvent) => {
       if (event.key !== CONSENT_STORAGE_KEY && event.key !== null) return;
       this.apply(this.stored());
+      this.confirmWithdrawals();
     });
     view?.addEventListener('pageshow', () => {
       this.expire();
@@ -373,40 +378,47 @@ export class SiteConsent {
    * Method save
    *
    * @description
-   * Records an answer for the current policy version, now, and closes the banner and the
-   * preferences. Only declared categories are kept; a missing one counts as refused.
+   * Records the visitor's edits for the current policy version, now, on top of the latest stored
+   * answer: a category the visitor did not touch keeps its stored value, so a withdrawal made in
+   * another tab survives. Then closes the banner and the preferences. Accept all and Reject all
+   * edit every category.
    *
-   * The answer applies to this tab even when the browser refuses to store it. If it withdraws a
-   * category the previous answer accepted, the stored answer would keep granting it to the next
-   * page, so it is removed instead; when that fails too, the preferences stay open and
-   * `saveFailed()` says the choice holds for this tab only.
+   * The answer applies to this tab even when the browser refuses to store it. A withdrawal that
+   * can be neither stored nor erased (by removing the stored answer) is kept in `withdrawals`: the
+   * tab stays denied, the preferences stay open, and `saveFailed()` says the choice holds for this
+   * tab only; each later save tries to store it again.
    *
-   * @param {Readonly<Partial<Record<string, boolean>>>} choices - Whether each category is
-   *   accepted.
+   * @param {Readonly<Partial<Record<string, boolean>>>} edits - The categories the visitor changed,
+   *   and whether each is now accepted.
    */
-  public save(choices: Readonly<Partial<Record<string, boolean>>>): void {
+  public save(edits: Readonly<Partial<Record<string, boolean>>>): void {
     if (!this.browser.isBrowser) return;
+    const text: string | null | undefined = this.browser.tryReadItem(CONSENT_STORAGE_KEY);
+    const base: ConsentRecord | null =
+      text === undefined ? this.record() : text === null ? null : this.parse(text);
+    const withdrawals: Set<string> = new Set<string>(this.withdrawals());
+    for (const entry of this.categories) {
+      if (edits[entry.id] === false) withdrawals.add(entry.id);
+      if (edits[entry.id] === true) withdrawals.delete(entry.id);
+    }
     const record: ConsentRecord = {
       version: CONSENT_POLICY_VERSION,
       decidedAt: new Date().toISOString(),
       choices: Object.fromEntries(
-        this.categories.map((entry: ConsentCategory) => [entry.id, choices[entry.id] === true]),
+        this.categories.map((entry: ConsentCategory) => [
+          entry.id,
+          !withdrawals.has(entry.id) && (edits[entry.id] ?? base?.choices[entry.id] === true),
+        ]),
       ),
     };
-    const previous: readonly (ConsentRecord | null)[] = [this.record(), this.stored()];
-    const withdraws: boolean = this.categories.some(
-      (entry: ConsentCategory) =>
-        !record.choices[entry.id] &&
-        previous.some((answer: ConsentRecord | null) => answer?.choices[entry.id] === true),
-    );
-    const kept: boolean =
+    const persisted: boolean =
       this.browser.writeItem(CONSENT_STORAGE_KEY, JSON.stringify(record)) ||
-      !withdraws ||
-      this.browser.removeItem(CONSENT_STORAGE_KEY);
+      (withdrawals.size > 0 && this.browser.removeItem(CONSENT_STORAGE_KEY));
+    if (persisted) withdrawals.clear();
+    this.withdrawals.set(withdrawals);
     this.apply(record);
     this.synced.set(true);
-    this.unsaved.set(!kept);
-    if (kept) this.preferencesOpen.set(false);
+    if (withdrawals.size === 0) this.preferencesOpen.set(false);
   }
 
   /**
@@ -418,12 +430,32 @@ export class SiteConsent {
    * ready in time, or the visitor changes pages meanwhile, the dialog stays closed; a later call
    * tries again.
    *
-   * @returns {Promise<void>} Settles once the dialog is open, or once the attempt ended.
+   * @returns {Promise<boolean>} Whether the dialog opened.
    */
-  public async openPreferences(): Promise<void> {
-    if (!(await this.preferencesOpening.open())) return;
-    this.unsaved.set(false);
+  public async openPreferences(): Promise<boolean> {
+    if (!(await this.preferencesOpening.open())) return false;
+    this.confirmWithdrawals();
     this.preferencesOpen.set(true);
+    return true;
+  }
+
+  /**
+   * Method confirmWithdrawals
+   *
+   * @description
+   * Forgets the pending withdrawals the storage no longer grants, when it can be read: the stored
+   * answer is gone, cannot apply, or refuses the category.
+   */
+  private confirmWithdrawals(): void {
+    if (this.withdrawals().size === 0) return;
+    const text: string | null | undefined = this.browser.tryReadItem(CONSENT_STORAGE_KEY);
+    if (text === undefined) return;
+    const stored: ConsentRecord | null = text === null ? null : this.parse(text);
+    this.withdrawals.set(
+      new Set<string>(
+        [...this.withdrawals()].filter((category: string) => stored?.choices[category] === true),
+      ),
+    );
   }
 
   /**
