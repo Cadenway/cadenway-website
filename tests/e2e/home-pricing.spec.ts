@@ -170,6 +170,35 @@ test('members typed before the plans hydrate are priced once they do', async ({ 
   );
 });
 
+test('an arrow key on the billing switch before the plans hydrate selects Monthly and reprices', async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on('console', (message) => {
+    if (message.type() === 'error') errors.push(message.text());
+  });
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.goto('./#pricing');
+  await page.waitForLoadState('networkidle');
+  const section = page.locator('section#pricing');
+  const team = section.locator('article[aria-labelledby="home-pricing-plan-team"]');
+  const monthly = section.getByRole('radio', { name: 'Monthly' });
+  const yearly = section.getByRole('radio', { name: /Yearly/u });
+
+  await yearly.focus();
+  const scripts = await holdScripts(page);
+  await page.keyboard.press('ArrowLeft');
+  scripts.release();
+  await page.waitForLoadState('networkidle');
+
+  await expect(monthly).toHaveAttribute('aria-checked', 'true');
+  await expect(yearly).toHaveAttribute('aria-checked', 'false');
+  await expect(monthly).toBeFocused();
+  await expect(team.locator('b')).toHaveText('€6');
+  await expect(team.locator('#home-pricing-seats-total')).toHaveText('12 members: €72 per month.');
+  expect(errors).toEqual([]);
+});
+
 test('a click on Monthly before the plans hydrate is replayed once', async ({ page }) => {
   await expectClickReplayedOnHydration(page, {
     path: './#pricing',
