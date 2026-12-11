@@ -90,7 +90,7 @@ describe('HomeFaqAccordion', () => {
     const buttons: HTMLButtonElement[] = questions(fixture);
 
     expect(buttons.map((button: HTMLButtonElement) => button.textContent.trim())).toEqual([
-      'Is the Starter plan really free?',
+      'Is the Free plan really free?',
       'How are members counted?',
       'Can I import my existing projects?',
       'What happens if we reach a limit?',
@@ -166,15 +166,15 @@ describe('HomeFaqAccordion', () => {
 
     expect(answers).toEqual([
       'Yes, with no time limit and no credit card, up to 10 members and 5 GB of storage. All views and documents are included.',
-      'Each active member takes a seat. Guests, limited to the lists you share with them, don’t count. On Team, seats are added on demand and billed pro rata.',
+      'Each active member takes a seat. Guests, limited to the lists you share with them, don’t count. On Pro, seats are added on demand and billed pro rata.',
       'Yes: a Trello export (JSON), a Jira export (CSV) or any CSV file, up to 5,000 tasks per import. Cadenway suggests how statuses and people match; comments and checklists come along from Trello, comments from Jira.',
       'Owners and administrators get an alert at 80%, and the gauges in Organization › Quotas also flag the 90% mark. At 100%, only the action concerned is refused, such as adding an attachment: nothing is deleted.',
       'Yearly billing comes to €5 per member per month instead of €6, that is two months free. You choose when you pay.',
-      'Yes, with no commitment. The return to Starter, possible once your organization fits within its limits, takes effect at renewal, and your tasks remain exportable as CSV.',
+      'Yes, with no commitment. The return to Free, possible once your organization fits within its limits, takes effect at renewal, and your tasks remain exportable as CSV.',
     ]);
   });
 
-  it('formats the Team prices for the locale of the build', async () => {
+  it('formats the Pro prices for the locale of the build', async () => {
     const fixture: ComponentFixture<HomeFaqAccordion> = await accordionIn('fr');
     const answer: string = answerOf(fixture, questions(fixture)[4]).textContent;
 

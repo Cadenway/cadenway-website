@@ -13,7 +13,7 @@ import { PLAN_CATALOG } from '../../../constants/plan-catalog/plan-catalog.const
  * The final call of the home page, labelled by its `h2`: an invitation to try Cadenway on the next
  * sprint with the free plan's member limit from `PLAN_CATALOG`, the call to create a free
  * workspace in the web application, and a link to the plan comparison table of the home page
- * (`#security`).
+ * (`#compare`).
  *
  * The section holds no behavior and never hydrates (`@defer (hydrate never)`): its prerendered
  * links work as plain links, the comparison link scrolling within the page.

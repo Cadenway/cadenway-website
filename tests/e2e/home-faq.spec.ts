@@ -21,7 +21,7 @@ test.describe('without JavaScript', () => {
 
     const questions = faq.locator('h3 > button');
     await expect(questions).toHaveText([
-      'Is the Starter plan really free?',
+      'Is the Free plan really free?',
       'How are members counted?',
       'Can I import my existing projects?',
       'What happens if we reach a limit?',
@@ -29,9 +29,9 @@ test.describe('without JavaScript', () => {
       'Can I stop whenever I want?',
     ]);
     await expect(questions.first()).toHaveAttribute('aria-expanded', 'true');
-    await expect(
-      faq.getByRole('region', { name: 'Is the Starter plan really free?' }),
-    ).toContainText('up to 10 members and 5 GB of storage');
+    await expect(faq.getByRole('region', { name: 'Is the Free plan really free?' })).toContainText(
+      'up to 10 members and 5 GB of storage',
+    );
 
     const answers = faq.locator('[role="region"]');
     await expect(answers).toHaveCount(6);
@@ -61,7 +61,7 @@ test.describe('without JavaScript', () => {
     );
     await expect(closing.getByRole('link', { name: 'Compare plans' })).toHaveAttribute(
       'href',
-      '/#security',
+      '/#compare',
     );
   });
 });
@@ -79,7 +79,7 @@ test('a question opens its answer, closes the open one, and closes on a second c
 }) => {
   await page.goto('./');
   const faq = page.locator('section#faq');
-  const first = faq.getByRole('button', { name: 'Is the Starter plan really free?' });
+  const first = faq.getByRole('button', { name: 'Is the Free plan really free?' });
   const imports = faq.getByRole('button', { name: 'Can I import my existing projects?' });
   const answer = faq.getByRole('region', { name: 'Can I import my existing projects?' });
 

@@ -30,7 +30,7 @@ test.describe('without JavaScript', () => {
     await expect(faq.getByRole('link', { name: linkText })).toHaveAttribute('href', '/fr/help');
 
     await expect(faq.locator('h3 > button')).toHaveText([
-      fr('home.faq.free-plan.question').replace('{$INTERPOLATION}', 'Starter'),
+      fr('home.faq.free-plan.question').replace('{$INTERPOLATION}', 'Free'),
       fr('home.faq.seats.question'),
       fr('home.faq.import.question'),
       fr('home.faq.limits.question'),
@@ -63,7 +63,7 @@ test.describe('without JavaScript', () => {
     ).toHaveAttribute('href', `${webappOrigin}/fr/signup`);
     await expect(
       closing.getByRole('link', { name: fr('home.closing.compare-plans') }),
-    ).toHaveAttribute('href', '/fr/#security');
+    ).toHaveAttribute('href', '/fr/#compare');
   });
 });
 
@@ -75,7 +75,7 @@ test('a French question opens its answer and closes the open one', async ({ page
   await seats.click();
   await expect(seats).toHaveAttribute('aria-expanded', 'true');
   await expect(faq.getByRole('region', { name: fr('home.faq.seats.question') })).toHaveText(
-    fr('home.faq.seats.answer').replace('{$INTERPOLATION}', 'Team'),
+    fr('home.faq.seats.answer').replace('{$INTERPOLATION}', 'Pro'),
   );
   await expect(faq.locator('h3 > button').first()).toHaveAttribute('aria-expanded', 'false');
 });

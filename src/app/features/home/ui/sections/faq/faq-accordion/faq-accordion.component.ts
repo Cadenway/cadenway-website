@@ -25,9 +25,9 @@ import { HOME_FAQ_ENTRIES, type HomeFaqEntryId } from './faq-accordion.constants
  * that way after hydration (`beforematch`), it becomes the open question, so the state, the icon
  * and `aria-expanded` follow.
  *
- * The answers read the plan names, the free plan's member and storage limits and the Team prices
+ * The answers read the plan names, the free plan's member and storage limits and the Pro prices
  * from `PLAN_CATALOG`, formatted for the locale of the build; the months the yearly price saves are
- * computed from the two Team prices.
+ * computed from the two Pro prices.
  */
 @Component({
   selector: 'cw-home-faq-accordion',
@@ -129,7 +129,7 @@ export class HomeFaqAccordion {
    * Property yearlyPrice
    *
    * @description
-   * Team price per member and per month billed yearly, such as `€5` or `5 €`.
+   * Pro price per member and per month billed yearly, such as `€5` or `5 €`.
    *
    * @type {string}
    * @readonly
@@ -140,7 +140,7 @@ export class HomeFaqAccordion {
    * Property monthlyPrice
    *
    * @description
-   * Team price per member and per month billed monthly, such as `€6` or `6 €`.
+   * Pro price per member and per month billed monthly, such as `€6` or `6 €`.
    *
    * @type {string}
    * @readonly
@@ -211,7 +211,7 @@ export class HomeFaqAccordion {
    * Method monthsSaved
    *
    * @description
-   * Computes the months saved by the yearly Team price: twelve monthly payments minus the yearly
+   * Computes the months saved by the yearly Pro price: twelve monthly payments minus the yearly
    * amount, divided by the monthly amount and rounded to a whole month.
    *
    * @returns {number} The months saved, zero when a price is missing.

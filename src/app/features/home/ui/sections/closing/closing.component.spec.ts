@@ -66,7 +66,7 @@ describe('HomeClosing', () => {
 
   it('links to the plan comparison of the home page', async () => {
     const closing: HTMLElement = await closingIn();
-    const link: HTMLAnchorElement | null = closing.querySelector('a[href="/#security"]');
+    const link: HTMLAnchorElement | null = closing.querySelector('a[href="/#compare"]');
 
     expect(link?.textContent.trim()).toBe('Compare plans');
   });
