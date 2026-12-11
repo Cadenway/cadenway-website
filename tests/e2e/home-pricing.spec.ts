@@ -58,7 +58,10 @@ test.describe('without JavaScript', () => {
 
     const comparison = page.locator('#compare');
     await expect(comparison.getByRole('heading', { level: 3 })).toHaveText('Compare plans');
-    await expect(comparison.getByRole('region', { name: 'Compare plans' })).toBeVisible();
+    await expect(
+      comparison.getByRole('region', { name: 'Compare plans' }),
+      'the prerendered region stays keyboard-scrollable until the table brick measures it',
+    ).toHaveAttribute('tabindex', '0');
     const table = comparison.getByRole('table', { name: 'Plan comparison' });
     await expect(table.getByRole('columnheader')).toHaveText([
       'Feature',
