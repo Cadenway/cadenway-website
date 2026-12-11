@@ -69,6 +69,27 @@ test('nginx chooses the locale of the bare root like the web application, never 
     assert.equal(redirect.target(request(requestUri, cookie, language)), target, requestUri);
   }
   assert.equal(redirect.cookie(request('/', undefined, undefined)), '');
+
+  const pageCookie = /map \$request_uri \$cw_page_cookie \{\s*"~([^"]+)" "([^"]+)";/.exec(config);
+  assert.ok(pageCookie, 'every page remembers its locale');
+  assert.equal(
+    pageCookie[2],
+    'cw_locale=$cw_page_locale; Path=/; Max-Age=31536000; SameSite=Lax$cw_cookie_secure',
+  );
+  const page = new RegExp(pageCookie[1].replace('(?<cw_page_locale>', '(?<locale>'));
+  for (const [address, locale] of [
+    ['/en/', 'en'],
+    ['/fr/help', 'fr'],
+    ['/en/privacy?ref=newsletter', 'en'],
+    ['/fr/help/', 'fr'],
+  ]) {
+    assert.equal(page.exec(address)?.groups?.locale, locale, address);
+  }
+  for (const address of ['/', '/help', '/en/main-abc.js', '/fr/media/inter.woff2', '/de/']) {
+    assert.equal(page.test(address), false, address);
+  }
+  const pages = /location ~ \^\/\(\?:en\|fr\)\/ \{([^}]*)\}/.exec(config)?.[1] ?? '';
+  assert.match(pages, /add_header Set-Cookie \$cw_page_cookie;/);
   assert.equal(
     redirect.cookie(request('/?lang=fr', undefined, undefined, 'https')),
     'cw_locale=fr; Path=/; Max-Age=31536000; SameSite=Lax; Secure',

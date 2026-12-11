@@ -169,6 +169,21 @@ test.describe('against a site serving both locales', () => {
     await english.close();
   });
 
+  test('the language link is remembered without JavaScript too', async ({ browser }) => {
+    const context = await browser.newContext({ javaScriptEnabled: false, locale: 'en-US' });
+    const page = await context.newPage();
+    await page.goto(`${origin}/en/help`);
+    await page
+      .getByRole('contentinfo')
+      .getByRole('link', { name: selfName('fr') })
+      .click();
+    await expect(page).toHaveURL(`${origin}/fr/help`);
+
+    await page.goto(`${origin}/`);
+    await expect(page).toHaveURL(`${origin}/fr/`);
+    await context.close();
+  });
+
   test('the language links switch locale on the same page', async ({ page }) => {
     await page.goto('./help');
     await page

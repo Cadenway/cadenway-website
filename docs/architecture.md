@@ -28,9 +28,10 @@ every address without a locale segment:
   a supported `lang` query parameter, else the `cw_locale` cookie, else the best `Accept-Language`
   language, else English. `deploy/locale-redirect.mjs` is the same njs module as the web
   application's, loaded by `deploy/nginx-main.conf`; the answer is `no-store` with
-  `Vary: Accept-Language, Cookie`, and a `?lang=` choice is remembered in the cookie. The footer's
-  language link writes that cookie too (`localeCookie` of `core/seo`). The browser keeps the
-  fragment (`/#pricing` opens `/<locale>/#pricing`).
+  `Vary: Accept-Language, Cookie`, and a `?lang=` choice is remembered in the cookie. Every page
+  the server sends below a segment also sets the cookie to its locale, so the root reopens the
+  language last read, the footer's language link included, with or without JavaScript (the web
+  application writes it from its language switch instead). The browser keeps the fragment (`/#pricing` opens `/<locale>/#pricing`).
 - Every other address without a segment, from the time English was served at the root (`/help`,
   `/privacy`, `/terms`, and the web application's legal links, which carry no locale), answers a
   permanent `301` to the same address below `/en/`, query kept. The former `/aide` and `/aide/`

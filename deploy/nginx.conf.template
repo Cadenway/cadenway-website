@@ -8,6 +8,19 @@ js_set $cw_locale_target locale_redirect.target;
 # The cw_locale cookie of a redirect whose locale came from ?lang=, empty (no header) otherwise.
 js_set $cw_locale_cookie locale_redirect.cookie;
 
+# Every page the server sends remembers its locale in the same cookie, so the bare root reopens the
+# language the visitor last read the site in, the language link included, with or without
+# JavaScript. A page is an address below a segment without a file extension; files, error pages and
+# redirects carry no cookie. `Secure` when the browser came over HTTPS (TLS ends at Traefik).
+map $http_x_forwarded_proto $cw_cookie_secure {
+  ~*^https "; Secure";
+  default "";
+}
+map $request_uri $cw_page_cookie {
+  "~^/(?<cw_page_locale>en|fr)/[^.?]*(?:\?.*)?$" "cw_locale=$cw_page_locale; Path=/; Max-Age=31536000; SameSite=Lax$cw_cookie_secure";
+  default "";
+}
+
 # The prerendered not-found page of the locale an address belongs to: French below /fr/, English
 # everywhere else. $uri is the normalized path of the request that failed.
 map $uri $not_found_page {
@@ -92,6 +105,7 @@ server {
   # Every page is a prerendered file of one locale build: an unknown path is a 404, never the home page.
   location ~ ^/(?:en|fr)/ {
     add_header Cache-Control 'no-cache';
+    add_header Set-Cookie $cw_page_cookie;
     try_files $uri $uri/index.html =404;
   }
 
