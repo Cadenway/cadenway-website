@@ -94,3 +94,15 @@ body {
     }
   }
 }
+
+/*
+ * Without JavaScript, the FAQ questions cannot open their answers, so every answer that waits
+ * closed behind `hidden="until-found"` is shown. The inline theme script of `index.html` sets
+ * `data-theme` on the root before the first paint; a root without it means scripts did not run.
+ */
+@layer base {
+  html:not([data-theme]) [hidden='until-found'] {
+    display: block;
+    content-visibility: visible;
+  }
+}

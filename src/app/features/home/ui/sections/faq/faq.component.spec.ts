@@ -48,7 +48,7 @@ describe('HomeFaq', () => {
 
     expect(link?.getAttribute('href')).toBe('/help');
     expect(link?.closest('p')?.textContent.trim().replace(/\s+/gu, ' ')).toBe(
-      'Another question? Write to us, a person from the team answers.',
+      'Another question? Read the help, or ask the owner of your organization.',
     );
   });
 

@@ -21,7 +21,8 @@ import { HOME_FAQ_ENTRIES, type HomeFaqEntryId } from './faq-accordion.constants
  *
  * Every answer is in the prerendered HTML. A closed answer carries `hidden="until-found"` rather
  * than being left out or `display: none`: crawlers and readers without JavaScript get its text, and
- * the browser's find-in-page reveals a match before hydration. When the browser reveals an answer
+ * the browser's find-in-page reveals a match before hydration. Without JavaScript, a rule of `styles.css`
+ * shows every closed answer, since the questions cannot open them. When the browser reveals an answer
  * that way after hydration (`beforematch`), it becomes the open question, so the state, the icon
  * and `aria-expanded` follow.
  *
