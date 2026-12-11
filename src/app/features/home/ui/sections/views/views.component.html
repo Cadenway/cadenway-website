@@ -1,6 +1,7 @@
 <section
   id="views"
-  class="border-t border-border py-22 md:py-32"
+  class="border-t border-border py-22 outline-none md:py-32"
+  tabindex="-1"
   aria-labelledby="home-views-heading"
 >
   <div class="mx-auto max-w-300 px-5 md:px-8">
@@ -53,7 +54,7 @@
                 [attr.aria-selected]="selected() === tab.key"
                 [attr.tabindex]="selected() === tab.key ? 0 : -1"
                 (click)="select(tab.key)"
-                (keydown)="onTabKeydown($event, $index)"
+                (keydown)="onTabKeydown($event)"
               >
                 <ng-icon [name]="tab.icon" aria-hidden="true" />{{ tab.label }}
               </button>
@@ -115,7 +116,9 @@
                           "
                           >{{ task.due }}</span
                         >
-                        <cw-priority-icon [priority]="task.priority" />
+                        <cw-priority-icon [priority]="task.priority" /><span class="sr-only">{{
+                          priorityLabels[task.priority]
+                        }}</span>
                       </div>
                     }
                   </div>
@@ -150,7 +153,9 @@
                         <span class="font-mono text-xs text-muted-foreground">{{ task.id }}</span>
                         <span class="text-[14px] leading-[1.35] font-medium">{{ task.title }}</span>
                         <div class="flex items-center gap-2">
-                          <cw-priority-icon [priority]="task.priority" />
+                          <cw-priority-icon [priority]="task.priority" /><span class="sr-only">{{
+                            priorityLabels[task.priority]
+                          }}</span>
                           <span
                             class="text-xs whitespace-nowrap"
                             [class]="
@@ -172,35 +177,44 @@
             }
             @case ('calendar') {
               <div
-                class="grid h-full grid-cols-7 grid-rows-[34px_repeat(6,minmax(0,1fr))]"
+                class="h-full overflow-x-auto focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset"
+                role="region"
+                tabindex="0"
+                [attr.aria-labelledby]="selectedTabId()"
                 [class.motion-safe:animate-fade-in]="switched()"
               >
-                @for (weekday of weekdays; track $index) {
-                  <span
-                    class="flex items-center overflow-hidden border-b border-line px-3 text-xs text-muted-foreground max-[760px]:px-1.5"
-                    >{{ weekday }}</span
-                  >
-                }
-                @for (day of calendarDays; track day.key) {
-                  <div
-                    class="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] content-start gap-1 overflow-hidden border-r border-b border-line p-1.5 text-xs nth-[7n]:border-r-0 max-[760px]:flex max-[760px]:flex-col max-[760px]:gap-0.5 max-[760px]:p-1"
-                    [class]="day.inMonth ? '' : 'bg-muted text-muted-foreground'"
-                  >
+                <div
+                  class="grid h-full min-w-280 grid-cols-7 grid-rows-[34px_repeat(6,minmax(0,1fr))]"
+                >
+                  @for (weekday of weekdays; track $index) {
                     <span
-                      class="row-span-2 inline-flex size-5.5 items-center justify-center rounded-full tabular-nums max-[760px]:size-5"
-                      [class]="day.today ? 'bg-primary font-semibold text-primary-foreground' : ''"
-                      >{{ day.day }}</span
+                      class="flex items-center overflow-hidden border-b border-line px-3 text-xs text-muted-foreground"
+                      >{{ weekday }}</span
                     >
-                    @for (chip of day.chips; track chip.label) {
+                  }
+                  @for (day of calendarDays; track day.key) {
+                    <div
+                      class="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] content-start gap-1 overflow-hidden border-r border-b border-line p-1.5 text-xs nth-[7n]:border-r-0"
+                      [class]="day.inMonth ? '' : 'bg-muted text-muted-foreground'"
+                    >
                       <span
-                        class="col-start-2 flex h-5.5 items-center gap-1.5 overflow-hidden rounded-lg border border-[color-mix(in_oklab,var(--tone)_30%,transparent)] bg-[color-mix(in_oklab,var(--tone)_14%,var(--background))] px-1.5 text-[11px] whitespace-nowrap max-[760px]:h-3.5 max-[760px]:px-1"
-                        [style.--tone]="chip.tone"
-                        ><i class="size-1.5 shrink-0 rounded-full bg-(--tone)"></i
-                        >{{ chip.label }}</span
+                        class="row-span-2 inline-flex size-5.5 items-center justify-center rounded-full tabular-nums"
+                        [class]="
+                          day.today ? 'bg-primary font-semibold text-primary-foreground' : ''
+                        "
+                        >{{ day.day }}</span
                       >
-                    }
-                  </div>
-                }
+                      @for (chip of day.chips; track chip.label) {
+                        <span
+                          class="col-start-2 flex h-5.5 items-center gap-1.5 overflow-hidden rounded-lg border border-[color-mix(in_oklab,var(--tone)_30%,transparent)] bg-[color-mix(in_oklab,var(--tone)_14%,var(--background))] px-1.5 text-[11px] whitespace-nowrap"
+                          [style.--tone]="chip.tone"
+                          ><i class="size-1.5 shrink-0 rounded-full bg-(--tone)"></i
+                          >{{ chip.label }}</span
+                        >
+                      }
+                    </div>
+                  }
+                </div>
               </div>
             }
             @case ('gantt') {

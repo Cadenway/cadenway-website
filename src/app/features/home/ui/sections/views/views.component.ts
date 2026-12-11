@@ -329,16 +329,18 @@ export class HomeViews {
    *
    * @description
    * Moves the selection and the focus to the previous (Left) or next (Right) tab, wrapping at the
-   * ends. Other keys keep their default behavior.
+   * ends. Each step starts from the selected tab, not from the tab that received the key, so
+   * presses replayed together after hydration (all aimed at the prerendered tab) still advance one
+   * tab each. Other keys keep their default behavior.
    *
    * @param {KeyboardEvent} event - Key press on a tab.
-   * @param {number} index - Position of the tab that received it.
    */
-  protected onTabKeydown(event: KeyboardEvent, index: number): void {
+  protected onTabKeydown(event: KeyboardEvent): void {
     if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
     event.preventDefault();
     const step: number = event.key === 'ArrowRight' ? 1 : this.tabs.length - 1;
-    const next: number = (index + step) % this.tabs.length;
+    const current: number = this.tabs.findIndex((tab: HomeViewTab) => tab.key === this.selected());
+    const next: number = (current + step) % this.tabs.length;
     this.select(this.tabs[next].key);
     this.tabButtons()[next]?.nativeElement.focus();
   }

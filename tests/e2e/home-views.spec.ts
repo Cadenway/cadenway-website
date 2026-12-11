@@ -65,7 +65,7 @@ async function holdScripts(page: Page): Promise<{ release: () => void; held: () 
   return { release, held: () => count };
 }
 
-test('a key press before the views demo hydrates is replayed once on the prerendered tabs', async ({
+test('key presses before the views demo hydrates are replayed once each on the prerendered tabs', async ({
   page,
 }) => {
   const errors: string[] = [];
@@ -85,16 +85,14 @@ test('a key press before the views demo hydrates is replayed once on the prerend
   await list.focus();
   await page.keyboard.press('ArrowRight');
   await expect.poll(held, 'the key press requests the deferred chunk').toBeGreaterThan(0);
+  await page.keyboard.press('ArrowRight');
   await expect(list).toHaveAttribute('aria-selected', 'true');
   release();
 
-  const board = page.getByRole('tab', { name: 'Board' });
-  await expect(board).toHaveAttribute('aria-selected', 'true');
-  await expect(board).toBeFocused();
-  await expect(page.getByRole('tab', { name: 'Calendar' })).toHaveAttribute(
-    'aria-selected',
-    'false',
-  );
+  const calendar = page.getByRole('tab', { name: 'Calendar' });
+  await expect(calendar).toHaveAttribute('aria-selected', 'true');
+  await expect(calendar).toBeFocused();
+  await expect(page.getByRole('tab', { name: 'Board' })).toHaveAttribute('aria-selected', 'false');
   expect(
     await page.evaluate(
       () =>
@@ -147,6 +145,19 @@ test('the Product link of the header reaches the views section and becomes curre
   await expect(page).toHaveURL(/\/#views$/u);
   await expect(page.locator('section#views')).toBeInViewport();
   await expect(product).toHaveAttribute('aria-current', 'location');
+  await expect(page.locator('section#views')).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('tab', { name: 'List' })).toBeFocused();
+});
+
+test('the list view names the priority of each task to assistive technology', async ({ page }) => {
+  await page.goto('./');
+  const row = page
+    .locator('#home-views-panel')
+    .getByText('Redesign the SSO sign-in screen')
+    .locator('..');
+
+  await expect(row.getByText('High', { exact: true })).toHaveClass(/sr-only/u);
 });
 
 test.describe('on a phone', () => {
@@ -164,5 +175,23 @@ test.describe('on a phone', () => {
     await expect(row.getByText('CAD-482')).toBeHidden();
     await expect(row.getByText('Nov 12')).toBeHidden();
     await expect(page.getByRole('tab', { name: 'List' })).toBeVisible();
+  });
+
+  test('the calendar scrolls sideways so each entry reads in full', async ({ page }) => {
+    await page.goto('./');
+    await page.waitForLoadState('networkidle');
+    await page.getByRole('tab', { name: 'Calendar' }).click();
+    const region = page.locator('#home-views-panel').getByRole('region', { name: 'Calendar' });
+    const demo = region.getByText('Sprint 14 demo');
+
+    expect(
+      await region.evaluate((element: Element) => element.scrollWidth > element.clientWidth),
+    ).toBe(true);
+    await demo.scrollIntoViewIfNeeded();
+    await expect(demo).toBeInViewport();
+    expect(
+      await demo.evaluate((element: Element) => element.scrollWidth <= element.clientWidth),
+      'the entry is not clipped',
+    ).toBe(true);
   });
 });
