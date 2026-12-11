@@ -37,7 +37,15 @@
       }
     </cw-avatar-group>
   </span>
-  <button cwToggle variant="outline" size="sm" class="motion-reduce:hidden!" [(pressed)]="paused">
+  <button
+    cwButton
+    variant="outline"
+    size="sm"
+    type="button"
+    class="h-auto! min-h-8 max-w-full border-line! py-1! text-left text-xs! leading-tight whitespace-normal! text-muted-foreground hover:border-line-strong! hover:text-foreground motion-reduce:hidden!"
+    [attr.aria-pressed]="paused()"
+    (click)="togglePause()"
+  >
     {{ pauseLabel() }}
   </button>
 </span>
