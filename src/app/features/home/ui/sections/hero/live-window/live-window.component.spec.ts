@@ -1,9 +1,17 @@
-import { Component, PLATFORM_ID, signal, type WritableSignal } from '@angular/core';
+import {
+  afterNextRender,
+  Component,
+  inject,
+  linkedSignal,
+  PLATFORM_ID,
+  type WritableSignal,
+} from '@angular/core';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { CwStatusIcon } from '@cadenway/ui/components/status-icon';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { SiteAccessibility } from '@core/accessibility';
 import { HomeLiveWindow } from './live-window.component';
 import { LIVE_STEP_MS } from './live-window.constants';
 
@@ -11,8 +19,8 @@ import { LIVE_STEP_MS } from './live-window.constants';
  * Component WindowHost
  *
  * @description
- * Test host that places the live window in a `figure`, as the hero does, and owns the paused
- * state the hero's toolbar toggles.
+ * Test host that places the live window in a `figure` and owns the paused state as the hero does:
+ * the toolbar toggles it and it follows `SiteAccessibility.motionReduced`.
  */
 @Component({
   selector: 'cw-window-host',
@@ -25,12 +33,41 @@ class WindowHost {
    * Property paused
    *
    * @description
-   * Paused state passed to the window.
+   * Paused state passed to the window, true while motion is to be reduced until toggled.
    *
    * @type {WritableSignal<boolean>}
    * @readonly
    */
-  public readonly paused: WritableSignal<boolean> = signal<boolean>(false);
+  public readonly paused: WritableSignal<boolean> = linkedSignal<boolean>(() =>
+    this.accessibility.motionReduced(),
+  );
+
+  /**
+   * Property accessibility
+   *
+   * @description
+   * The accessibility settings the host follows, as the hero does.
+   *
+   * @type {SiteAccessibility}
+   * @readonly
+   */
+  private readonly accessibility: SiteAccessibility = inject(SiteAccessibility);
+  // #endregion
+
+  // #region Constructor
+  /**
+   * Constructor
+   *
+   * @description
+   * Follows the stored settings and the system preference after the first browser render.
+   *
+   * @constructor
+   */
+  public constructor() {
+    afterNextRender(() => {
+      this.accessibility.sync();
+    });
+  }
   // #endregion
 }
 
@@ -229,6 +266,8 @@ describe('HomeLiveWindow', () => {
     Reflect.deleteProperty(globalThis, 'matchMedia');
     Reflect.deleteProperty(globalThis, 'IntersectionObserver');
     Reflect.deleteProperty(document, 'hidden');
+    localStorage.clear();
+    document.documentElement.removeAttribute('data-reduced-motion');
   });
 
   it('hides both of its columns from assistive technologies', async () => {
@@ -417,6 +456,7 @@ describe('HomeLiveWindow', () => {
 
     motion.matches = true;
     for (const listener of motion.listeners) listener({ matches: true });
+    await fixture.whenStable();
     await advance(fixture, 2);
     expect(cursors(fixture)).toEqual([]);
     expect(feed(fixture)[0]).toBe('Camille Martin moved CAD-488 to In progress 3 min ago');
@@ -424,9 +464,51 @@ describe('HomeLiveWindow', () => {
 
     motion.matches = false;
     for (const listener of motion.listeners) listener({ matches: false });
+    await fixture.whenStable();
     await advance(fixture, 1);
     expect(groups(fixture)[0]).toBe('In progress 2: CAD-482 CAD-479');
     await advance(fixture, 1);
     expect(cursors(fixture)).toEqual(['CAD-475 Inès']);
+  });
+
+  it("settles with the site's Reduce motion setting and plays again when it is withdrawn", async () => {
+    const fixture: ComponentFixture<WindowHost> = await render();
+    await advance(fixture, 1);
+    expect(cursors(fixture)).toEqual(['CAD-475 Inès']);
+    const accessibility: SiteAccessibility = TestBed.inject(SiteAccessibility);
+
+    accessibility.setSwitch('reducedMotion', true);
+    await fixture.whenStable();
+    expect(fixture.componentInstance.paused()).toBe(true);
+    await advance(fixture, 2);
+    expect(feed(fixture)[0]).toBe('Camille Martin moved CAD-488 to In progress 3 min ago');
+    expect(vi.getTimerCount()).toBe(0);
+
+    accessibility.setSwitch('reducedMotion', false);
+    await fixture.whenStable();
+    expect(fixture.componentInstance.paused()).toBe(false);
+    await advance(fixture, 2);
+    expect(cursors(fixture)).toEqual(['CAD-475 Inès']);
+  });
+
+  it('plays from the settled step when the visitor resumes it while motion is reduced', async () => {
+    localStorage.setItem('cadenway-accessibility', JSON.stringify({ reducedMotion: true }));
+    const fixture: ComponentFixture<WindowHost> = await render();
+    await fixture.whenStable();
+    expect(fixture.componentInstance.paused()).toBe(true);
+    const snapshot: () => string[] = (): string[] => [
+      ...groups(fixture),
+      ...cursors(fixture),
+      ...feed(fixture),
+    ];
+    const settled: string[] = snapshot();
+    await advance(fixture, 2);
+    expect(snapshot()).toEqual(settled);
+    expect(feed(fixture)[0]).toBe('Camille Martin moved CAD-488 to In progress 3 min ago');
+
+    fixture.componentInstance.paused.set(false);
+    await fixture.whenStable();
+    await advance(fixture, 2);
+    expect(snapshot()).not.toEqual(settled);
   });
 });

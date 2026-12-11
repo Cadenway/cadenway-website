@@ -17,6 +17,7 @@ import { CwAvatar, CwAvatarGroup } from '@cadenway/ui/components/avatar';
 import { CwPriorityIcon } from '@cadenway/ui/components/priority-icon';
 import { CwStatusIcon } from '@cadenway/ui/components/status-icon';
 
+import { SiteAccessibility } from '@core/accessibility';
 import { BrowserEnvironment, BrowserTimers } from '@core/browser';
 import {
   LIVE_CHANGES,
@@ -221,10 +222,12 @@ interface LiveFeedEntry {
  * toolbar, which hydrates with the page, and reaches the loop through the `paused` input. The
  * prerendered HTML and the first browser render show step 0. After hydration, in the browser, the
  * loop runs only while the surrounding `figure` is in the viewport and `paused` is false, and skips
- * its ticks while the document is hidden. When the visitor asks to reduce motion (at load or later),
- * the timer stops and the window shows the settled step `LIVE_SETTLED_STEP` (every change applied,
- * no cursor, no icon morph, entries "3 min ago"); the loop resumes from there if the preference is
- * withdrawn.
+ * its ticks while the document is hidden. While motion is to be reduced
+ * (`SiteAccessibility.motionReduced`: the site's Reduce motion setting or the system preference, at
+ * load or later) and the demo is paused, which the hero then does, the timer stops and the window
+ * shows the settled step `LIVE_SETTLED_STEP` (every change applied, no cursor, no icon morph,
+ * entries "3 min ago"); the loop resumes from there when the visitor plays the demo or motion is
+ * no longer reduced.
  */
 @Component({
   selector: 'cw-home-live-window',
@@ -242,13 +245,23 @@ export class HomeLiveWindow {
    * Property environment
    *
    * @description
-   * Gate to the browser globals: the motion preference, the viewport observer and the document's
-   * visibility.
+   * Gate to the browser globals: the viewport observer and the document's visibility.
    *
    * @type {BrowserEnvironment}
    * @readonly
    */
   private readonly environment: BrowserEnvironment = inject(BrowserEnvironment);
+
+  /**
+   * Property accessibility
+   *
+   * @description
+   * The accessibility settings, whose motion preference settles the paused window.
+   *
+   * @type {SiteAccessibility}
+   * @readonly
+   */
+  private readonly accessibility: SiteAccessibility = inject(SiteAccessibility);
 
   /**
    * Property timers
@@ -265,7 +278,7 @@ export class HomeLiveWindow {
    * Property destroyRef
    *
    * @description
-   * Lifetime of the window, which disconnects its observer and media listener.
+   * Lifetime of the window, which disconnects its viewport observer.
    *
    * @type {DestroyRef}
    * @readonly
@@ -311,7 +324,7 @@ export class HomeLiveWindow {
    * Property settled
    *
    * @description
-   * Whether the window shows its settled step because the visitor asked to reduce motion.
+   * Whether the window shows its settled step: motion is to be reduced and the demo is paused.
    *
    * @type {WritableSignal<boolean>}
    * @readonly
@@ -424,21 +437,21 @@ export class HomeLiveWindow {
    * Constructor
    *
    * @description
-   * After the first browser render, follows the motion preference and the figure's visibility in
-   * the viewport, which decide whether the loop runs, and starts or stops the loop whenever
-   * `paused` changes. Prerender schedules nothing: the figure is never in view there.
+   * Settles or releases the window and starts or stops the loop whenever `paused` or the motion
+   * preference changes, and after the first browser render follows the figure's visibility in the
+   * viewport, which decides whether the loop runs. Prerender schedules nothing: the figure is never
+   * in view there.
    *
    * @constructor
    */
   public constructor() {
     effect(() => {
-      this.paused();
+      const settle: boolean = this.paused() && this.accessibility.motionReduced();
       untracked(() => {
-        this.sync();
+        this.applyMotionPreference(settle);
       });
     });
     afterNextRender(() => {
-      this.followMotionPreference();
       this.followViewport();
       this.sync();
     });
@@ -447,39 +460,17 @@ export class HomeLiveWindow {
 
   // #region Methods
   /**
-   * Method followMotionPreference
-   *
-   * @description
-   * Settles the window when the visitor asks to reduce motion, now or later, and lets the loop
-   * resume when the preference is withdrawn.
-   */
-  private followMotionPreference(): void {
-    const query: MediaQueryList | null = this.environment.mediaQuery(
-      '(prefers-reduced-motion: reduce)',
-    );
-    if (query === null) return;
-    if (query.matches) this.applyMotionPreference(true);
-    const listener: (event: MediaQueryListEvent) => void = (event) => {
-      this.applyMotionPreference(event.matches);
-    };
-    query.addEventListener('change', listener);
-    this.destroyRef.onDestroy(() => {
-      query.removeEventListener('change', listener);
-    });
-  }
-
-  /**
    * Method applyMotionPreference
    *
    * @description
-   * Settles the window on `LIVE_SETTLED_STEP` and stops the loop when motion is reduced, or lets
-   * the loop run again from the step it shows.
+   * Settles the window on `LIVE_SETTLED_STEP` and stops the loop, or lets the loop run again from
+   * the step it shows unless the demo is paused.
    *
-   * @param {boolean} reduce - Whether the visitor asks to reduce motion.
+   * @param {boolean} settle - Whether motion is to be reduced while the demo is paused.
    */
-  private applyMotionPreference(reduce: boolean): void {
-    this.settled.set(reduce);
-    if (reduce) this.step.set(LIVE_SETTLED_STEP);
+  private applyMotionPreference(settle: boolean): void {
+    this.settled.set(settle);
+    if (settle) this.step.set(LIVE_SETTLED_STEP);
     this.sync();
   }
 

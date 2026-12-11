@@ -123,6 +123,38 @@ test('the settings follow WCAG 1.4.12 text spacing and stop the motion', async (
   expect(muted).toBe(await page.locator('body').evaluate((body) => getComputedStyle(body).color));
 });
 
+test('the Reduce motion setting pauses the hero demo at once, and withdrawing it plays again', async ({
+  page,
+}) => {
+  await page.goto('./');
+  const figure = page.locator('section#top figure');
+  await expect(figure.getByRole('button', { name: 'Pause' })).toHaveAttribute(
+    'aria-pressed',
+    'false',
+  );
+  await openSettings(page);
+  const motion = page
+    .getByRole('dialog', { name: 'Accessibility settings' })
+    .getByRole('switch', { name: /^Reduce motion/u });
+
+  await motion.click();
+  await page.keyboard.press('Escape');
+  const resume = figure.getByRole('button', { name: 'Resume the animation' });
+  await expect(resume).toHaveAttribute('aria-pressed', 'true');
+  await expect(figure.getByText('3 min ago')).toHaveCount(3);
+  const frozen: string = await figure.innerText();
+  await page.waitForTimeout(2_600);
+  expect(await figure.innerText()).toBe(frozen);
+
+  await openSettings(page);
+  await motion.click();
+  await page.keyboard.press('Escape');
+  await expect(figure.getByRole('button', { name: 'Pause' })).toHaveAttribute(
+    'aria-pressed',
+    'false',
+  );
+});
+
 test('reset returns the site to its design', async ({ page }) => {
   await page.addInitScript(() => {
     if (sessionStorage.getItem('seeded') !== null) return;

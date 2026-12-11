@@ -102,6 +102,35 @@ export class SiteAccessibility {
   });
 
   /**
+   * Property systemReducesMotion
+   *
+   * @description
+   * Whether the system asks to reduce motion (`prefers-reduced-motion: reduce`), followed from the
+   * first `sync()`; false before.
+   *
+   * @type {WritableSignal<boolean>}
+   * @readonly
+   */
+  private readonly systemReducesMotion: WritableSignal<boolean> = signal<boolean>(false);
+
+  /**
+   * Property motionReduced
+   *
+   * @description
+   * Whether motion is to be reduced, by the site's Reduce motion setting or by the system
+   * preference, as `data-reduced-motion` and the reduced-motion media query do in the styles.
+   * False on the prerender and the first browser render, then follows both once `sync()` ran, so
+   * a component that plays motion (the hero demo) can stop and resume with it while the page is
+   * open.
+   *
+   * @type {Signal<boolean>}
+   * @readonly
+   */
+  public readonly motionReduced: Signal<boolean> = computed(
+    () => this.current().reducedMotion || this.systemReducesMotion(),
+  );
+
+  /**
    * Property following
    *
    * @description
@@ -119,8 +148,8 @@ export class SiteAccessibility {
    * @description
    * Reads the stored settings, applies them (the inline script already did, so this changes
    * nothing visible), then follows the settings changed in another tab of the site (the `storage`
-   * event) without writing them back. Call it from `afterNextRender`; it does nothing during
-   * prerender.
+   * event) without writing them back, and the system's motion preference. Call it from
+   * `afterNextRender`, as often as needed: it does nothing during prerender, and listens once.
    */
   public sync(): void {
     if (!this.browser.isBrowser) return;
@@ -130,6 +159,14 @@ export class SiteAccessibility {
     this.browser.window?.addEventListener('storage', (event: StorageEvent) => {
       if (event.key !== ACCESSIBILITY_STORAGE_KEY && event.key !== null) return;
       this.apply(this.stored());
+    });
+    const query: MediaQueryList | null = this.browser.mediaQuery(
+      '(prefers-reduced-motion: reduce)',
+    );
+    if (query === null) return;
+    this.systemReducesMotion.set(query.matches);
+    query.addEventListener('change', (event: MediaQueryListEvent) => {
+      this.systemReducesMotion.set(event.matches);
     });
   }
 

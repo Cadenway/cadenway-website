@@ -11,6 +11,7 @@ import { By } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
+import { SiteAccessibility } from '@core/accessibility';
 import { HomeHero } from './hero.component';
 import { HomeLiveWindow } from './live-window/live-window.component';
 
@@ -42,6 +43,8 @@ describe('HomeHero', () => {
     vi.unstubAllGlobals();
     // jsdom has no `matchMedia`: restoring it leaves an own `undefined` property behind.
     Reflect.deleteProperty(globalThis, 'matchMedia');
+    localStorage.clear();
+    document.documentElement.removeAttribute('data-reduced-motion');
   });
 
   it('is the top section, labelled by its heading', async () => {
@@ -133,5 +136,29 @@ describe('HomeHero', () => {
     expect(host.querySelector('button[aria-pressed]')?.getAttribute('aria-pressed')).toBe('true');
     expect(host.querySelector('figure cw-home-live-window')).not.toBeNull();
     expect(live.paused()).toBe(true);
+  });
+
+  it('pauses the demo while motion is reduced, the pause button pressed and ready to resume', async () => {
+    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+    vi.stubGlobal('matchMedia', () => ({
+      matches: false,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }));
+    const fixture: ComponentFixture<HomeHero> = TestBed.createComponent(HomeHero);
+    const host: HTMLElement = fixture.nativeElement as HTMLElement;
+    await fixture.whenStable();
+    const button: HTMLButtonElement | null = host.querySelector('button[aria-pressed]');
+    expect(button?.getAttribute('aria-pressed')).toBe('false');
+
+    TestBed.inject(SiteAccessibility).setSwitch('reducedMotion', true);
+    await fixture.whenStable();
+    expect(button?.getAttribute('aria-pressed')).toBe('true');
+    expect(button?.textContent.trim()).toBe('Resume the animation');
+
+    TestBed.inject(SiteAccessibility).setSwitch('reducedMotion', false);
+    await fixture.whenStable();
+    expect(button?.getAttribute('aria-pressed')).toBe('false');
+    expect(button?.textContent.trim()).toBe('Pause');
   });
 });
