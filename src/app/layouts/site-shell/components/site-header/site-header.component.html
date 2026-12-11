@@ -1,5 +1,7 @@
-<header class="sticky top-0 z-40 border-b border-border bg-canvas/90 backdrop-blur-md">
-  <div class="mx-auto flex h-15 max-w-300 items-center gap-8 px-5 md:px-8">
+<header class="relative border-b border-border bg-canvas/90 backdrop-blur-md">
+  <div
+    class="mx-auto flex h-15 max-w-300 items-center gap-3 px-4 sm:gap-4 sm:px-5 md:gap-8 md:px-8"
+  >
     <a
       routerLink="/"
       class="flex shrink-0 items-center rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-canvas focus-visible:outline-none"
@@ -28,12 +30,13 @@
       </nav>
     }
 
-    <div class="ml-auto flex items-center gap-2">
+    <div class="ml-auto flex items-center gap-1 sm:gap-2">
       <button
         cwButton
         variant="ghost"
         size="icon"
         class="text-muted-foreground"
+        [disabled]="!ready()"
         [attr.aria-label]="themeLabel()"
         (click)="toggleTheme()"
       >
@@ -49,53 +52,79 @@
         i18n="@@site.header.sign-in"
         >Sign in</a
       >
-      <a cwButton size="sm" [href]="signUpAddress" i18n="@@site.header.create-workspace"
-        >Create a workspace</a
-      >
-      <button
-        #menuButton
+      <a
         cwButton
-        variant="ghost"
-        size="icon"
-        class="lg:hidden!"
-        aria-controls="site-mobile-menu"
-        [attr.aria-expanded]="menuOpen()"
-        [attr.aria-label]="menuOpen() ? closeMenuLabel : openMenuLabel"
-        (click)="toggleMenu()"
-      >
-        <ng-icon
-          [name]="menuOpen() ? 'phosphorXBold' : 'phosphorListBold'"
-          size="1.25rem"
-          aria-hidden="true"
-        />
-      </button>
-    </div>
-  </div>
-
-  <div
-    id="site-mobile-menu"
-    class="flex flex-col border-t border-border bg-canvas px-5 pt-2 pb-5 lg:hidden!"
-    [hidden]="!menuOpen()"
-  >
-    @if (navLinks.length > 0) {
-      <nav class="flex flex-col" i18n-aria-label="@@site.header.sections" aria-label="Sections">
-        @for (link of navLinks; track link.anchor) {
-          <a
-            routerLink="/"
-            [fragment]="link.anchor"
-            class="flex h-11.5 items-center border-b border-border text-base focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-            [attr.aria-current]="activeAnchor() === link.anchor ? 'location' : null"
-            (click)="closeMenu(false)"
-            >{{ link.label }}</a
-          >
-        }
-      </nav>
-    }
-    <div class="mt-4 grid grid-cols-2 gap-2">
-      <a cwButton variant="outline" [href]="signInAddress" i18n="@@site.header.sign-in">Sign in</a>
-      <a cwButton [href]="signUpAddress" i18n="@@site.header.create-workspace"
+        size="sm"
+        class="max-[359px]:hidden!"
+        [href]="signUpAddress"
+        i18n="@@site.header.create-workspace"
         >Create a workspace</a
       >
+      <details
+        #menu
+        class="group lg:hidden"
+        (toggle)="syncMenu(menu.open)"
+        (focusout)="leaveMenu($event)"
+      >
+        <summary
+          #menuButton
+          class="inline-flex size-8 cursor-pointer list-none items-center justify-center rounded-lg transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none [&::-webkit-details-marker]:hidden"
+          [attr.aria-label]="menuLabel"
+        >
+          <ng-icon
+            name="phosphorListBold"
+            size="1.25rem"
+            class="group-open:hidden!"
+            aria-hidden="true"
+          />
+          <ng-icon
+            name="phosphorXBold"
+            size="1.25rem"
+            class="hidden! group-open:inline-block!"
+            aria-hidden="true"
+          />
+        </summary>
+        <div
+          id="site-mobile-menu"
+          class="absolute inset-x-0 top-full flex max-h-[calc(100dvh-3.75rem)] flex-col overflow-y-auto overscroll-contain border-y border-border bg-canvas px-5 pt-2 pb-5"
+        >
+          @if (navLinks.length > 0) {
+            <nav
+              class="flex flex-col"
+              i18n-aria-label="@@site.header.sections"
+              aria-label="Sections"
+            >
+              @for (link of navLinks; track link.anchor) {
+                <a
+                  routerLink="/"
+                  [fragment]="link.anchor"
+                  class="flex h-11.5 items-center border-b border-border text-base focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                  [attr.aria-current]="activeAnchor() === link.anchor ? 'location' : null"
+                  (click)="closeMenu(false)"
+                  >{{ link.label }}</a
+                >
+              }
+            </nav>
+          }
+          <div class="mt-4 grid grid-cols-2 gap-2">
+            <a
+              cwButton
+              variant="outline"
+              [href]="signInAddress"
+              i18n="@@site.header.sign-in"
+              (click)="closeMenu(false)"
+              >Sign in</a
+            >
+            <a
+              cwButton
+              [href]="signUpAddress"
+              i18n="@@site.header.create-workspace"
+              (click)="closeMenu(false)"
+              >Create a workspace</a
+            >
+          </div>
+        </div>
+      </details>
     </div>
   </div>
 </header>

@@ -5,6 +5,8 @@ import { WebappLinks } from '@core/webapp';
 import { HomeKeyboard } from '../../sections/keyboard/keyboard.component';
 import { HomeStatuses } from '../../sections/statuses/statuses.component';
 
+import { HomeViews } from '../../sections/views/views.component';
+
 /**
  * Component HomePage
  *
@@ -14,7 +16,7 @@ import { HomeStatuses } from '../../sections/statuses/statuses.component';
  */
 @Component({
   selector: 'cw-home-page',
-  imports: [HomeStatuses, HomeKeyboard],
+  imports: [HomeViews, HomeStatuses, HomeKeyboard],
   templateUrl: './home-page.component.html',
 })
 export class HomePage {
