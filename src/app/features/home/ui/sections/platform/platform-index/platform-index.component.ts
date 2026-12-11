@@ -2,6 +2,15 @@ import { Component } from '@angular/core';
 import { provideCadenwayIcons } from '@cadenway/icons';
 import { CwAvatar } from '@cadenway/ui/components/avatar';
 import { CwBadge } from '@cadenway/ui/components/badge';
+import {
+  CwChart,
+  type CwChartBarColor,
+  type CwChartColor,
+  type CwChartDatum,
+  type CwChartSeries,
+  type CwChartValueFormat,
+} from '@cadenway/ui/components/chart';
+import { CwCheckbox } from '@cadenway/ui/components/checkbox';
 import { CwMeter } from '@cadenway/ui/components/meter';
 import { CwStatusIcon } from '@cadenway/ui/components/status-icon';
 import { NgIcon } from '@ng-icons/core';
@@ -10,12 +19,14 @@ import {
   HOME_PLATFORM_GOAL_TONES,
   HOME_PLATFORM_GOALS,
   HOME_PLATFORM_MENU_ITEMS,
+  HOME_PLATFORM_CURRENT_SPRINT,
   HOME_PLATFORM_VELOCITY,
+  HOME_PLATFORM_VELOCITY_SERIES,
+  deliveredPoints,
   type HomePlatformGoal,
   type HomePlatformGoalHealth,
   type HomePlatformGoalTone,
   type HomePlatformMenuItem,
-  type HomePlatformSprint,
 } from './platform-index.constants';
 
 /**
@@ -35,7 +46,7 @@ import {
  */
 @Component({
   selector: 'cw-home-platform-index',
-  imports: [CwAvatar, CwBadge, CwMeter, CwStatusIcon, NgIcon],
+  imports: [CwAvatar, CwBadge, CwChart, CwCheckbox, CwMeter, CwStatusIcon, NgIcon],
   providers: [provideCadenwayIcons()],
   templateUrl: './platform-index.component.html',
 })
@@ -79,12 +90,57 @@ export class HomePlatformIndex {
    * Property velocity
    *
    * @description
-   * Bars of the "points delivered per sprint" chart.
+   * Entries of the "points delivered per sprint" chart.
    *
-   * @type {readonly HomePlatformSprint[]}
+   * @type {readonly CwChartDatum[]}
    * @readonly
    */
-  protected readonly velocity: readonly HomePlatformSprint[] = HOME_PLATFORM_VELOCITY;
+  protected readonly velocity: readonly CwChartDatum[] = HOME_PLATFORM_VELOCITY;
+
+  /**
+   * Property velocitySeries
+   *
+   * @description
+   * The one series of the velocity chart.
+   *
+   * @type {readonly CwChartSeries[]}
+   * @readonly
+   */
+  protected readonly velocitySeries: readonly CwChartSeries[] = HOME_PLATFORM_VELOCITY_SERIES;
+
+  /**
+   * Property velocityFormat
+   *
+   * @description
+   * Writes a number of points in the page's language, such as `44 pts`.
+   *
+   * @type {CwChartValueFormat}
+   * @readonly
+   */
+  protected readonly velocityFormat: CwChartValueFormat = deliveredPoints;
+
+  /**
+   * Property velocityColor
+   *
+   * @description
+   * Draws the sprint in progress in `chart-1`, the past ones in the series' color.
+   *
+   * @type {CwChartBarColor}
+   * @readonly
+   */
+  protected readonly velocityColor: CwChartBarColor = (datum: CwChartDatum): CwChartColor | null =>
+    datum['sprint'] === HOME_PLATFORM_CURRENT_SPRINT ? 'chart-1' : null;
+
+  /**
+   * Property velocityLabel
+   *
+   * @description
+   * Title of the velocity chart, also its accessible name.
+   *
+   * @type {string}
+   * @readonly
+   */
+  protected readonly velocityLabel: string = $localize`:@@home.platform.dashboards.chart:Points delivered per sprint`;
 
   /**
    * Property rowClass
@@ -167,29 +223,5 @@ export class HomePlatformIndex {
    * @readonly
    */
   protected readonly ruleKeyClass: string = 'w-12 text-xs font-medium text-muted-foreground';
-
-  /**
-   * Property ruleValueClass
-   *
-   * @description
-   * Classes of the trigger and action chips of the automation rule.
-   *
-   * @type {string}
-   * @readonly
-   */
-  protected readonly ruleValueClass: string =
-    'inline-flex h-7.5 items-center gap-1.5 rounded-[7px] border border-line-strong bg-background px-2.5';
-
-  /**
-   * Property chipClass
-   *
-   * @description
-   * Classes of a branch or pull or merge request chip.
-   *
-   * @type {string}
-   * @readonly
-   */
-  protected readonly chipClass: string =
-    'inline-flex h-7 items-center gap-1.75 rounded-[7px] border border-line-strong bg-background px-2.5 text-xs whitespace-nowrap';
   // #endregion
 }

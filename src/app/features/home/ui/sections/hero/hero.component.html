@@ -25,15 +25,13 @@
         <div class="mt-7 flex flex-wrap items-center gap-x-4.5 gap-y-2.5">
           <a
             cwButton
-            class="h-10.5! basis-full rounded-[10px]! px-4.5! text-[15px]! min-[760px]:basis-auto"
+            size="lg"
+            class="basis-full min-[760px]:basis-auto"
             [href]="signUpAddress"
             i18n="@@home.hero.create-workspace"
             >Create a free workspace</a
           >
-          <a
-            routerLink="/"
-            fragment="views"
-            class="inline-flex h-10.5 items-center gap-2 rounded-md px-1 text-[15px] font-medium whitespace-nowrap transition-colors hover:text-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-canvas focus-visible:outline-none"
+          <a cwButton variant="ghost" size="lg" routerLink="/" fragment="views"
             ><span i18n="@@home.hero.see-product">See the product</span
             ><ng-icon name="phosphorArrowRightBold" size="1rem" aria-hidden="true"
           /></a>

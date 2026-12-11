@@ -1,7 +1,13 @@
 import { Component, computed, signal, type Signal, type WritableSignal } from '@angular/core';
 import { CwAvatar } from '@cadenway/ui/components/avatar';
+import { CwStatusBadge } from '@cadenway/ui/components/badge';
 import { CwPriorityIcon, type CwPriorityKey } from '@cadenway/ui/components/priority-icon';
 import { CwStatusIcon, type CwStatusKey } from '@cadenway/ui/components/status-icon';
+import {
+  CwToggleGroup,
+  CwToggleGroupItem,
+  type CwToggleGroupValue,
+} from '@cadenway/ui/components/toggle-group';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import {
   phosphorChatCircleBold,
@@ -38,7 +44,15 @@ import {
  */
 @Component({
   selector: 'cw-home-statuses',
-  imports: [CwAvatar, CwPriorityIcon, CwStatusIcon, NgIcon],
+  imports: [
+    CwAvatar,
+    CwPriorityIcon,
+    CwStatusBadge,
+    CwStatusIcon,
+    CwToggleGroup,
+    CwToggleGroupItem,
+    NgIcon,
+  ],
   providers: [
     provideIcons({ phosphorChatCircleBold, phosphorClockCounterClockwiseBold, phosphorRocketBold }),
   ],
@@ -67,6 +81,17 @@ export class HomeStatuses {
    * @readonly
    */
   protected readonly priorities: readonly TaskPriority[] = TASK_PRIORITIES;
+
+  /**
+   * Property priorityLabel
+   *
+   * @description
+   * Accessible name of the priority group.
+   *
+   * @type {string}
+   * @readonly
+   */
+  protected readonly priorityLabel: string = $localize`:@@home.statuses.priority.group:Priority`;
 
   /**
    * Property status
@@ -129,15 +154,36 @@ export class HomeStatuses {
 
   // #region Methods
   /**
+   * Method statusIn
+   *
+   * @description
+   * Value of a category's status group: the task's status when the category holds it, otherwise
+   * nothing, so a single status is checked across the three groups.
+   *
+   * @param {StatusCategory} category - The category of the group.
+   * @returns {CwStatusKey | null} The checked status of the group.
+   */
+  protected statusIn(category: StatusCategory): CwStatusKey | null {
+    const status: CwStatusKey = this.status();
+    return category.statuses.some((item: TaskStatus): boolean => item.key === status)
+      ? status
+      : null;
+  }
+
+  /**
    * Method pickStatus
    *
    * @description
-   * Makes `key` the task's status and remembers the previous one; the current status is ignored.
+   * Makes the status a group chose the task's status and remembers the previous one; the current
+   * status and any value that is not a status of the section are ignored.
    *
-   * @param {CwStatusKey} key - The pressed status.
+   * @param {CwToggleGroupValue} value - Value emitted by a status group.
    */
-  protected pickStatus(key: CwStatusKey): void {
-    if (key === this.status()) return;
+  protected pickStatus(value: CwToggleGroupValue): void {
+    const key: CwStatusKey | undefined = this.categories
+      .flatMap((category: StatusCategory): readonly TaskStatus[] => category.statuses)
+      .find((item: TaskStatus): boolean => item.key === value)?.key;
+    if (key === undefined || key === this.status()) return;
     this.previousStatus.set(this.status());
     this.status.set(key);
   }
@@ -146,13 +192,16 @@ export class HomeStatuses {
    * Method pickPriority
    *
    * @description
-   * Makes `key` the task's priority and remembers the previous one; the current priority is
-   * ignored.
+   * Makes the priority the group chose the task's priority and remembers the previous one; the
+   * current priority and any other value are ignored.
    *
-   * @param {CwPriorityKey} key - The pressed priority.
+   * @param {CwToggleGroupValue} value - Value emitted by the priority group.
    */
-  protected pickPriority(key: CwPriorityKey): void {
-    if (key === this.priority()) return;
+  protected pickPriority(value: CwToggleGroupValue): void {
+    const key: CwPriorityKey | undefined = this.priorities.find(
+      (item: TaskPriority): boolean => item.key === value,
+    )?.key;
+    if (key === undefined || key === this.priority()) return;
     this.previousPriority.set(this.priority());
     this.priority.set(key);
   }

@@ -11,37 +11,24 @@
       {{ lede }}
     </p>
   </div>
-  <div
-    class="inline-flex gap-0.5 rounded-[10px] bg-muted p-0.75"
-    role="group"
-    i18n-aria-label="@@home.pricing.billing"
-    aria-label="Billing"
+  <cw-toggle-group
+    variant="segmented"
+    [ariaLabel]="billingLabel"
+    [value]="billing()"
+    (valueChange)="chooseBilling($event)"
   >
-    <button
-      type="button"
-      [class]="billingButtonClass"
-      [attr.aria-pressed]="billing() === 'month'"
-      (click)="billing.set('month')"
-      i18n="@@home.pricing.billing.monthly"
-    >
-      Monthly
-    </button>
-    <button
-      type="button"
-      [class]="billingButtonClass"
-      [attr.aria-pressed]="billing() === 'year'"
-      (click)="billing.set('year')"
-    >
+    <button cwToggleGroupItem value="month" i18n="@@home.pricing.billing.monthly">Monthly</button>
+    <button cwToggleGroupItem value="year">
       <span i18n="@@home.pricing.billing.yearly">Yearly</span>&ngsp;
       @if (freeMonths > 0) {
         <em
-          class="text-xs font-normal text-muted-foreground not-italic"
+          class="ml-1 text-xs font-normal text-muted-foreground not-italic"
           i18n="@@home.pricing.billing.free-months"
           >{freeMonths, plural, =1 {1 month free} other {{{ freeMonths }} months free}}</em
         >
       }
     </button>
-  </div>
+  </cw-toggle-group>
 </div>
 
 <div
@@ -72,7 +59,8 @@
     <a
       cwButton
       variant="outline"
-      [class]="cardButtonClass"
+      size="lg"
+      class="w-full"
       [href]="signUpAddress"
       i18n="@@home.pricing.free.cta"
       >Create a workspace</a
@@ -142,7 +130,7 @@
         {{ seatsTotal() }}
       </p>
     </div>
-    <a cwButton [class]="cardButtonClass" [href]="signUpAddress" i18n="@@home.pricing.team.cta"
+    <a cwButton size="lg" class="w-full" [href]="signUpAddress" i18n="@@home.pricing.team.cta"
       >Upgrade to {{ team.name }}</a
     >
     <ul [class]="featureListClass">
@@ -198,7 +186,8 @@
       variant="outline"
       routerLink="/help"
       fragment="contact"
-      [class]="cardButtonClass"
+      size="lg"
+      class="w-full"
       i18n="@@home.pricing.enterprise.cta"
       >Contact the team</a
     >

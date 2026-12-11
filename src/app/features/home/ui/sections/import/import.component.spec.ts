@@ -62,13 +62,13 @@ async function renderImport(): Promise<RenderedImport> {
  * Function sourceButtons
  *
  * @description
- * Lists the source buttons, in order.
+ * Lists the source options, in order.
  *
  * @param {HTMLElement} host - The section's host element.
  * @returns {HTMLButtonElement[]} The buttons of the source group.
  */
 function sourceButtons(host: HTMLElement): HTMLButtonElement[] {
-  return Array.from(host.querySelectorAll<HTMLButtonElement>('[role="group"] button'));
+  return Array.from(host.querySelectorAll<HTMLButtonElement>('[role="radiogroup"] button'));
 }
 
 /**
@@ -100,16 +100,16 @@ describe('HomeImport', () => {
     expect(host.textContent).toContain('Cadenway matches the statuses and the people on its own');
   });
 
-  it('groups the Trello, Jira and CSV buttons with Jira pressed, and announces the preview', async () => {
+  it('offers Trello, Jira and CSV as a single choice with Jira checked, and announces the preview', async () => {
     const { host }: RenderedImport = await renderImport();
-    const group: HTMLElement | null = host.querySelector('[role="group"]');
+    const group: HTMLElement | null = host.querySelector('[role="radiogroup"]');
 
     expect(group?.getAttribute('aria-label')).toBe('Source tool');
     expect(
       sourceButtons(host).map((button: HTMLButtonElement) => button.textContent.trim()),
     ).toEqual(['Trello', 'Jira', 'CSV']);
     expect(
-      sourceButtons(host).map((button: HTMLButtonElement) => button.getAttribute('aria-pressed')),
+      sourceButtons(host).map((button: HTMLButtonElement) => button.getAttribute('aria-checked')),
     ).toEqual(['false', 'true', 'false']);
     expect(preview(host).getAttribute('aria-live')).toBe('polite');
     expect(preview(host).textContent).toContain('jira-export-cad.csv');
@@ -118,14 +118,14 @@ describe('HomeImport', () => {
     expect(preview(host).textContent).toContain('Import 912 tasks');
   });
 
-  it('switches the preview to the clicked source and presses its button alone', async () => {
+  it('switches the preview to the clicked source and checks it alone', async () => {
     const { host, fixture }: RenderedImport = await renderImport();
 
     sourceButtons(host)[0].click();
     await fixture.whenStable();
 
     expect(
-      sourceButtons(host).map((button: HTMLButtonElement) => button.getAttribute('aria-pressed')),
+      sourceButtons(host).map((button: HTMLButtonElement) => button.getAttribute('aria-checked')),
     ).toEqual(['true', 'false', 'false']);
     const rows: string[] = Array.from(preview(host).querySelectorAll('code')).map((code: Element) =>
       code.textContent.trim(),

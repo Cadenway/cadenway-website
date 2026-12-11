@@ -1,4 +1,13 @@
 import { Component, inject, LOCALE_ID } from '@angular/core';
+import {
+  CwTable,
+  CwTableBody,
+  CwTableCell,
+  CwTableContainer,
+  CwTableHead,
+  CwTableHeader,
+  CwTableRow,
+} from '@cadenway/ui/components/table';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { phosphorCheckBold } from '@ng-icons/phosphor-icons/bold';
 
@@ -165,7 +174,16 @@ export interface ComparisonGroupView {
  */
 @Component({
   selector: 'cw-home-pricing-comparison',
-  imports: [NgIcon],
+  imports: [
+    CwTable,
+    CwTableBody,
+    CwTableCell,
+    CwTableContainer,
+    CwTableHead,
+    CwTableHeader,
+    CwTableRow,
+    NgIcon,
+  ],
   providers: [provideIcons({ phosphorCheckBold })],
   templateUrl: './pricing-comparison.component.html',
 })
@@ -196,30 +214,6 @@ export class HomePricingComparison {
     PLAN_CATALOG.team,
     PLAN_CATALOG.enterprise,
   ];
-
-  /**
-   * Property rowClass
-   *
-   * @description
-   * Grid of a table row: a wider row header, then one column per plan.
-   *
-   * @type {string}
-   * @readonly
-   */
-  protected readonly rowClass: string =
-    'grid grid-cols-[minmax(0,1.3fr)_repeat(3,minmax(0,1fr))] border-b border-line';
-
-  /**
-   * Property cellClass
-   *
-   * @description
-   * Classes of a row header or a cell.
-   *
-   * @type {string}
-   * @readonly
-   */
-  protected readonly cellClass: string =
-    'flex min-h-12 items-center gap-2 py-2.5 pr-4 leading-[1.4]';
 
   /**
    * Property groups
