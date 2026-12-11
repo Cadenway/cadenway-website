@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { expectEarlyClickAppliedOnce } from './hydration';
+import { expectClickReplayedOnHydration } from './hydration';
 
 // The web application origin of the site under test: a local stack by default, the environment's
 // value (WEBAPP_ORIGIN of the container) when E2E_BASE_URL points at one.
@@ -148,10 +148,9 @@ test('the comparison scrolls inside its focusable region on a narrow screen', as
 });
 
 test('a click on Monthly before the plans hydrate is replayed once', async ({ page }) => {
-  await expectEarlyClickAppliedOnce(page, {
-    path: './',
-    component: 'cw-home-pricing-plans',
-    control: '[role="group"] button:first-child',
+  await expectClickReplayedOnHydration(page, {
+    path: './#pricing',
+    control: '#pricing [role="group"] button:first-child',
     attribute: 'aria-pressed',
     value: 'true',
   });

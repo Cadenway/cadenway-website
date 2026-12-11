@@ -2,6 +2,11 @@ import { Component, inject } from '@angular/core';
 
 import { PageMetadata } from '@core/seo';
 import { HomeHero } from '../../sections/hero/hero.component';
+import { HomeKeyboard } from '../../sections/keyboard/keyboard.component';
+import { HomeStatuses } from '../../sections/statuses/statuses.component';
+import { HomeViews } from '../../sections/views/views.component';
+import { HomeImport } from '../../sections/import/import.component';
+import { HomePlatform } from '../../sections/platform/platform.component';
 import { HomePricing } from '../../sections/pricing/pricing.component';
 
 /**
@@ -13,7 +18,7 @@ import { HomePricing } from '../../sections/pricing/pricing.component';
  */
 @Component({
   selector: 'cw-home-page',
-  imports: [HomeHero, HomePricing],
+  imports: [HomeHero, HomeViews, HomeStatuses, HomeKeyboard, HomePlatform, HomeImport, HomePricing],
   templateUrl: './home-page.component.html',
 })
 export class HomePage {

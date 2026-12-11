@@ -1,5 +1,22 @@
-import { Component, computed, inject, type Signal } from '@angular/core';
-import { RouterOutlet } from '@angular/router';
+import {
+  afterNextRender,
+  Component,
+  computed,
+  DestroyRef,
+  DOCUMENT,
+  inject,
+  Injector,
+  type Signal,
+} from '@angular/core';
+import {
+  type Event as RouterEvent,
+  NavigationEnd,
+  NavigationSkipped,
+  NavigationStart,
+  Router,
+  RouterOutlet,
+} from '@angular/router';
+import { type Subscription } from 'rxjs';
 
 import { PageMetadata } from '@core/seo';
 import { SiteFooter } from './components/site-footer/site-footer.component';
@@ -13,6 +30,12 @@ import { SiteHeader } from './components/site-header/site-header.component';
  * landmark, and the site footer, kept at the bottom of the viewport on a short page. The skip link points at `main` on the current page's own path,
  * since the French build's `<base href="/fr/">` would resolve a bare `#main` to the French home page;
  * `main` takes focus (`tabindex="-1"`) so keyboard and screen reader users land on the content.
+ * A capture listener of `index.html` follows the skip link in place, before hydration too: it
+ * focuses `main` and only replaces the fragment of the current address, so a query string survives
+ * and the document does not reload; the link has no Angular handler, so event replay leaves it. After a link
+ * to an address without a fragment (another page, or the page shown), `main` takes the focus, so
+ * the keyboard and screen readers continue in the content the router scrolled to rather than from
+ * the link that stays in the header or footer. History steps and links to a fragment keep theirs.
  */
 @Component({
   selector: 'cw-site-shell',
@@ -45,5 +68,62 @@ export class SiteShell {
   protected readonly skipHref: Signal<string> = computed(
     () => `${this.metadata.pathIn(this.metadata.locale, this.metadata.path())}#main`,
   );
+
+  /**
+   * Property document
+   *
+   * @description
+   * Document holding the `main` landmark.
+   *
+   * @type {Document}
+   * @readonly
+   */
+  private readonly document: Document = inject(DOCUMENT);
+  // #endregion
+
+  // #region Constructor
+  /**
+   * Constructor
+   *
+   * @description
+   * Follows the router to move the focus to `main` after a link to an address without a fragment.
+   * Only the first page load is left alone: the home page and the legal pages each mount their own
+   * shell, so a shell created by a later navigation still moves the focus.
+   *
+   * @constructor
+   */
+  public constructor() {
+    const router: Router = inject(Router);
+    const injector: Injector = inject(Injector);
+    let initial: boolean = !router.navigated;
+    let fromHistory: boolean = router.currentNavigation()?.trigger === 'popstate';
+    const navigation: Subscription = router.events.subscribe((event: RouterEvent) => {
+      if (event instanceof NavigationStart) {
+        fromHistory = event.navigationTrigger === 'popstate';
+        return;
+      }
+      if (event instanceof NavigationSkipped) {
+        const trigger: string | undefined = router.currentNavigation()?.trigger;
+        if (trigger !== 'popstate' && router.parseUrl(event.url).fragment === null) {
+          this.document.getElementById('main')?.focus({ preventScroll: true });
+        }
+        return;
+      }
+      if (!(event instanceof NavigationEnd)) return;
+      const first: boolean = initial;
+      initial = false;
+      if (first || fromHistory || router.parseUrl(event.urlAfterRedirects).fragment !== null)
+        return;
+      afterNextRender(
+        () => {
+          this.document.getElementById('main')?.focus({ preventScroll: true });
+        },
+        { injector },
+      );
+    });
+    inject(DestroyRef).onDestroy(() => {
+      navigation.unsubscribe();
+    });
+  }
   // #endregion
 }

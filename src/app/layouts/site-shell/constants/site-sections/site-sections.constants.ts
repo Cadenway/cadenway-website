@@ -97,6 +97,13 @@ export interface SiteFooterLink {
  * @type {readonly SiteNavLink[]}
  */
 export const SITE_NAV_LINKS: readonly SiteNavLink[] = [
+  {
+    anchor: 'views',
+    label: $localize`:@@site.nav.product:Product`,
+    sections: ['views', 'statuses', 'keyboard'],
+  },
+  { anchor: 'platform', label: $localize`:@@site.nav.platform:Platform`, sections: ['platform'] },
+  { anchor: 'import', label: $localize`:@@site.nav.import:Import`, sections: ['import'] },
   { anchor: 'pricing', label: $localize`:@@site.nav.pricing:Pricing`, sections: ['pricing'] },
 ];
 
@@ -110,6 +117,22 @@ export const SITE_NAV_LINKS: readonly SiteNavLink[] = [
  * @type {readonly SiteFooterLink[]}
  */
 export const SITE_FOOTER_LINKS: readonly SiteFooterLink[] = [
+  { anchor: 'views', label: $localize`:@@site.footer.views:Views`, column: 'product' },
+  {
+    anchor: 'statuses',
+    label: $localize`:@@site.footer.statuses:Statuses`,
+    column: 'product',
+  },
+  {
+    anchor: 'platform',
+    label: $localize`:@@site.footer.platform:Documents and goals`,
+    column: 'product',
+  },
+  {
+    anchor: 'import',
+    label: $localize`:@@site.footer.import:Import your projects`,
+    column: 'resources',
+  },
   { anchor: 'pricing', label: $localize`:@@site.footer.pricing:Pricing`, column: 'product' },
   { anchor: 'security', label: $localize`:@@site.footer.security:Security`, column: 'resources' },
 ];

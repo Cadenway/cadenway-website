@@ -17,7 +17,15 @@ describe('HomePage', () => {
         (fixture.nativeElement as HTMLElement).children,
         (child: Element) => child.tagName,
       ),
-    ).toEqual(['CW-HOME-HERO', 'CW-HOME-PRICING']);
+    ).toEqual([
+      'CW-HOME-HERO',
+      'CW-HOME-VIEWS',
+      'CW-HOME-STATUSES',
+      'CW-HOME-KEYBOARD',
+      'CW-HOME-PLATFORM',
+      'CW-HOME-IMPORT',
+      'CW-HOME-PRICING',
+    ]);
     expect(TestBed.inject(Title).getTitle()).toBe('Cadenway, project management for teams');
     expect(TestBed.inject(Meta).getTag('name="description"')?.content).toBe(
       'Cadenway brings together your team’s tasks, sprints, specs and goals. When someone changes a status, everyone sees it at once, and almost everything can be done from the keyboard.',

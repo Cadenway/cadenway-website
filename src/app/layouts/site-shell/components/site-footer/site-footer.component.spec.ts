@@ -49,7 +49,7 @@ describe('SiteFooter language link', () => {
 });
 
 describe('SiteFooter links', () => {
-  it('leads to the home page and its anchors, the help page and the legal pages', async () => {
+  it('leads to the home page, its section anchors, the help page and the legal pages', async () => {
     TestBed.configureTestingModule({
       providers: [provideRouter([]), { provide: LOCALE_ID, useValue: 'en-US' }],
     });
@@ -59,7 +59,18 @@ describe('SiteFooter links', () => {
     const hrefs: (string | null)[] = Array.from(
       (fixture.nativeElement as HTMLElement).querySelectorAll('a:not([hreflang])'),
     ).map((link: Element) => link.getAttribute('href'));
-    expect(hrefs).toEqual(['/', '/#pricing', '/#security', '/help', '/privacy', '/terms']);
+    expect(hrefs).toEqual([
+      '/',
+      '/#views',
+      '/#statuses',
+      '/#platform',
+      '/#pricing',
+      '/#import',
+      '/#security',
+      '/help',
+      '/privacy',
+      '/terms',
+    ]);
   });
 
   it('names the copyright year of the rendering', async () => {

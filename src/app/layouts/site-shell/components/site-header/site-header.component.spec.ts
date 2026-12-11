@@ -1,7 +1,7 @@
 import { LOCALE_ID, PLATFORM_ID } from '@angular/core';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { SiteHeader } from './site-header.component';
 
@@ -32,26 +32,45 @@ async function headerIn(
 }
 
 /**
- * Function menuButton
+ * Function menuDisclosure
  *
  * @description
- * Finds the button that opens and closes the small-screen menu.
+ * Finds the disclosure that holds the small-screen menu.
  *
  * @param {ComponentFixture<SiteHeader>} fixture - The header fixture.
- * @returns {HTMLButtonElement} The menu button.
+ * @returns {HTMLDetailsElement} The menu disclosure.
  */
-function menuButton(fixture: ComponentFixture<SiteHeader>): HTMLButtonElement {
-  const button: HTMLButtonElement | null = (
+function menuDisclosure(fixture: ComponentFixture<SiteHeader>): HTMLDetailsElement {
+  const details: HTMLDetailsElement | null = (
     fixture.nativeElement as HTMLElement
-  ).querySelector<HTMLButtonElement>('button[aria-controls="site-mobile-menu"]');
-  if (button === null) throw new Error('The header has no menu button.');
-  return button;
+  ).querySelector<HTMLDetailsElement>('details');
+  if (details === null) throw new Error('The header has no menu disclosure.');
+  return details;
+}
+
+/**
+ * Function openMenu
+ *
+ * @description
+ * Opens the disclosure as the browser does when the visitor activates its summary: sets `open`
+ * and fires `toggle`.
+ *
+ * @param {ComponentFixture<SiteHeader>} fixture - The header fixture.
+ * @returns {Promise<HTMLDetailsElement>} The open disclosure, once the header is stable.
+ */
+async function openMenu(fixture: ComponentFixture<SiteHeader>): Promise<HTMLDetailsElement> {
+  const details: HTMLDetailsElement = menuDisclosure(fixture);
+  details.open = true;
+  details.dispatchEvent(new Event('toggle'));
+  await fixture.whenStable();
+  return details;
 }
 
 describe('SiteHeader', () => {
   afterEach(() => {
     document.documentElement.removeAttribute('data-theme');
     document.documentElement.style.overflow = '';
+    vi.unstubAllGlobals();
     TestBed.resetTestingModule();
   });
 
@@ -94,54 +113,98 @@ describe('SiteHeader', () => {
     expect(toggle?.getAttribute('aria-label')).toBe('Switch to light theme');
   });
 
-  it('opens the menu with its state exposed and the page scroll locked', async () => {
+  it('follows the opened menu and locks the page scroll, under one summary name', async () => {
     const fixture: ComponentFixture<SiteHeader> = await headerIn('en-US');
-    const button: HTMLButtonElement = menuButton(fixture);
-    const menu: HTMLElement | null = (fixture.nativeElement as HTMLElement).querySelector(
-      '#site-mobile-menu',
-    );
-    expect(button.getAttribute('aria-expanded')).toBe('false');
-    expect(menu?.hidden).toBe(true);
+    const summary: HTMLElement | null = menuDisclosure(fixture).querySelector('summary');
+    expect(summary?.getAttribute('aria-label')).toBe('Menu');
 
-    button.click();
-    await fixture.whenStable();
+    await openMenu(fixture);
 
-    expect(button.getAttribute('aria-expanded')).toBe('true');
-    expect(button.getAttribute('aria-label')).toBe('Close menu');
-    expect(menu?.hidden).toBe(false);
+    expect(summary?.getAttribute('aria-label')).toBe('Menu');
     expect(document.documentElement.style.overflow).toBe('hidden');
   });
 
-  it('closes the menu on Escape and returns focus to its button', async () => {
+  it('closes the menu on Escape and returns focus to its summary', async () => {
     const fixture: ComponentFixture<SiteHeader> = await headerIn('en-US');
-    const button: HTMLButtonElement = menuButton(fixture);
-    button.click();
-    await fixture.whenStable();
-    button.blur();
+    const details: HTMLDetailsElement = await openMenu(fixture);
+    const summary: HTMLElement | null = details.querySelector('summary');
 
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     await fixture.whenStable();
 
-    expect(button.getAttribute('aria-expanded')).toBe('false');
+    expect(details.open).toBe(false);
     expect(document.documentElement.style.overflow).toBe('');
-    expect(document.activeElement).toBe(button);
+    expect(document.activeElement).toBe(summary);
   });
 
-  it('prerenders a closed menu and both section navigations to the home anchors', async () => {
+  it('prerenders a closed menu that holds the sign-in link, and the section links, none current', async () => {
     const fixture: ComponentFixture<SiteHeader> = await headerIn('en-US', 'server');
     const host: HTMLElement = fixture.nativeElement as HTMLElement;
-    const links: { href: string | null; text: string }[] = Array.from(
-      host.querySelectorAll<HTMLAnchorElement>('nav[aria-label="Sections"] a'),
-      (link: HTMLAnchorElement) => ({
-        href: link.getAttribute('href'),
-        text: link.textContent.trim(),
-      }),
+    const details: HTMLDetailsElement = menuDisclosure(fixture);
+    const sections: string[] = Array.from(
+      host.querySelectorAll<HTMLAnchorElement>('nav a[href^="/#"]'),
+    ).map(
+      (link: HTMLAnchorElement) => `${link.textContent.trim()} ${link.getAttribute('href') ?? ''}`,
     );
 
-    expect(menuButton(fixture).getAttribute('aria-expanded')).toBe('false');
-    expect(links).toEqual([
-      { href: '/#pricing', text: 'Pricing' },
-      { href: '/#pricing', text: 'Pricing' },
+    expect(details.open).toBe(false);
+    expect(details.querySelector('a[href$="/en/login"]')).not.toBeNull();
+    expect(sections).toEqual([
+      'Product /#views',
+      'Platform /#platform',
+      'Import /#import',
+      'Pricing /#pricing',
+      'Product /#views',
+      'Platform /#platform',
+      'Import /#import',
+      'Pricing /#pricing',
     ]);
+    expect(host.querySelector('[aria-current]')).toBeNull();
+  });
+
+  it('marks Product current when the views section crosses the middle of the viewport', async () => {
+    let notify: IntersectionObserverCallback = () => undefined;
+    const observed: Element[] = [];
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        public constructor(callback: IntersectionObserverCallback) {
+          notify = callback;
+        }
+
+        public observe(element: Element): void {
+          observed.push(element);
+        }
+
+        public disconnect(): void {
+          observed.length = 0;
+        }
+      },
+    );
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: false,
+      media: query,
+      addEventListener: (): void => undefined,
+      removeEventListener: (): void => undefined,
+    }));
+    const views: HTMLElement = document.createElement('section');
+    views.id = 'views';
+    document.body.appendChild(views);
+    const fixture: ComponentFixture<SiteHeader> = await headerIn('en-US');
+    const product: () => HTMLAnchorElement | null = (): HTMLAnchorElement | null =>
+      (fixture.nativeElement as HTMLElement).querySelector<HTMLAnchorElement>(
+        'nav a[href="/#views"]',
+      );
+    expect(observed).toEqual([views]);
+    expect(product()?.getAttribute('aria-current')).toBeNull();
+
+    notify(
+      [{ isIntersecting: true, target: views } as unknown as IntersectionObserverEntry],
+      {} as IntersectionObserver,
+    );
+    await fixture.whenStable();
+
+    expect(product()?.getAttribute('aria-current')).toBe('location');
+    views.remove();
   });
 });

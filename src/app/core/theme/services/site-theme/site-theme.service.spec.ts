@@ -1,6 +1,6 @@
 import { PLATFORM_ID } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, type MockInstance, vi } from 'vitest';
 
 import { SITE_THEME_STORAGE_KEY, SiteTheme } from './site-theme.service';
 
@@ -47,6 +47,21 @@ describe('SiteTheme', () => {
     theme.toggle();
     expect(document.documentElement.getAttribute('data-theme')).toBe('light');
     expect(localStorage.getItem(SITE_THEME_STORAGE_KEY)).toBe('light');
+  });
+
+  it('follows the theme chosen in another tab without storing it again', () => {
+    const theme: SiteTheme = themeOn('browser');
+    theme.sync();
+    localStorage.setItem(SITE_THEME_STORAGE_KEY, 'dark');
+    const write: MockInstance<Storage['setItem']> = vi.spyOn(Storage.prototype, 'setItem');
+
+    window.dispatchEvent(
+      new StorageEvent('storage', { key: SITE_THEME_STORAGE_KEY, newValue: 'dark' }),
+    );
+
+    expect(theme.theme()).toBe('dark');
+    expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
+    expect(write).not.toHaveBeenCalled();
   });
 
   it('still switches the page when the browser refuses storage', () => {

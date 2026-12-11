@@ -7,10 +7,12 @@ import {
   type ComponentFixture,
   type DeferBlockFixture,
 } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
-import { afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { HomeHero } from './hero.component';
+import { HomeLiveWindow } from './live-window/live-window.component';
 
 /**
  * Function heroIn
@@ -37,6 +39,9 @@ describe('HomeHero', () => {
 
   afterEach(() => {
     TestBed.resetTestingModule();
+    vi.unstubAllGlobals();
+    // jsdom has no `matchMedia`: restoring it leaves an own `undefined` property behind.
+    Reflect.deleteProperty(globalThis, 'matchMedia');
   });
 
   it('is the top section, labelled by its heading', async () => {
@@ -92,14 +97,41 @@ describe('HomeHero', () => {
     },
   );
 
-  it('renders the live app window in its deferred block', async () => {
-    TestBed.configureTestingModule({ providers: [provideRouter([])] });
-    const fixture: ComponentFixture<HomeHero> = TestBed.createComponent(HomeHero);
-    const blocks: DeferBlockFixture[] = await fixture.getDeferBlocks();
-    await blocks[0]?.render(DeferBlockState.Complete);
+  it('frames the demo in a figure with a hidden caption and decorative parts', async () => {
+    const hero: HTMLElement = await heroIn('en-US');
+    const figure: HTMLElement | null = hero.querySelector('figure');
 
+    expect(figure?.querySelector('figcaption')?.className).toContain('sr-only');
+    expect(figure?.querySelector('figcaption')?.textContent).toContain(
+      'Inès, Hugo and Camille change statuses in sprint 14',
+    );
+    expect(figure?.querySelector('cw-home-live-sidebar')?.getAttribute('aria-hidden')).toBe('true');
     expect(
-      (fixture.nativeElement as HTMLElement).querySelector('cw-home-live-window figure'),
-    ).not.toBeNull();
+      figure?.querySelector('button[aria-pressed]')?.closest('[aria-hidden="true"]'),
+    ).toBeNull();
+  });
+
+  it('passes a press on the pause button to the deferred live window', async () => {
+    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+    vi.stubGlobal('matchMedia', () => ({
+      matches: false,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }));
+    const fixture: ComponentFixture<HomeHero> = TestBed.createComponent(HomeHero);
+    const host: HTMLElement = fixture.nativeElement as HTMLElement;
+    await fixture.whenStable();
+    const blocks: DeferBlockFixture[] = await fixture.getDeferBlocks();
+    expect(host.querySelector('cw-home-live-window')).toBeNull();
+
+    host.querySelector<HTMLButtonElement>('button[aria-pressed]')?.click();
+    await fixture.whenStable();
+    await blocks[0]?.render(DeferBlockState.Complete);
+    const live: HomeLiveWindow = fixture.debugElement.query(By.directive(HomeLiveWindow))
+      .componentInstance as HomeLiveWindow;
+
+    expect(host.querySelector('button[aria-pressed]')?.getAttribute('aria-pressed')).toBe('true');
+    expect(host.querySelector('figure cw-home-live-window')).not.toBeNull();
+    expect(live.paused()).toBe(true);
   });
 });
