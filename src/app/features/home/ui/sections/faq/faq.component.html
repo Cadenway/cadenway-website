@@ -1,0 +1,31 @@
+<section id="faq" class="border-t border-border py-22 md:py-32" aria-labelledby="home-faq-title">
+  <div
+    class="mx-auto grid max-w-300 grid-cols-[minmax(0,1fr)] items-start gap-8 px-5 md:px-8 min-[1000px]:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] min-[1000px]:gap-14"
+  >
+    @defer (hydrate never) {
+      <div class="site-reveal">
+        <h2
+          id="home-faq-title"
+          class="text-[clamp(30px,3.5vw,46px)] leading-[1.08] font-semibold tracking-[-0.036em] text-balance"
+          i18n="@@home.faq.title"
+        >
+          Frequently asked questions
+        </h2>
+        <p
+          class="mt-4.5 max-w-[60ch] text-[17px] leading-[1.6] text-pretty text-muted-foreground"
+          i18n="@@home.faq.lede"
+        >
+          Another question?
+          <a
+            routerLink="/help"
+            class="rounded-sm font-medium text-primary underline-offset-3 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+            >Write to us</a
+          >, a person from the team answers.
+        </p>
+      </div>
+    }
+    @defer (hydrate on interaction) {
+      <cw-home-faq-accordion class="site-reveal block" />
+    }
+  </div>
+</section>

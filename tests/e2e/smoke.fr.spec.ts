@@ -37,7 +37,7 @@ test('the French landing page serves the French catalog and links within /fr/', 
     'https://cadenway.com/',
   );
   await expect(
-    page.getByRole('main').getByRole('link', { name: fr('home.hero.create-workspace') }),
+    page.locator('main section#top').getByRole('link', { name: fr('home.hero.create-workspace') }),
   ).toHaveAttribute('href', `${webappOrigin}/fr/signup`);
 
   await page

@@ -3,6 +3,10 @@ import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { afterEach, describe, expect, it } from 'vitest';
 
+import {
+  SITE_NAV_LINKS,
+  type SiteNavLink,
+} from '../../constants/site-sections/site-sections.constants';
 import { SiteHeader } from './site-header.component';
 
 /**
@@ -127,11 +131,25 @@ describe('SiteHeader', () => {
     expect(document.activeElement).toBe(button);
   });
 
-  it('prerenders a closed menu and no section navigation while the home page has none', async () => {
+  it('prerenders a closed menu and links each home section of the navigation in both menus', async () => {
     const fixture: ComponentFixture<SiteHeader> = await headerIn('en-US', 'server');
     const host: HTMLElement = fixture.nativeElement as HTMLElement;
+    const expected: string[][] = SITE_NAV_LINKS.map((link: SiteNavLink) => [
+      link.label,
+      `/#${link.anchor}`,
+    ]);
 
     expect(menuButton(fixture).getAttribute('aria-expanded')).toBe('false');
-    expect(host.querySelector('nav')).toBeNull();
+    const navs: HTMLElement[] = Array.from(host.querySelectorAll('nav'));
+    expect(navs).toHaveLength(2);
+    for (const nav of navs) {
+      expect(
+        Array.from(nav.querySelectorAll('a')).map((link: HTMLAnchorElement) => [
+          link.textContent.trim(),
+          link.getAttribute('href'),
+        ]),
+      ).toEqual(expected);
+    }
+    expect(expected).toContainEqual(['FAQ', '/#faq']);
   });
 });

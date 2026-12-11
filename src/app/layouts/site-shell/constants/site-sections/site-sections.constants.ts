@@ -96,7 +96,9 @@ export interface SiteFooterLink {
  *
  * @type {readonly SiteNavLink[]}
  */
-export const SITE_NAV_LINKS: readonly SiteNavLink[] = [];
+export const SITE_NAV_LINKS: readonly SiteNavLink[] = [
+  { anchor: 'faq', label: $localize`:@@site.nav.faq:FAQ`, sections: ['faq'] },
+];
 
 /**
  * Constant SITE_FOOTER_LINKS

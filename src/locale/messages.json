@@ -3,6 +3,24 @@
   "translations": {
     "home.meta-title": "Cadenway, project management for teams",
     "home.meta-description": "Cadenway brings together your team’s tasks, sprints, specs and goals. When someone changes a status, everyone sees it at once, and almost everything can be done from the keyboard.",
+    "home.closing.title": " Try it on your next sprint. ",
+    "home.closing.lede": " Import a Trello, Jira or CSV export, invite the team and work through a sprint in Cadenway. Free up to {$INTERPOLATION} members. ",
+    "home.closing.create-workspace": "Create a free workspace",
+    "home.closing.compare-plans": "Compare plans",
+    "home.faq.free-plan.question": "Is the {$INTERPOLATION} plan really free?",
+    "home.faq.seats.question": "How are members counted?",
+    "home.faq.import.question": "Can I import my existing projects?",
+    "home.faq.limits.question": "What happens if we reach a limit?",
+    "home.faq.billing-interval.question": "Monthly or yearly, what’s the difference?",
+    "home.faq.cancel.question": "Can I stop whenever I want?",
+    "home.faq.free-plan.answer": "Yes, with no time limit and no credit card, up to {$INTERPOLATION} members and {$INTERPOLATION_1} GB of storage. All views and documents are included.",
+    "home.faq.seats.answer": "Each active member takes a seat. Guests, limited to the lists you share with them, don’t count. On {$INTERPOLATION}, seats are added on demand and billed pro rata.",
+    "home.faq.import.answer": "Yes: a Trello export (JSON), a Jira export (CSV) or any CSV file, up to 5,000 tasks per import. Cadenway suggests how statuses and people match; comments and checklists come along from Trello, comments from Jira.",
+    "home.faq.limits.answer": "Owners and administrators get an alert at 80%, and the gauges in Organization › Quotas also flag the 90% mark. At 100%, only the action concerned is refused, such as adding an attachment: nothing is deleted.",
+    "home.faq.billing-interval.answer": "{VAR_PLURAL, plural, =1 {Yearly billing comes to {INTERPOLATION} per member per month instead of {INTERPOLATION_1}, that is one month free. You choose when you pay.\n              } =2 {Yearly billing comes to {INTERPOLATION} per member per month instead of {INTERPOLATION_1}, that is two months free. You choose when you pay.\n              } other {Yearly billing comes to {INTERPOLATION} per member per month instead of {INTERPOLATION_1}, that is {INTERPOLATION_2} months free. You choose when you pay.\n              }}",
+    "home.faq.cancel.answer": "Yes, with no commitment. The return to {$INTERPOLATION}, possible once your organization fits within its limits, takes effect at renewal, and your tasks remain exportable as CSV.",
+    "home.faq.title": " Frequently asked questions ",
+    "home.faq.lede": " Another question? {$START_LINK}Write to us{$CLOSE_LINK}, a person from the team answers. ",
     "home.hero.title": " Know where every task stands, without having to ask. ",
     "home.hero.lede": " Cadenway brings together your team’s tasks, sprints, specs and goals. When someone changes a status, everyone sees it at once, and almost everything can be done from the keyboard. ",
     "home.hero.create-workspace": "Create a free workspace",
@@ -80,6 +98,7 @@
     "site.header.theme-to-dark": "Switch to dark theme",
     "site.header.open-menu": "Open menu",
     "site.header.close-menu": "Close menu",
+    "site.nav.faq": "FAQ",
     "site.shell.skip-to-content": "Skip to content"
   }
 }

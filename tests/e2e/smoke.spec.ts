@@ -31,7 +31,7 @@ test('the English landing page links to the help page and updates the metadata',
     'https://cadenway.com/fr/',
   );
   await expect(
-    page.getByRole('main').getByRole('link', { name: 'Create a free workspace' }),
+    page.locator('main section#top').getByRole('link', { name: 'Create a free workspace' }),
   ).toHaveAttribute('href', `${webappOrigin}/en/signup`);
 
   await page.getByRole('contentinfo').getByRole('link', { name: 'Help' }).click();

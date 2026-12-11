@@ -6,12 +6,16 @@ import { describe, expect, it } from 'vitest';
 import { HomePage } from './home-page.component';
 
 describe('HomePage', () => {
-  it('opens with the hero and describes the page with its title and lede', async () => {
+  it('lists its sections in page order and describes the page with its title and lede', async () => {
     TestBed.configureTestingModule({ providers: [provideRouter([])] });
     const fixture: ComponentFixture<HomePage> = TestBed.createComponent(HomePage);
     await fixture.whenStable();
 
-    expect((fixture.nativeElement as HTMLElement).firstElementChild?.tagName).toBe('CW-HOME-HERO');
+    expect(
+      Array.from((fixture.nativeElement as HTMLElement).children).map(
+        (section: Element) => section.tagName,
+      ),
+    ).toEqual(['CW-HOME-HERO', 'CW-HOME-FAQ', 'CW-HOME-CLOSING']);
     expect(TestBed.inject(Title).getTitle()).toBe('Cadenway, project management for teams');
     expect(TestBed.inject(Meta).getTag('name="description"')?.content).toBe(
       'Cadenway brings together your team’s tasks, sprints, specs and goals. When someone changes a status, everyone sees it at once, and almost everything can be done from the keyboard.',
