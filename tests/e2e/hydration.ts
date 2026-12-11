@@ -137,7 +137,7 @@ export async function expectPagesToHydrate(page: Page, paths: readonly string[])
  * Holds the lazy chunk that defines a deferred component until the returned function is called, so
  * a test can act on the prerendered HTML of a `@defer` block before its code runs. Every script
  * is fetched once and passed on unchanged; only the one whose compiled definition declares the
- * selector (`selectors:[["<selector>"]]`) waits. The parent chunk, which only creates the element,
+ * selector (`selectors:[["<selector>"]]`, spaced or not: development builds keep the spaces) waits. The parent chunk, which only creates the element,
  * is not held.
  *
  * @param {Page} page - The Playwright page, before it navigates.
@@ -157,7 +157,10 @@ export async function holdComponentChunk(
   const requested = new Promise<void>((resolve) => {
     requestedNow = resolve;
   });
-  const definition = new RegExp(`selectors:\\[\\[["'\`]${selector}["'\`]\\]\\]`, 'u');
+  const definition = new RegExp(
+    `selectors:\\s*\\[\\s*\\[\\s*["'\`]${selector}["'\`]\\s*\\]\\s*\\]`,
+    'u',
+  );
   await page.route('**/*.js', async (route: Route) => {
     const response = await route.fetch();
     const body = await response.text();
@@ -247,6 +250,9 @@ export async function expectEarlyClickAppliedOnce(
     'hydration keeps the prerendered host and control',
   ).toEqual([true, true]);
   expect(errors).toEqual([]);
+}
+
+/**
  * Function holdScripts
  *
  * @description
