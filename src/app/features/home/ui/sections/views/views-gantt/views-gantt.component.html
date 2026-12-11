@@ -1,0 +1,21 @@
+<cw-timeline
+  class="h-full"
+  scale="day"
+  [items]="items"
+  [range]="range"
+  [today]="today"
+  [ariaLabel]="ganttLabel"
+  [nameColumnWidth]="nameColumnWidth"
+  fillWidth
+  readonly
+>
+  <ng-template cwTimelineName let-item>
+    <cw-status-icon [status]="item.status ?? 'todo'" [milestone]="item.milestone ?? false" />
+    @if (!item.milestone) {
+      <span class="shrink-0 font-mono text-xs text-muted-foreground max-[760px]:hidden">{{
+        item.id
+      }}</span>
+    }
+    <span class="truncate">{{ item.name }}</span>
+  </ng-template>
+</cw-timeline>

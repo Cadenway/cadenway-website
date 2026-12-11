@@ -104,3 +104,40 @@ test('the French sheet names its table and its columns in French', async ({ page
     ),
   );
 });
+
+test('the French views give the bricks their French texts and dates', async ({ page }) => {
+  await page.goto('./');
+  await page.waitForLoadState('networkidle');
+  const tab = (id: string) => page.getByRole('tab', { name: fr(`home.views.tab.${id}`) });
+
+  await tab('board').click();
+  await expect(
+    page.getByRole('tabpanel', { name: fr('home.views.tab.board') }).getByRole('group', {
+      name: fr('home.views.board.column').replace('{$column}', fr('home.views.status.done')),
+    }),
+  ).toBeVisible();
+
+  await tab('calendar').click();
+  const calendar = page.getByRole('tabpanel', { name: fr('home.views.tab.calendar') });
+  await expect(calendar.getByText('Novembre 2026', { exact: true })).toBeVisible();
+  await expect(calendar).toContainText(
+    fr('home.views.calendar.count-one').replace('{$count}', '1'),
+  );
+  await expect(
+    calendar.getByRole('button', { name: fr('home.views.calendar.today') }),
+  ).toBeVisible();
+
+  await tab('gantt').click();
+  await expect(
+    page
+      .getByRole('tabpanel', { name: fr('home.views.tab.gantt') })
+      .getByRole('treegrid', { name: fr('home.views.gantt.label') }),
+  ).toContainText(fr('home.views.gantt.task'));
+
+  await tab('workload').click();
+  await expect(
+    page
+      .getByRole('tabpanel', { name: fr('home.views.tab.workload') })
+      .getByRole('grid', { name: fr('home.views.workload.label') }),
+  ).toContainText(fr('home.views.workload.person'));
+});
