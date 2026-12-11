@@ -55,6 +55,6 @@ describe('HomeFaq', () => {
   it('holds the accordion of questions', async () => {
     const faq: HTMLElement = await renderedFaq();
 
-    expect(faq.querySelectorAll('cw-home-faq-accordion h3 > button')).toHaveLength(6);
+    expect(faq.querySelectorAll('cw-home-faq-accordion summary > h3')).toHaveLength(6);
   });
 });

@@ -1,5 +1,5 @@
 import { CurrencyPipe, formatNumber } from '@angular/common';
-import { Component, inject, LOCALE_ID, signal, type WritableSignal } from '@angular/core';
+import { Component, inject, LOCALE_ID } from '@angular/core';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { phosphorPlusBold } from '@ng-icons/phosphor-icons/bold';
 
@@ -13,18 +13,17 @@ import { HOME_FAQ_ENTRIES, type HomeFaqEntryId } from './faq-accordion.constants
  * Component HomeFaqAccordion
  *
  * @description
- * The questions of the home FAQ, one open at a time as in the mockup: the first answer is open when
- * the page loads, a question opens its answer and closes the open one, and a click on the open
- * question closes it. Each question is an `h3` holding a button with `aria-expanded` and
- * `aria-controls`; its answer is a `region` labelled by that button. The plus icon turns 45 degrees
- * on the open question, without transition under `prefers-reduced-motion: reduce`.
+ * The questions of the home FAQ, one open at a time as in the mockup, built on native disclosures
+ * so they work without the component's code: each question is a `details` element whose `summary`
+ * holds the question's `h3` and a plus icon, and every `details` shares the name `home-faq`, so the
+ * browser closes the open answer when another opens. The first answer is open in the prerendered
+ * page. The plus icon turns 45 degrees on the open question (`group-open`), without transition
+ * under `prefers-reduced-motion: reduce`.
  *
- * Every answer is in the prerendered HTML. A closed answer carries `hidden="until-found"` rather
- * than being left out or `display: none`: crawlers and readers without JavaScript get its text, and
- * the browser's find-in-page reveals a match before hydration. Without JavaScript, a rule of `styles.css`
- * shows every closed answer, since the questions cannot open them. When the browser reveals an answer
- * that way after hydration (`beforematch`), it becomes the open question, so the state, the icon
- * and `aria-expanded` follow.
+ * Every answer is in the prerendered HTML: crawlers and readers without JavaScript get its text,
+ * a click on a question opens it before and without hydration, and the browser's find-in-page
+ * opens the question that holds a match. The component holds no behavior and is meant to hydrate
+ * never, so hydration never resets what the visitor opened.
  *
  * The answers read the plan names, the free plan's member and storage limits and the Pro prices
  * from `PLAN_CATALOG`, formatted for the locale of the build; the months the yearly price saves are
@@ -59,19 +58,6 @@ export class HomeFaqAccordion {
    * @readonly
    */
   protected readonly entries: readonly HomeFaqEntryId[] = HOME_FAQ_ENTRIES;
-
-  /**
-   * Property openEntry
-   *
-   * @description
-   * The question whose answer is shown, or `null` once the visitor closed it; the first question
-   * when the page loads.
-   *
-   * @type {WritableSignal<HomeFaqEntryId | null>}
-   * @readonly
-   */
-  protected readonly openEntry: WritableSignal<HomeFaqEntryId | null> =
-    signal<HomeFaqEntryId | null>('free-plan');
 
   /**
    * Property freePlanName
@@ -162,31 +148,6 @@ export class HomeFaqAccordion {
   // #endregion
 
   // #region Methods
-  /**
-   * Method toggle
-   *
-   * @description
-   * Opens the answer of a question and closes the open one, or closes the answer when it is the open
-   * one.
-   *
-   * @param {HomeFaqEntryId} entry - The question clicked.
-   */
-  protected toggle(entry: HomeFaqEntryId): void {
-    this.openEntry.update((open: HomeFaqEntryId | null) => (open === entry ? null : entry));
-  }
-
-  /**
-   * Method reveal
-   *
-   * @description
-   * Makes a question the open one after the browser revealed its answer for find-in-page.
-   *
-   * @param {HomeFaqEntryId} entry - The question whose answer the browser revealed.
-   */
-  protected reveal(entry: HomeFaqEntryId): void {
-    this.openEntry.set(entry);
-  }
-
   /**
    * Method euros
    *

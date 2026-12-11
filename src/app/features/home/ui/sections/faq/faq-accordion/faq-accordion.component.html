@@ -1,62 +1,55 @@
 @for (entry of entries; track entry) {
-  <div class="border-b border-line first:border-t">
-    <h3>
-      <button
-        type="button"
-        class="flex min-h-15.5 w-full cursor-pointer items-center justify-between gap-4 rounded-sm py-4 text-left text-base font-medium focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-canvas focus-visible:outline-none"
-        [id]="'home-faq-question-' + entry"
-        [attr.aria-expanded]="openEntry() === entry"
-        [attr.aria-controls]="'home-faq-answer-' + entry"
-        (click)="toggle(entry)"
-      >
-        <span>
-          @switch (entry) {
-            @case ('free-plan') {
-              <ng-container i18n="@@home.faq.free-plan.question"
-                >Is the {{ freePlanName }} plan really free?</ng-container
-              >
-            }
-            @case ('seats') {
-              <ng-container i18n="@@home.faq.seats.question">How are members counted?</ng-container>
-            }
-            @case ('import') {
-              <ng-container i18n="@@home.faq.import.question"
-                >Can I import my existing projects?</ng-container
-              >
-            }
-            @case ('limits') {
-              <ng-container i18n="@@home.faq.limits.question"
-                >What happens if we reach a limit?</ng-container
-              >
-            }
-            @case ('billing-interval') {
-              <ng-container i18n="@@home.faq.billing-interval.question"
-                >Monthly or yearly, what’s the difference?</ng-container
-              >
-            }
-            @case ('cancel') {
-              <ng-container i18n="@@home.faq.cancel.question"
-                >Can I stop whenever I want?</ng-container
-              >
-            }
+  <details
+    class="group border-b border-line first:border-t"
+    name="home-faq"
+    [id]="'home-faq-' + entry"
+    [attr.open]="entry === entries[0] ? '' : null"
+  >
+    <summary
+      class="flex min-h-15.5 cursor-pointer list-none items-center justify-between gap-4 rounded-sm py-4 text-left focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-canvas focus-visible:outline-none [&::-webkit-details-marker]:hidden"
+    >
+      <h3 class="text-base font-medium" [id]="'home-faq-question-' + entry">
+        @switch (entry) {
+          @case ('free-plan') {
+            <ng-container i18n="@@home.faq.free-plan.question"
+              >Is the {{ freePlanName }} plan really free?</ng-container
+            >
           }
-        </span>
-        <ng-icon
-          name="phosphorPlusBold"
-          size="1rem"
-          class="shrink-0 text-muted-foreground transition-transform duration-300 ease-snap motion-reduce:transition-none"
-          [class.rotate-45]="openEntry() === entry"
-          aria-hidden="true"
-        />
-      </button>
-    </h3>
+          @case ('seats') {
+            <ng-container i18n="@@home.faq.seats.question">How are members counted?</ng-container>
+          }
+          @case ('import') {
+            <ng-container i18n="@@home.faq.import.question"
+              >Can I import my existing projects?</ng-container
+            >
+          }
+          @case ('limits') {
+            <ng-container i18n="@@home.faq.limits.question"
+              >What happens if we reach a limit?</ng-container
+            >
+          }
+          @case ('billing-interval') {
+            <ng-container i18n="@@home.faq.billing-interval.question"
+              >Monthly or yearly, what’s the difference?</ng-container
+            >
+          }
+          @case ('cancel') {
+            <ng-container i18n="@@home.faq.cancel.question"
+              >Can I stop whenever I want?</ng-container
+            >
+          }
+        }
+      </h3>
+      <ng-icon
+        name="phosphorPlusBold"
+        size="1rem"
+        class="shrink-0 text-muted-foreground transition-transform duration-300 ease-snap group-open:rotate-45 motion-reduce:transition-none"
+        aria-hidden="true"
+      />
+    </summary>
     <div
-      role="region"
-      class="text-[15px] leading-[1.65] text-muted-foreground motion-safe:[&:not([hidden])]:animate-fade-in"
+      class="text-[15px] leading-[1.65] text-muted-foreground motion-safe:animate-fade-in"
       [id]="'home-faq-answer-' + entry"
-      [attr.aria-labelledby]="'home-faq-question-' + entry"
-      [attr.hidden]="openEntry() === entry ? null : 'until-found'"
-      (beforematch)="reveal(entry)"
     >
       <div class="pr-12 pb-5.5">
         @switch (entry) {
@@ -75,9 +68,11 @@
           }
           @case ('import') {
             <ng-container i18n="@@home.faq.import.answer"
-              >Yes: a Trello export (JSON), a Jira export (CSV, all fields) or any CSV file with a
-              header row, up to 5,000 tasks per import. Cadenway matches statuses and people on its
-              own; comments and checklists come along from Trello, comments from Jira.</ng-container
+              >Yes: a Trello export (JSON), a Jira export (CSV, all fields, English headers) or any
+              CSV file with a header row and a task name column, up to 5,000 tasks per import.
+              Cadenway matches the statuses and people it recognizes, and any other status becomes
+              To do; comments and checklists come along from Trello, comments from
+              Jira.</ng-container
             >
           }
           @case ('limits') {
@@ -113,5 +108,5 @@
         }
       </div>
     </div>
-  </div>
+  </details>
 }

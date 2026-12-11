@@ -2,7 +2,8 @@
  * Type HomeFaqEntryId
  *
  * @description
- * Stable id of a question of the home FAQ, which names its button (`home-faq-question-<id>`), its
+ * Stable id of a question of the home FAQ, which names its disclosure (`home-faq-<id>`), its heading
+ * (`home-faq-question-<id>`), its
  * answer (`home-faq-answer-<id>`) and its messages (`@@home.faq.<id>.question` and `.answer`).
  *
  * @type {'free-plan' | 'seats' | 'import' | 'limits' | 'billing-interval' | 'cancel'}
