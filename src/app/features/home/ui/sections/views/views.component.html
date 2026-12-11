@@ -63,6 +63,7 @@
         </div>
 
         <div
+          #panel
           id="home-views-panel"
           role="tabpanel"
           class="relative h-100 overflow-hidden text-[14px]"
@@ -202,14 +203,16 @@
                     <div
                       class="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] content-start gap-1 border-r border-b border-line p-1.5 text-xs nth-[7n]:border-r-0"
                       [class]="day.inMonth ? '' : 'bg-muted text-muted-foreground'"
+                      [attr.aria-current]="day.today ? 'date' : null"
                     >
                       <span
                         class="row-span-2 inline-flex size-5.5 items-center justify-center rounded-full tabular-nums"
                         [class]="
                           day.today ? 'bg-primary font-semibold text-primary-foreground' : ''
                         "
+                        aria-hidden="true"
                         >{{ day.day }}</span
-                      >
+                      ><span class="sr-only">{{ calendarDates.get(day.key) }}</span>
                       @for (chip of day.chips; track chip.label) {
                         <span
                           class="col-start-2 flex min-h-5.5 items-center gap-1.5 rounded-lg border border-[color-mix(in_oklab,var(--tone)_30%,transparent)] bg-[color-mix(in_oklab,var(--tone)_14%,var(--background))] px-1.5 py-0.75 text-[11px] leading-tight"
@@ -231,7 +234,9 @@
                 [attr.aria-labelledby]="selectedTabId()"
                 [class.motion-safe:animate-fade-in]="switched()"
               >
-                <div class="grid h-full min-w-240 grid-cols-[230px_minmax(0,1fr)]">
+                <div
+                  class="grid h-full min-w-240 grid-cols-[230px_minmax(0,1fr)] max-[760px]:grid-cols-[120px_minmax(0,1fr)]"
+                >
                   <div class="sticky left-0 z-10 border-r border-line bg-background">
                     <div
                       class="flex h-10 items-center border-b border-line px-4 text-xs text-muted-foreground"
@@ -241,15 +246,16 @@
                     </div>
                     @for (row of ganttRows; track row.key) {
                       <div
-                        class="flex h-12 items-center gap-2 overflow-hidden border-b border-line px-4 text-[13px] leading-tight"
+                        class="flex h-12 items-center gap-2 overflow-hidden border-b border-line px-4 text-[13px] leading-tight max-[760px]:gap-1.5 max-[760px]:px-2.5 max-[760px]:text-xs"
                       >
                         <cw-status-icon [status]="row.status" />
                         @if (row.id !== null) {
-                          <span class="shrink-0 font-mono text-xs text-muted-foreground">{{
-                            row.id
-                          }}</span>
+                          <span
+                            class="shrink-0 font-mono text-xs text-muted-foreground max-[760px]:hidden"
+                            >{{ row.id }}</span
+                          >
                         }
-                        <span class="line-clamp-2"
+                        <span class="line-clamp-2 max-[760px]:line-clamp-3"
                           >{{ row.title
                           }}<span class="sr-only">, {{ ganttSchedules.get(row.key) }}</span></span
                         >
@@ -330,7 +336,7 @@
                       row.person.name
                     }}</span>
                   </div>
-                  @for (cell of row.cells; track cell.day) {
+                  @for (cell of row.cells; track cell.day; let index = $index) {
                     <div
                       class="flex-col justify-end gap-1.5 py-2.5 max-[760px]:px-1! max-[760px]:py-2"
                     >
@@ -349,6 +355,8 @@
                         [class]="
                           cell.over ? 'font-semibold text-grenat-text' : 'text-muted-foreground'
                         "
+                        ><span class="sr-only"
+                          >{{ row.person.name }}, {{ workloadDays[index] }}: </span
                         >{{ cell.hours }}</small
                       >
                     </div>

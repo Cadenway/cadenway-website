@@ -128,7 +128,7 @@ test('an arrow key pressed before the page boots is replayed on the prerendered 
   expect(errors).toEqual([]);
 });
 
-test('a key press replayed after the visitor tabbed away changes the view but leaves focus', async ({
+test('a key press replayed after the visitor tabbed into the view keeps focus in the view', async ({
   page,
 }) => {
   await page.goto('./');
@@ -140,14 +140,15 @@ test('a key press replayed after the visitor tabbed away changes the view but le
   await page.keyboard.press('ArrowRight');
   await expect.poll(held, 'the key press requests the deferred chunk').toBeGreaterThan(0);
   await page.keyboard.press('Tab');
-  const left = await page.evaluate(() => document.activeElement?.getAttribute('role') ?? null);
+  await expect(
+    page.locator('#home-views-panel').getByRole('region', { name: 'List' }),
+  ).toBeFocused();
   release();
 
   await expect(page.getByRole('tab', { name: 'Board' })).toHaveAttribute('aria-selected', 'true');
-  expect(left).not.toBe('tab');
-  expect(await page.evaluate(() => document.activeElement?.getAttribute('role') ?? null)).not.toBe(
-    'tab',
-  );
+  await expect(
+    page.locator('#home-views-panel').getByRole('region', { name: 'Board' }),
+  ).toBeFocused();
 });
 
 test('a click before the views demo hydrates is replayed once on the prerendered tab', async ({
@@ -160,6 +161,10 @@ test('a click before the views demo hydrates is replayed once on the prerendered
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto('./');
   await page.waitForLoadState('networkidle');
+  await page.evaluate(() => {
+    (window as unknown as { prerenderedTablist?: Element | null }).prerenderedTablist =
+      document.querySelector('#views [role="tablist"]');
+  });
   const { release, held } = await holdScripts(page);
   const board = page.getByRole('tab', { name: 'Board' });
 
@@ -170,6 +175,14 @@ test('a click before the views demo hydrates is replayed once on the prerendered
 
   await expect(board).toHaveAttribute('aria-selected', 'true');
   await expect(page.getByRole('tabpanel', { name: 'Board' })).toContainText('Done');
+  expect(
+    await page.evaluate(
+      () =>
+        document.querySelector('#views [role="tablist"]') ===
+        (window as unknown as { prerenderedTablist?: Element | null }).prerenderedTablist,
+    ),
+    'the hydrated demo keeps the prerendered tab list',
+  ).toBe(true);
   expect(errors).toEqual([]);
 });
 
@@ -282,6 +295,19 @@ test.describe('on a phone', () => {
     await expect(row.getByText('CAD-482')).toBeHidden();
     await expect(row.getByText('Nov 12')).toBeHidden();
     await expect(page.getByRole('tab', { name: 'List' })).toBeVisible();
+  });
+
+  test('at 320 px the Gantt task names leave most of the timeline in view', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 700 });
+    await page.goto('./');
+    await page.waitForLoadState('networkidle');
+    await page.getByRole('tab', { name: 'Gantt' }).click();
+    const region = page.locator('#home-views-panel').getByRole('region', { name: 'Gantt' });
+    const names = region.locator('.sticky');
+
+    const regionBox = await region.boundingBox();
+    const namesBox = await names.boundingBox();
+    expect(namesBox?.width ?? Infinity).toBeLessThanOrEqual((regionBox?.width ?? 0) / 2);
   });
 
   for (const view of ['Calendar', 'Gantt']) {

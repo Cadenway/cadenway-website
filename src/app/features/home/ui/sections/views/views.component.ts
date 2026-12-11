@@ -1,11 +1,14 @@
 import {
+  afterNextRender,
   Component,
   computed,
   ElementRef,
   inject,
+  Injector,
   LOCALE_ID,
   signal,
   type Signal,
+  viewChild,
   viewChildren,
   type WritableSignal,
 } from '@angular/core';
@@ -75,6 +78,30 @@ function ganttSchedulesIn(locale: string): ReadonlyMap<string, string> {
       row.firstDay === row.lastDay
         ? dateOf(row.firstDay)
         : $localize`:@@home.views.gantt.schedule:from ${dateOf(row.firstDay)}:start: to ${dateOf(row.lastDay)}:end:`,
+    ]),
+  );
+}
+
+/**
+ * Function calendarDatesIn
+ *
+ * @description
+ * Writes the full date of each calendar cell in the page's locale, such as "Tuesday, November 10".
+ *
+ * @param {string} locale - The locale of the page.
+ * @returns {ReadonlyMap<string, string>} The date of each cell, keyed by its ISO date.
+ */
+function calendarDatesIn(locale: string): ReadonlyMap<string, string> {
+  const format: Intl.DateTimeFormat = new Intl.DateTimeFormat(locale, {
+    weekday: 'long',
+    month: 'long',
+    day: 'numeric',
+    timeZone: 'UTC',
+  });
+  return new Map<string, string>(
+    HOME_VIEWS_CALENDAR_DAYS.map((day: HomeViewsCalendarDay): [string, string] => [
+      day.key,
+      format.format(new Date(`${day.key}T00:00:00Z`)),
     ]),
   );
 }
@@ -216,6 +243,31 @@ export class HomeViews {
   );
 
   /**
+   * Property calendarDates
+   *
+   * @description
+   * The full date of each calendar cell in the page's locale, keyed by cell, read by assistive
+   * technology in place of the bare day number, since the grid spans three months.
+   *
+   * @type {ReadonlyMap<string, string>}
+   * @readonly
+   */
+  protected readonly calendarDates: ReadonlyMap<string, string> = calendarDatesIn(
+    inject(LOCALE_ID),
+  );
+
+  /**
+   * Property injector
+   *
+   * @description
+   * Runs the focus move after a view switch has rendered.
+   *
+   * @type {Injector}
+   * @readonly
+   */
+  private readonly injector: Injector = inject(Injector);
+
+  /**
    * Property workloadDays
    *
    * @description
@@ -327,6 +379,18 @@ export class HomeViews {
   protected readonly selectedTabId: Signal<string> = computed(() => this.tabId(this.selected()));
 
   /**
+   * Property panel
+   *
+   * @description
+   * The tab panel that holds the selected view.
+   *
+   * @type {Signal<ElementRef<HTMLElement> | undefined>}
+   * @readonly
+   */
+  private readonly panel: Signal<ElementRef<HTMLElement> | undefined> =
+    viewChild<ElementRef<HTMLElement>>('panel');
+
+  /**
    * Property tabButtons
    *
    * @description
@@ -359,14 +423,25 @@ export class HomeViews {
    * Method select
    *
    * @description
-   * Shows a view.
+   * Shows a view. When focus was inside the view being replaced, as after a key press or click
+   * replayed once the visitor had tabbed into the view, it moves to the new view instead of
+   * falling back to the page.
    *
    * @param {HomeViewKey} key - View to show.
    */
   protected select(key: HomeViewKey): void {
     if (key === this.selected()) return;
+    const panel: HTMLElement | undefined = this.panel()?.nativeElement;
+    const focusInPanel: boolean = panel?.contains(panel.ownerDocument.activeElement) ?? false;
     this.switched.set(true);
     this.selected.set(key);
+    if (panel === undefined || !focusInPanel) return;
+    afterNextRender(
+      () => {
+        panel.querySelector<HTMLElement>('[role="region"]')?.focus();
+      },
+      { injector: this.injector },
+    );
   }
 
   /**
