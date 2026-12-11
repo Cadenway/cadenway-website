@@ -54,7 +54,8 @@ const STYLES = join(ROOT, 'src', 'styles.css');
  * Constant LAZY_STYLES
  *
  * @description
- * The stylesheet the views demo loads when a heavy view first opens.
+ * The stylesheet the views demo loads when a heavy view first opens, and the shell before a panel
+ * drawn by the sheet, switch or dialog brick opens.
  *
  * @type {string}
  */
@@ -64,14 +65,20 @@ const LAZY_STYLES = join(ROOT, 'src', 'views-bricks.css');
  * Constant LAZY_VIEWS
  *
  * @description
- * Folders of the views demo's lazily loaded views, the only code that may draw an entry the
- * initial stylesheet leaves to the lazy one.
+ * Folders of the views demo's lazily loaded views and of the shell's lazily loaded panels, which
+ * open once the lazy stylesheet has loaded: the only code that may draw an entry the initial
+ * stylesheet leaves to the lazy one.
  *
  * @type {string[]}
  */
-const LAZY_VIEWS = ['board', 'calendar', 'gantt', 'workload'].map((view) =>
-  join(ROOT, 'src', 'app', 'features', 'home', 'ui', 'sections', 'views', `views-${view}`),
-);
+const LAZY_VIEWS = [
+  ...['board', 'calendar', 'gantt', 'workload'].map((view) =>
+    join(ROOT, 'src', 'app', 'features', 'home', 'ui', 'sections', 'views', `views-${view}`),
+  ),
+  ...['accessibility-panel', 'consent-preferences'].map((panel) =>
+    join(ROOT, 'src', 'app', 'layouts', 'site-shell', 'components', panel),
+  ),
+];
 
 /**
  * Constant SOURCE_ENTRY

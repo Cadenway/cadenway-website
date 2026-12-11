@@ -107,7 +107,10 @@ to every new visitor as an information banner (`always`).
 The accessibility settings (`SiteAccessibility`, `src/app/core/accessibility`) and the theme are
 applied before the first paint by inline scripts of `src/index.html`, as attributes of the root
 element that `src/styles.css` reads. The site sends no Content Security Policy today; one that
-does must allow these inline scripts (by hash), or they must move to a file.
+does must allow these inline scripts (by hash), or they must move to a file. The settings panel
+and the cookie preferences load lazily, and their sheet, switch and dialog bricks draw with the
+lazy `views-bricks.css`, which `LazyBrickStyles` (`src/app/core/browser`) loads before either
+opens, so neither adds to the initial bundle.
 
 ## Deployment requirements
 

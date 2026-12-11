@@ -1,6 +1,7 @@
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { afterEach, describe, expect, it } from 'vitest';
 
+import { LAZY_BRICK_STYLES_HREF } from '@core/browser';
 import {
   CONSENT_CATEGORIES,
   CONSENT_STORAGE_KEY,
@@ -25,6 +26,24 @@ const ANALYTICS: ConsentCategory = {
 };
 
 /**
+ * Function loadBrickStyles
+ *
+ * @description
+ * Fires the load of the lazy bricks' stylesheet, which the test DOM never fetches, then lets the
+ * panel waiting for it open.
+ *
+ * @returns {Promise<void>} Settles once the waiting code has run.
+ */
+async function loadBrickStyles(): Promise<void> {
+  for (const link of document.head.querySelectorAll(`link[href="${LAZY_BRICK_STYLES_HREF}"]`)) {
+    link.dispatchEvent(new Event('load'));
+  }
+  await new Promise<void>((resolve) => {
+    setTimeout(resolve);
+  });
+}
+
+/**
  * Function openPreferences
  *
  * @description
@@ -41,8 +60,10 @@ async function openPreferences(
   });
   const consent: SiteConsent = TestBed.inject(SiteConsent);
   consent.sync();
-  consent.openPreferences();
+  const opened: Promise<void> = consent.openPreferences();
   const fixture: ComponentFixture<ConsentPreferences> = TestBed.createComponent(ConsentPreferences);
+  await loadBrickStyles();
+  await opened;
   await fixture.whenStable();
   return fixture;
 }
@@ -78,6 +99,9 @@ function button(text: string): HTMLButtonElement | undefined {
 
 describe('ConsentPreferences', () => {
   afterEach(() => {
+    for (const link of document.head.querySelectorAll(`link[href="${LAZY_BRICK_STYLES_HREF}"]`)) {
+      link.remove();
+    }
     localStorage.clear();
     TestBed.resetTestingModule();
   });
@@ -146,13 +170,13 @@ describe('ConsentPreferences', () => {
 
     button('Accept all')?.click();
     await fixture.whenStable();
-    consent.openPreferences();
+    await consent.openPreferences();
     await fixture.whenStable();
     dialog().querySelector<HTMLButtonElement>('[role="switch"]')?.click();
     await fixture.whenStable();
     consent.preferencesOpen.set(false);
     await fixture.whenStable();
-    consent.openPreferences();
+    await consent.openPreferences();
     await fixture.whenStable();
 
     expect(dialog().querySelector('[role="switch"]')?.getAttribute('aria-checked')).toBe('true');

@@ -3,6 +3,8 @@ import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { LAZY_BRICK_STYLES_HREF } from '@core/browser';
+
 import { SiteHeader } from './site-header.component';
 
 /**
@@ -66,8 +68,29 @@ async function openMenu(fixture: ComponentFixture<SiteHeader>): Promise<HTMLDeta
   return details;
 }
 
+/**
+ * Function loadBrickStyles
+ *
+ * @description
+ * Fires the load of the lazy bricks' stylesheet, which the test DOM never fetches, then lets the
+ * panel waiting for it open.
+ *
+ * @returns {Promise<void>} Settles once the waiting code has run.
+ */
+async function loadBrickStyles(): Promise<void> {
+  for (const link of document.head.querySelectorAll(`link[href="${LAZY_BRICK_STYLES_HREF}"]`)) {
+    link.dispatchEvent(new Event('load'));
+  }
+  await new Promise<void>((resolve) => {
+    setTimeout(resolve);
+  });
+}
+
 describe('SiteHeader', () => {
   afterEach(() => {
+    for (const link of document.head.querySelectorAll(`link[href="${LAZY_BRICK_STYLES_HREF}"]`)) {
+      link.remove();
+    }
     document.documentElement.removeAttribute('data-theme');
     document.documentElement.removeAttribute('data-contrast');
     localStorage.clear();
@@ -140,6 +163,9 @@ describe('SiteHeader', () => {
     ).querySelector<HTMLButtonElement>('button[aria-label="Accessibility settings"]');
 
     button?.click();
+    await fixture.whenStable();
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
+    await loadBrickStyles();
     await fixture.whenStable();
     const dialog: HTMLElement | null = document.querySelector<HTMLElement>('[role="dialog"]');
     expect(dialog).not.toBeNull();

@@ -1,6 +1,6 @@
 import { computed, inject, Service, signal, type Signal, type WritableSignal } from '@angular/core';
 
-import { BrowserEnvironment } from '@core/browser';
+import { BrowserEnvironment, LazyBrickStyles } from '@core/browser';
 import {
   CONSENT_POLICY_VERSION,
   CONSENT_STORAGE_KEY,
@@ -60,6 +60,18 @@ export class SiteConsent {
    * @readonly
    */
   private readonly display: ConsentBannerDisplay = inject(CONSENT_BANNER_DISPLAY);
+
+  /**
+   * Property brickStyles
+   *
+   * @description
+   * Stylesheet of the dialog and switch bricks, kept out of the initial one and loaded before the
+   * preferences open.
+   *
+   * @type {LazyBrickStyles}
+   * @readonly
+   */
+  private readonly brickStyles: LazyBrickStyles = inject(LazyBrickStyles);
 
   /**
    * Property categories
@@ -304,10 +316,14 @@ export class SiteConsent {
    * Method openPreferences
    *
    * @description
-   * Opens the preferences dialog, loading its code the first time.
+   * Opens the preferences dialog. The first time, its code starts loading at once and the dialog
+   * opens once the brick stylesheet has loaded too (`LazyBrickStyles`).
+   *
+   * @returns {Promise<void>} Settles once the dialog is open.
    */
-  public openPreferences(): void {
+  public async openPreferences(): Promise<void> {
     this.requested.set(true);
+    await this.brickStyles.load();
     this.preferencesOpen.set(true);
   }
 

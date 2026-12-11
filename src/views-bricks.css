@@ -1,7 +1,8 @@
 /*
- * The utilities of the views demo's heavy bricks, kept out of the initial stylesheet. The views
- * section loads this sheet in the browser when a visitor first opens the Board, Calendar, Gantt or
- * Workload tab, and draws the brick once it has loaded.
+ * The utilities of the bricks kept out of the initial stylesheet. The views section loads this
+ * sheet in the browser when a visitor first opens the Board, Calendar, Gantt or Workload tab, and
+ * draws the brick once it has loaded; the shell loads it (`LazyBrickStyles` in `@core/browser`)
+ * before it opens the accessibility settings or the cookie preferences.
  *
  * The sheet is every utility of `styles.css` plus those of the lazy entries, in one sorted run,
  * not the lazy entries' utilities alone. It lands after `styles.css` in the same `utilities`
@@ -11,8 +12,8 @@
  *
  * `@reference` brings the theme, the tokens and the custom variants of `styles.css` without
  * emitting them again. `source('.')` scans `src/` as `styles.css` does. The first `@source` lines
- * repeat those of `styles.css`, and the architecture test keeps the two lists in step. The last
- * four are the lazy entries, which only the lazily loaded views may draw.
+ * repeat those of `styles.css`, and the architecture test keeps the two lists in step. The others
+ * are the lazy entries, which only the lazily loaded views and shell panels may draw.
  */
 @reference './styles.css';
 @import 'tailwindcss/utilities.css' layer(utilities) source('.');
@@ -43,12 +44,14 @@
 @source '../node_modules/@cadenway/ui/fesm2022/cadenway-ui-components-textarea.mjs';
 @source '../node_modules/@cadenway/ui/fesm2022/cadenway-ui-components-toggle.mjs';
 @source '../node_modules/@cadenway/ui/fesm2022/cadenway-ui-components-toggle-group.mjs';
-@source '../node_modules/@cadenway/ui/fesm2022/cadenway-ui-components-sheet.mjs';
-@source '../node_modules/@cadenway/ui/fesm2022/cadenway-ui-components-switch.mjs';
-@source '../node_modules/@cadenway/ui/fesm2022/cadenway-ui-components-dialog.mjs';
 
 /* Lazy entries: drawn only by the views demo's lazily loaded views. */
 @source '../node_modules/@cadenway/ui/fesm2022/cadenway-ui-components-kanban.mjs';
 @source '../node_modules/@cadenway/ui/fesm2022/cadenway-ui-components-calendar-view.mjs';
 @source '../node_modules/@cadenway/ui/fesm2022/cadenway-ui-components-timeline.mjs';
 @source '../node_modules/@cadenway/ui/fesm2022/cadenway-ui-components-heat-grid.mjs';
+
+/* Lazy entries: drawn only by the shell's accessibility settings and cookie preferences. */
+@source '../node_modules/@cadenway/ui/fesm2022/cadenway-ui-components-sheet.mjs';
+@source '../node_modules/@cadenway/ui/fesm2022/cadenway-ui-components-switch.mjs';
+@source '../node_modules/@cadenway/ui/fesm2022/cadenway-ui-components-dialog.mjs';

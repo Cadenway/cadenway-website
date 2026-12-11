@@ -26,7 +26,7 @@ import {
 import { filter, type Subscription } from 'rxjs';
 
 import { SiteAccessibility } from '@core/accessibility';
-import { BrowserEnvironment } from '@core/browser';
+import { BrowserEnvironment, LazyBrickStyles } from '@core/browser';
 import { SiteTheme } from '@core/theme';
 import { WebappLinks } from '@core/webapp';
 import {
@@ -183,6 +183,18 @@ export class SiteHeader {
    * @readonly
    */
   private readonly accessibility: SiteAccessibility = inject(SiteAccessibility);
+
+  /**
+   * Property brickStyles
+   *
+   * @description
+   * Stylesheet of the sheet, toggle group and switch bricks, kept out of the initial one and
+   * loaded before the accessibility settings open.
+   *
+   * @type {LazyBrickStyles}
+   * @readonly
+   */
+  private readonly brickStyles: LazyBrickStyles = inject(LazyBrickStyles);
 
   /**
    * Property menuOpen
@@ -387,10 +399,14 @@ export class SiteHeader {
    * Method openAccessibility
    *
    * @description
-   * Opens the accessibility settings panel, loading its code the first time.
+   * Opens the accessibility settings panel. The first time, its code starts loading at once and
+   * the panel opens once the brick stylesheet has loaded too (`LazyBrickStyles`).
+   *
+   * @returns {Promise<void>} Settles once the panel is open.
    */
-  protected openAccessibility(): void {
+  protected async openAccessibility(): Promise<void> {
     this.accessibilityRequested.set(true);
+    await this.brickStyles.load();
     this.accessibilityOpen.set(true);
   }
 

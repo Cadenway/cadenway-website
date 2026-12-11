@@ -1,6 +1,7 @@
 import { Component, LOCALE_ID } from '@angular/core';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
+import { LAZY_BRICK_STYLES_HREF } from '@core/browser';
 import { CONSENT_CATEGORIES } from '@core/consent';
 import { PageMetadata } from '@core/seo';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -16,8 +17,29 @@ import { SiteShell } from './site-shell.component';
 @Component({ template: '<h1>Page</h1>' })
 class TestPage {}
 
+/**
+ * Function loadBrickStyles
+ *
+ * @description
+ * Fires the load of the lazy bricks' stylesheet, which the test DOM never fetches, then lets the
+ * panel waiting for it open.
+ *
+ * @returns {Promise<void>} Settles once the waiting code has run.
+ */
+async function loadBrickStyles(): Promise<void> {
+  for (const link of document.head.querySelectorAll(`link[href="${LAZY_BRICK_STYLES_HREF}"]`)) {
+    link.dispatchEvent(new Event('load'));
+  }
+  await new Promise<void>((resolve) => {
+    setTimeout(resolve);
+  });
+}
+
 describe('SiteShell', () => {
   afterEach(() => {
+    for (const link of document.head.querySelectorAll(`link[href="${LAZY_BRICK_STYLES_HREF}"]`)) {
+      link.remove();
+    }
     localStorage.clear();
     TestBed.resetTestingModule();
   });
@@ -118,6 +140,7 @@ describe('SiteShell', () => {
     Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('footer a'))
       .find((link: Element) => link.textContent.trim() === 'Cookies')
       ?.dispatchEvent(new MouseEvent('click', { cancelable: true }));
+    await loadBrickStyles();
     await fixture.whenStable();
     const dialog: HTMLElement | null = document.querySelector<HTMLElement>('[role="dialog"]');
     expect(

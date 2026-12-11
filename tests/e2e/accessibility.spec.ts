@@ -11,18 +11,27 @@ async function openSettings(page: Page): Promise<void> {
   await expect(page.getByRole('dialog', { name: 'Accessibility settings' })).toBeVisible();
 }
 
-test('the panel code loads only when the visitor opens the settings', async ({ page }) => {
-  const scripts: string[] = [];
+test('the panel code and brick styles load only when the visitor opens the settings', async ({
+  page,
+}) => {
+  const files: string[] = [];
   page.on('response', (response) => {
-    if (response.url().endsWith('.js')) scripts.push(response.url());
+    if (/\.(?:js|css)$/u.test(response.url())) files.push(new URL(response.url()).pathname);
   });
   await page.goto('./');
   await page.waitForLoadState('networkidle');
-  const before: number = scripts.length;
+  const before: number = files.length;
+  expect(files).not.toContain('/en/views-bricks.css');
 
   await page.getByRole('button', { name: 'Accessibility settings' }).click();
-  await expect(page.getByRole('dialog', { name: 'Accessibility settings' })).toBeVisible();
-  expect(scripts.length).toBeGreaterThan(before);
+  const dialog = page.getByRole('dialog', { name: 'Accessibility settings' });
+  await expect(dialog).toBeVisible();
+  expect(files.slice(before).some((file) => file.endsWith('.js'))).toBe(true);
+  expect(files.slice(before)).toContain('/en/views-bricks.css');
+  const box = await dialog.boundingBox();
+  const viewport = page.viewportSize();
+  expect(Math.round((box?.x ?? 0) + (box?.width ?? 0))).toBe(viewport?.width);
+  expect(Math.round(box?.height ?? 0)).toBe(viewport?.height);
 });
 
 test('each setting applies at once and every setting comes back before any script on reload', async ({

@@ -1,6 +1,7 @@
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { afterEach, describe, expect, it } from 'vitest';
 
+import { LAZY_BRICK_STYLES_HREF } from '@core/browser';
 import {
   CONSENT_CATEGORIES,
   CONSENT_STORAGE_KEY,
@@ -56,8 +57,29 @@ function buttons(fixture: ComponentFixture<ConsentBanner>): HTMLButtonElement[] 
   return Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('button'));
 }
 
+/**
+ * Function loadBrickStyles
+ *
+ * @description
+ * Fires the load of the lazy bricks' stylesheet, which the test DOM never fetches, then lets the
+ * panel waiting for it open.
+ *
+ * @returns {Promise<void>} Settles once the waiting code has run.
+ */
+async function loadBrickStyles(): Promise<void> {
+  for (const link of document.head.querySelectorAll(`link[href="${LAZY_BRICK_STYLES_HREF}"]`)) {
+    link.dispatchEvent(new Event('load'));
+  }
+  await new Promise<void>((resolve) => {
+    setTimeout(resolve);
+  });
+}
+
 describe('ConsentBanner', () => {
   afterEach(() => {
+    for (const link of document.head.querySelectorAll(`link[href="${LAZY_BRICK_STYLES_HREF}"]`)) {
+      link.remove();
+    }
     localStorage.clear();
     TestBed.resetTestingModule();
   });
@@ -114,6 +136,7 @@ describe('ConsentBanner', () => {
     const consent: SiteConsent = TestBed.inject(SiteConsent);
 
     buttons(fixture)[2]?.click();
+    await loadBrickStyles();
     expect(consent.preferencesOpen()).toBe(true);
     expect(consent.answered()).toBe(false);
   });

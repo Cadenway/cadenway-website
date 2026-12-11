@@ -1,8 +1,8 @@
 import { Component, computed, inject, type Signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { provideCadenwayIcons } from '@cadenway/icons';
 import { CwLogo } from '@cadenway/ui/components/logo';
-import { NgIcon } from '@ng-icons/core';
+import { NgIcon, provideIcons } from '@ng-icons/core';
+import { flagFr, flagGb } from '@ng-icons/flag-icons';
 
 import { SiteConsent } from '@core/consent';
 import { DEFAULT_SITE_LOCALE, PageMetadata, SITE_LOCALES } from '@core/seo';
@@ -23,15 +23,16 @@ import {
  * the cookies section of the privacy policy. The bottom line carries the copyright and a
  * language link to the same page in the other locale. The language link names the other language in that language,
  * taken from the platform (`Intl.DisplayNames`), so no catalog carries it (`lang` and `hreflang`
- * carry its code), after the language's flag drawn as the web application draws it (`flagFr`,
- * `flagGb` of `@cadenway/icons`, hidden from assistive technologies), and is a plain link, since each locale is a separate build. The static server
+ * carry its code), after the language's flag drawn as the web application draws it (`flagFr`
+ * and `flagGb` of `@ng-icons/flag-icons`, the set and version `@cadenway/icons` registers, provided
+ * here alone so the rest of that set stays out of the bundle; hidden from assistive technologies), and is a plain link, since each locale is a separate build. The static server
  * remembers the locale of every page it serves in the `cw_locale` cookie, which the bare root reads,
  * so the choice holds without JavaScript.
  */
 @Component({
   selector: 'cw-site-footer',
   imports: [RouterLink, CwLogo, NgIcon],
-  providers: [provideCadenwayIcons()],
+  providers: [provideIcons({ flagFr, flagGb })],
   templateUrl: './site-footer.component.html',
 })
 export class SiteFooter {
@@ -192,7 +193,7 @@ export class SiteFooter {
       return;
     }
     event.preventDefault();
-    this.consent.openPreferences();
+    void this.consent.openPreferences();
   }
   // #endregion
 }

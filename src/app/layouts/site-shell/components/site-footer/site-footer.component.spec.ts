@@ -1,9 +1,10 @@
 import { LOCALE_ID } from '@angular/core';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { LAZY_BRICK_STYLES_HREF } from '@core/browser';
 import { SiteConsent } from '@core/consent';
 import { PageMetadata } from '@core/seo';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 
 import { SiteFooter } from './site-footer.component';
 
@@ -109,7 +110,31 @@ describe('SiteFooter language flag', () => {
   );
 });
 
+/**
+ * Function loadBrickStyles
+ *
+ * @description
+ * Fires the load of the lazy bricks' stylesheet, which the test DOM never fetches, then lets the
+ * panel waiting for it open.
+ *
+ * @returns {Promise<void>} Settles once the waiting code has run.
+ */
+async function loadBrickStyles(): Promise<void> {
+  for (const link of document.head.querySelectorAll(`link[href="${LAZY_BRICK_STYLES_HREF}"]`)) {
+    link.dispatchEvent(new Event('load'));
+  }
+  await new Promise<void>((resolve) => {
+    setTimeout(resolve);
+  });
+}
+
 describe('SiteFooter Cookies link', () => {
+  afterEach(() => {
+    for (const link of document.head.querySelectorAll(`link[href="${LAZY_BRICK_STYLES_HREF}"]`)) {
+      link.remove();
+    }
+  });
+
   it.each([
     ['en-US', '/en/privacy#privacy-cookies'],
     ['fr', '/fr/privacy#privacy-cookies'],
@@ -144,7 +169,9 @@ describe('SiteFooter Cookies link', () => {
     const plain: MouseEvent = new MouseEvent('click', { cancelable: true });
     link?.dispatchEvent(plain);
     expect(plain.defaultPrevented).toBe(true);
-    expect(consent.preferencesOpen()).toBe(true);
     expect(consent.preferencesRequested()).toBe(true);
+    expect(consent.preferencesOpen()).toBe(false);
+    await loadBrickStyles();
+    expect(consent.preferencesOpen()).toBe(true);
   });
 });

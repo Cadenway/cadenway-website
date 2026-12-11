@@ -2,6 +2,8 @@ import { PLATFORM_ID, type Signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { LAZY_BRICK_STYLES_HREF } from '@core/browser';
+
 import {
   CONSENT_BANNER_DISPLAY_POLICY,
   CONSENT_POLICY_VERSION,
@@ -115,8 +117,29 @@ function storeRecord(record: Partial<ConsentRecord>): void {
   );
 }
 
+/**
+ * Function loadBrickStyles
+ *
+ * @description
+ * Fires the load of the lazy bricks' stylesheet, which the test DOM never fetches, then lets the
+ * panel waiting for it open.
+ *
+ * @returns {Promise<void>} Settles once the waiting code has run.
+ */
+async function loadBrickStyles(): Promise<void> {
+  for (const link of document.head.querySelectorAll(`link[href="${LAZY_BRICK_STYLES_HREF}"]`)) {
+    link.dispatchEvent(new Event('load'));
+  }
+  await new Promise<void>((resolve) => {
+    setTimeout(resolve);
+  });
+}
+
 describe('SiteConsent', () => {
   afterEach(() => {
+    for (const link of document.head.querySelectorAll(`link[href="${LAZY_BRICK_STYLES_HREF}"]`)) {
+      link.remove();
+    }
     vi.useRealTimers();
     vi.restoreAllMocks();
     localStorage.clear();
@@ -216,11 +239,25 @@ describe('SiteConsent', () => {
     });
   });
 
-  it('withdraws a category when the visitor saves the preferences with it off', () => {
+  it('opens the preferences once the brick styles have loaded', async () => {
+    const consent: SiteConsent = consentWith({ categories: [ANALYTICS] });
+    consent.sync();
+
+    const opened: Promise<void> = consent.openPreferences();
+    expect(consent.preferencesRequested()).toBe(true);
+    expect(consent.preferencesOpen()).toBe(false);
+    await loadBrickStyles();
+    await opened;
+    expect(consent.preferencesOpen()).toBe(true);
+  });
+
+  it('withdraws a category when the visitor saves the preferences with it off', async () => {
     const consent: SiteConsent = consentWith({ categories: [ANALYTICS] });
     consent.sync();
     consent.acceptAll();
-    consent.openPreferences();
+    const opened: Promise<void> = consent.openPreferences();
+    await loadBrickStyles();
+    await opened;
     expect(consent.preferencesOpen()).toBe(true);
     expect(consent.preferencesRequested()).toBe(true);
 
@@ -233,11 +270,13 @@ describe('SiteConsent', () => {
     });
   });
 
-  it('hides the banner while the preferences are open', () => {
+  it('hides the banner while the preferences are open', async () => {
     const consent: SiteConsent = consentWith({ categories: [ANALYTICS] });
     consent.sync();
 
-    consent.openPreferences();
+    const opened: Promise<void> = consent.openPreferences();
+    await loadBrickStyles();
+    await opened;
     expect(consent.bannerVisible()).toBe(false);
     consent.preferencesOpen.set(false);
     expect(consent.bannerVisible()).toBe(true);
