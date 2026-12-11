@@ -27,12 +27,13 @@ describe('HomeLiveToolbar', () => {
     expect(button?.getAttribute('aria-pressed')).toBe('false');
   });
 
-  it('hides the pause button when motion is reduced and the decorative parts always', async () => {
+  it('offers no pause button while motion is reduced, and hides the decorative parts', async () => {
     const fixture: ComponentFixture<HomeLiveToolbar> = TestBed.createComponent(HomeLiveToolbar);
     await fixture.whenStable();
     const host: HTMLElement = fixture.nativeElement as HTMLElement;
 
     expect(host.querySelector('button')?.className).toContain('motion-reduce:hidden!');
+    expect(host.querySelector('button')?.className).toContain('in-data-reduced-motion:hidden!');
     expect(host.querySelectorAll(':scope > [aria-hidden="true"]')).toHaveLength(2);
     expect(host.querySelector('cw-avatar-group')?.closest('[aria-hidden="true"]')).not.toBeNull();
   });

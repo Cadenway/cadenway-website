@@ -88,6 +88,84 @@ and `# cadenway.requires-notification-service: 0.4.0` in `deploy/compose.yaml`),
 gate below enforces like the webapp floor; it cannot read the support address, so check it and send
 a test message there before the first deploy of a release with the form.
 
+## Browser storage, consent and accessibility settings
+
+The site stores only what it needs to work, exempt from consent under CNIL guidance: the
+`cw_locale` cookie (nginx), and in the local storage the theme (`cadenway-theme`), the
+accessibility settings (`cadenway-accessibility`) and, once given, the cookie consent
+(`cadenway-consent`). `NECESSARY_STORAGE_ITEMS` (`src/app/core/consent`) lists them for the cookie
+preferences, opened by the footer's Cookies link; a new item goes there and in section 8 of the
+privacy policy.
+
+A non-essential cookie or tracker is declared in `OPTIONAL_CONSENT_CATEGORIES`, with a raised
+`CONSENT_POLICY_VERSION`, and its code loads nothing until `SiteConsent.granted(id)` answers true;
+it stops and clears what it set when that signal turns false. Each choice holds for six calendar
+months (UTC) from the instant the visitor made it, ending on the target month's last day when it
+lacks the starting day (31 August ends on 28 or 29 February) (`decidedAtBy`; a save stamps only the categories edited,
+accepted or rejected, so it never extends an untouched grant), and an answer for one policy
+version; once its oldest choice expires the whole answer counts as none, every category refused
+and the banner back. A page left open drops it at its deadline (a timer, checked again when the
+page shows), so `granted` turns false without a reload. A tab never removes a stored answer it
+cannot read: it may come from a newer policy version saved by another tab, so it only counts as
+no answer. A save that finds, under the lock, an answer to a later policy than its own
+`CONSENT_POLICY_VERSION` writes and removes nothing: every category is refused in that tab only,
+and the banner and the preferences ask the visitor to reload the page. A save records only the categories the visitor changed,
+on top of the stored answer read under the lock, which is the authority for every untouched
+category (no clock comparison), so a withdrawal stored by another tab survives. The read, merge and write
+of a save run under the `cw-consent` Web Locks lock (`CONSENT_LOCK_NAME`), so two tabs saving at
+once take turns. Every browser the site targets has offered that API since 2022; where it is
+missing (an insecure context, an older browser) or the browser refuses the lock, a save could
+interleave with another tab's, so the privacy-safe route applies: no save writes or removes the
+consent key without the lock. `grantsStorable` is false, every optional category counts as refused,
+a save applies to the tab only (a withdrawal stays pending, with the warning, until a save or an
+opening of the preferences stores it under the lock), and the preferences and the banner show the
+categories off with a note. When the
+browser refuses to store a withdrawal, the tab applies it anyway and the stored answer is removed,
+so the next page cannot grant that category again; if that fails too, the withdrawal waits in
+memory (the tab stays denied and the preferences say the choice holds for this tab only) until a
+later write stores it or a read shows the grant is gone. `CONSENT_BANNER_DISPLAY_POLICY` is the one switch for the banner: it shows
+only while a non-essential category is declared (`optional-categories`, the owner's choice), or
+to every new visitor as an information banner (`always`). An answer that removes the banner while
+it holds the focus, or closes preferences opened from its Customize after a save, sends the focus
+to the `main` landmark instead of the body; the footer's Cookies link gets it back as usual.
+
+The accessibility settings (`SiteAccessibility`, `src/app/core/accessibility`) and the theme are
+applied before the first paint by inline scripts of `src/index.html`, as attributes of the root
+element that `src/styles.css` reads. Each change re-reads the stored settings and applies only the
+changed key on top, so a setting another tab changed meanwhile survives. The change shows at once;
+its read, change and write run under the `cw-accessibility` Web Locks lock
+(`ACCESSIBILITY_LOCK_NAME`), so two tabs changing settings at once take turns. Without the API or
+the lock they run unguarded: display preferences carry no privacy stake. The page shows the stored
+settings with this tab's unsaved changes on top, an overlay keyed by setting: another tab's storage
+event replaces only the stored part, and a change leaves the overlay once its write succeeds, so a
+change waiting for the lock or refused by the storage stays applied for the visit. While a text size, the readable font or the text spacing is on, the header's section links
+and Create a workspace leave the row for the menu below 80rem, and the page's buttons, badges and
+toggle groups wrap and long words break, so the page never scrolls sideways (the root's
+`data-enlarged` attribute). The site sends no Content Security Policy today; one that
+does must allow these inline scripts (by hash), or they must move to a file. The settings panel
+and the cookie preferences load lazily, and their sheet, switch and dialog bricks draw with the
+lazy `views-bricks.css`, which `LazyBrickStyles` (`src/app/core/browser`) loads before either
+opens, so neither adds to the initial bundle. `PanelOpening` (`src/app/core/browser`) waits for a
+panel's code and that stylesheet under one deadline of 8 seconds (`LAZY_BRICK_STYLES_TIMEOUT`);
+meanwhile its trigger is busy (`aria-busy`). A panel never opens without both. When its code fails
+to load (a dropped connection, or a deployment that removed the chunk), or either is late, an alert
+offers to reload the page and links to the privacy policy's cookies section. A failed Cookies click
+never leaves the page, since the visitor may have gone back to a form meanwhile; every later click
+tries again. A panel whose code and styles arrive in time opens only if the focus is still on its
+trigger, or on nothing: a visitor who moved to another control meanwhile, such as a form field,
+keeps the focus there, the opening is dropped without an alert, and the next press opens the
+panel. Code or styles that arrive after the deadline open nothing on their own; another press
+on the settings button or on Customize tries again. A route change cancels an opening still
+waiting, so a panel never opens on the page the visitor went to. `views-bricks.css` has no
+hashed name, so a page may receive the sheet of another deployment: the sheet declares
+`--cw-lazy-bricks` on `:root`, and a value other than `LAZY_BRICK_STYLES_VERSION` counts as a
+failure. Raise both whenever the sheet's `@source` lines change; the architecture test keeps them
+equal. `LazyBrickStyles` is the site's only loader of the sheet: the home page's views demo asks it
+too, for its board, calendar, Gantt and workload. A heavy view shows its skeleton while the sheet
+loads and its error state when the loader fails or times out; opening a heavy view again retries,
+and a load that succeeds for anyone (`LazyBrickStyles.ready`), such as a panel's retry, draws the
+view without a reload.
+
 ## Deployment requirements
 
 - **Requires cadenway-webapp 0.2.0 or later deployed in the same environment.** The sign-in call to

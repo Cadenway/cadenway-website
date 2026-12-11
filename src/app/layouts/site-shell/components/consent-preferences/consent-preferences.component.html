@@ -1,0 +1,128 @@
+<cw-dialog
+  size="md"
+  scrollable
+  [closeLabel]="closeLabel"
+  [(open)]="consent.preferencesOpen"
+  (closed)="afterClose()"
+>
+  <cw-dialog-header>
+    <h2 cwDialogTitle i18n="@@site.consent.preferences.title">Cookie preferences</h2>
+    <p cwDialogDescription i18n="@@site.consent.preferences.description">
+      Choose the optional cookies Cadenway may use. Strictly necessary storage cannot be turned off:
+      the site needs it to work, so it does not require your consent.
+    </p>
+  </cw-dialog-header>
+
+  <div class="flex flex-col gap-6 text-sm">
+    <section class="flex flex-col gap-3" aria-labelledby="site-consent-optional">
+      <h3
+        id="site-consent-optional"
+        class="font-semibold"
+        i18n="@@site.consent.preferences.optional"
+      >
+        Optional cookies
+      </h3>
+      @if (consent.categories.length > 0 && !consent.grantsStorable) {
+        <p class="text-muted-foreground" i18n="@@site.consent.preferences.unsafe-storage">
+          This browser cannot store this choice safely, so optional cookies stay off.
+        </p>
+      }
+      @for (category of consent.categories; track category.id) {
+        <div class="flex items-start justify-between gap-4 border-t border-border pt-3">
+          <label class="grid gap-0.5" [for]="'site-consent-' + category.id">
+            <span class="leading-5 font-medium">{{ category.label }}</span>
+            <span class="text-xs leading-4 text-muted-foreground">{{ category.description }}</span>
+          </label>
+          <cw-switch
+            class="shrink-0"
+            [id]="'site-consent-' + category.id"
+            [checked]="consent.grantsStorable && choices()[category.id] === true"
+            [disabled]="!consent.grantsStorable"
+            (checkedChange)="choose(category.id, $event)"
+          />
+        </div>
+      } @empty {
+        <p class="text-muted-foreground" i18n="@@site.consent.preferences.none">
+          Cadenway uses no optional cookie or tracker at the moment, so there is nothing to accept
+          or refuse.
+        </p>
+      }
+    </section>
+
+    <section class="flex flex-col gap-3" aria-labelledby="site-consent-necessary">
+      <div class="flex flex-col gap-0.5">
+        <h3
+          id="site-consent-necessary"
+          class="font-semibold"
+          i18n="@@site.consent.preferences.necessary"
+        >
+          Strictly necessary
+        </h3>
+        <p class="text-xs text-muted-foreground" i18n="@@site.consent.preferences.necessary-hint">
+          Always active. They remember only your own choices on this site and are never shared.
+        </p>
+      </div>
+      <ul class="flex flex-col">
+        @for (item of consent.necessaryItems; track item.name) {
+          <li class="flex flex-col gap-1 border-t border-border py-3">
+            <span class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+              <code class="font-mono text-xs font-medium">{{ item.name }}</code>
+              <span class="text-xs text-muted-foreground"
+                >{{ kinds[item.kind] }} · {{ item.lifetime }}</span
+              >
+            </span>
+            <span class="text-muted-foreground">{{ item.purpose }}</span>
+          </li>
+        }
+      </ul>
+    </section>
+  </div>
+
+  @if (consent.policyOutdated()) {
+    <cw-alert variant="warning" class="mt-4">
+      <cw-alert-description i18n="@@site.consent.policy-outdated">
+        A newer version of this site holds your choice, so it applies to this tab only and optional
+        cookies stay off. Reload the page to change it.
+      </cw-alert-description>
+    </cw-alert>
+  } @else if (consent.saveFailed()) {
+    <cw-alert variant="warning" class="mt-4">
+      <cw-alert-description i18n="@@site.consent.save-failed">
+        Your choice could not be saved on this device. It applies to this tab only.
+      </cw-alert-description>
+    </cw-alert>
+  }
+
+  <cw-dialog-footer>
+    @if (consent.categories.length > 0) {
+      <button
+        cwButton
+        type="button"
+        variant="outline"
+        (click)="void record(consent.rejectAll())"
+        i18n="@@site.consent.reject-all"
+      >
+        Reject all
+      </button>
+      <button
+        cwButton
+        type="button"
+        variant="outline"
+        (click)="void record(consent.acceptAll())"
+        i18n="@@site.consent.accept-all"
+      >
+        Accept all
+      </button>
+      <button
+        cwButton
+        type="button"
+        (click)="void record(consent.save(edits()))"
+        i18n="@@site.consent.save"
+      >
+        Save my choices
+      </button>
+    } @else {
+      <button cwButton cwDialogClose type="button" i18n="@@site.consent.close">Close</button>
+    }
+  </cw-dialog-footer>
+</cw-dialog>

@@ -10,3 +10,22 @@
   <router-outlet />
 </main>
 <cw-site-footer />
+@defer (when consent.bannerVisible()) {
+  @if (consent.bannerVisible()) {
+    <cw-consent-banner />
+  }
+}
+@defer (when consent.preferencesRequested()) {
+  <cw-consent-preferences />
+} @error {
+  <ng-container [cwPanelCodeFailed]="consent.preferencesOpening" />
+}
+@if (consent.preferencesOpening.failed()) {
+  <div class="fixed inset-x-4 bottom-4 z-50 mx-auto max-w-md">
+    <cw-panel-load-error
+      [message]="preferencesLoadError"
+      [href]="cookiesHref"
+      [linkLabel]="cookiesLinkLabel"
+    />
+  </div>
+}

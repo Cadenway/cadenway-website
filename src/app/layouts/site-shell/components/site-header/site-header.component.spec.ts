@@ -1,7 +1,13 @@
 import { LOCALE_ID, PLATFORM_ID } from '@angular/core';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi, type MockInstance } from 'vitest';
+
+import {
+  LAZY_BRICK_STYLES_HREF,
+  LAZY_BRICK_STYLES_SENTINEL,
+  LAZY_BRICK_STYLES_VERSION,
+} from '@core/browser';
 
 import { SiteHeader } from './site-header.component';
 
@@ -66,9 +72,36 @@ async function openMenu(fixture: ComponentFixture<SiteHeader>): Promise<HTMLDeta
   return details;
 }
 
+/**
+ * Function loadBrickStyles
+ *
+ * @description
+ * Fires the load of the lazy bricks' stylesheet, which the test DOM never fetches, then lets the
+ * panel waiting for it open.
+ *
+ * @returns {Promise<void>} Settles once the waiting code has run.
+ */
+async function loadBrickStyles(): Promise<void> {
+  document.documentElement.style.setProperty(
+    LAZY_BRICK_STYLES_SENTINEL,
+    String(LAZY_BRICK_STYLES_VERSION),
+  );
+  for (const link of document.head.querySelectorAll(`link[href^="${LAZY_BRICK_STYLES_HREF}"]`)) {
+    link.dispatchEvent(new Event('load'));
+  }
+  await new Promise<void>((resolve) => {
+    setTimeout(resolve);
+  });
+}
+
 describe('SiteHeader', () => {
   afterEach(() => {
+    for (const link of document.head.querySelectorAll(`link[href^="${LAZY_BRICK_STYLES_HREF}"]`)) {
+      link.remove();
+    }
     document.documentElement.removeAttribute('data-theme');
+    document.documentElement.removeAttribute('data-contrast');
+    localStorage.clear();
     document.documentElement.style.overflow = '';
     vi.unstubAllGlobals();
     TestBed.resetTestingModule();
@@ -113,6 +146,51 @@ describe('SiteHeader', () => {
     expect(toggle?.getAttribute('aria-label')).toBe('Switch to light theme');
   });
 
+  it('offers the accessibility settings next to the theme toggle, only once hydrated', async () => {
+    const prerendered: ComponentFixture<SiteHeader> = await headerIn('en-US', 'server');
+    const label: string = 'button[aria-label="Accessibility settings"]';
+    expect(
+      (prerendered.nativeElement as HTMLElement).querySelector<HTMLButtonElement>(label)?.disabled,
+    ).toBe(true);
+    TestBed.resetTestingModule();
+
+    const fixture: ComponentFixture<SiteHeader> = await headerIn('en-US');
+    const button: HTMLButtonElement | null = (
+      fixture.nativeElement as HTMLElement
+    ).querySelector<HTMLButtonElement>(label);
+    expect(button?.disabled).toBe(false);
+    expect(button?.getAttribute('aria-haspopup')).toBe('dialog');
+    expect(button?.nextElementSibling?.getAttribute('aria-label')).toBe('Switch to dark theme');
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
+  });
+
+  it('loads and opens the accessibility settings on demand, then applies a setting', async () => {
+    const fixture: ComponentFixture<SiteHeader> = await headerIn('en-US');
+    const button: HTMLButtonElement | null = (
+      fixture.nativeElement as HTMLElement
+    ).querySelector<HTMLButtonElement>('button[aria-label="Accessibility settings"]');
+
+    button?.click();
+    await fixture.whenStable();
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
+    await loadBrickStyles();
+    await fixture.whenStable();
+    const dialog: HTMLElement | null = document.querySelector<HTMLElement>('[role="dialog"]');
+    expect(dialog).not.toBeNull();
+    expect(button?.getAttribute('aria-expanded')).toBe('true');
+
+    dialog?.querySelector<HTMLButtonElement>('[role="switch"]')?.click();
+    await fixture.whenStable();
+    expect(document.documentElement.getAttribute('data-contrast')).toBe('more');
+  });
+
+  it('reads the stored accessibility settings once hydrated', async () => {
+    localStorage.setItem('cadenway-accessibility', JSON.stringify({ contrast: true }));
+    await headerIn('en-US');
+
+    expect(document.documentElement.getAttribute('data-contrast')).toBe('more');
+  });
+
   it('follows the opened menu and locks the page scroll, under one summary name', async () => {
     const fixture: ComponentFixture<SiteHeader> = await headerIn('en-US');
     const summary: HTMLElement | null = menuDisclosure(fixture).querySelector('summary');
@@ -122,6 +200,43 @@ describe('SiteHeader', () => {
 
     expect(summary?.getAttribute('aria-label')).toBe('Menu');
     expect(document.documentElement.style.overflow).toBe('hidden');
+  });
+
+  it('closes the menu and releases the scroll lock once its button stops being displayed', async () => {
+    let resized: (() => void) | undefined;
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        public constructor(callback: () => void) {
+          resized = callback;
+        }
+
+        public observe(): void {
+          return undefined;
+        }
+
+        public disconnect(): void {
+          return undefined;
+        }
+      },
+    );
+    const fixture: ComponentFixture<SiteHeader> = await headerIn('en-US');
+    const details: HTMLDetailsElement = await openMenu(fixture);
+    const summary: HTMLElement | null = details.querySelector('summary');
+    if (summary === null) throw new Error('The menu has no summary.');
+    const rects: MockInstance<() => DOMRectList> = vi
+      .spyOn(summary, 'getClientRects')
+      .mockReturnValue([new DOMRect(0, 0, 40, 40)] as unknown as DOMRectList);
+
+    resized?.();
+    await fixture.whenStable();
+    expect(details.open).toBe(true);
+
+    rects.mockReturnValue([] as unknown as DOMRectList);
+    resized?.();
+    await fixture.whenStable();
+    expect(details.open).toBe(false);
+    expect(document.documentElement.style.overflow).toBe('');
   });
 
   it('closes the menu on Escape and returns focus to its summary', async () => {

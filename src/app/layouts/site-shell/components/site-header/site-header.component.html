@@ -1,6 +1,6 @@
 <header class="relative border-b border-border bg-canvas/90 backdrop-blur-md">
   <div
-    class="mx-auto flex h-15 max-w-300 items-center gap-3 px-4 sm:gap-4 sm:px-5 md:gap-8 md:px-8"
+    class="mx-auto flex h-15 max-w-300 items-center gap-2 px-3 sm:gap-4 sm:px-5 md:gap-8 md:px-8"
   >
     <a
       routerLink="/"
@@ -13,7 +13,7 @@
 
     @if (navLinks.length > 0) {
       <nav
-        class="hidden items-center gap-1 lg:flex"
+        class="site-header-nav hidden items-center gap-1 lg:flex"
         i18n-aria-label="@@site.header.sections"
         aria-label="Sections"
       >
@@ -30,7 +30,33 @@
       </nav>
     }
 
-    <div class="ml-auto flex items-center gap-1 sm:gap-2">
+    <div class="ml-auto flex items-center gap-0.5 sm:gap-2">
+      <button
+        cwButton
+        type="button"
+        variant="ghost"
+        size="icon"
+        class="text-muted-foreground aria-busy:opacity-60"
+        aria-haspopup="dialog"
+        i18n-aria-label="@@site.header.accessibility"
+        aria-label="Accessibility settings"
+        [disabled]="!ready()"
+        [attr.aria-expanded]="accessibilityOpen()"
+        [attr.aria-busy]="opening.busy() || null"
+        (click)="openAccessibility()"
+      >
+        <ng-icon name="phosphorPersonArmsSpreadBold" aria-hidden="true" />
+      </button>
+      @defer (when opening.requested()) {
+        <cw-accessibility-panel [(open)]="accessibilityOpen" />
+      } @error {
+        <ng-container [cwPanelCodeFailed]="opening" />
+      }
+      @if (opening.failed()) {
+        <div class="absolute inset-x-4 top-full z-50 mt-2 sm:left-auto sm:w-96">
+          <cw-panel-load-error [message]="accessibilityLoadError" />
+        </div>
+      }
       <button
         cwButton
         variant="ghost"
@@ -55,14 +81,14 @@
       <a
         cwButton
         size="sm"
-        class="max-[23rem]:hidden!"
+        class="site-header-cta max-sm:px-2 max-[24rem]:hidden!"
         [href]="signUpAddress"
         i18n="@@site.header.create-workspace"
         >Create a workspace</a
       >
       <details
         #menu
-        class="group lg:hidden"
+        class="site-header-menu group lg:hidden"
         (toggle)="syncMenu(menu.open)"
         (focusout)="leaveMenu($event)"
       >
@@ -106,7 +132,7 @@
               }
             </nav>
           }
-          <div class="mt-4 grid grid-cols-2 gap-2">
+          <div class="mt-4 grid grid-cols-[repeat(auto-fit,minmax(min(100%,10rem),1fr))] gap-2">
             <a
               cwButton
               variant="outline"

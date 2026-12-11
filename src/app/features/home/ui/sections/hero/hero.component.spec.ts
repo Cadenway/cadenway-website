@@ -11,6 +11,7 @@ import { By } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
+import { SiteAccessibility } from '@core/accessibility';
 import { HomeHero } from './hero.component';
 import { HomeLiveWindow } from './live-window/live-window.component';
 
@@ -42,6 +43,8 @@ describe('HomeHero', () => {
     vi.unstubAllGlobals();
     // jsdom has no `matchMedia`: restoring it leaves an own `undefined` property behind.
     Reflect.deleteProperty(globalThis, 'matchMedia');
+    localStorage.clear();
+    document.documentElement.removeAttribute('data-reduced-motion');
   });
 
   it('is the top section, labelled by its heading', async () => {
@@ -133,5 +136,91 @@ describe('HomeHero', () => {
     expect(host.querySelector('button[aria-pressed]')?.getAttribute('aria-pressed')).toBe('true');
     expect(host.querySelector('figure cw-home-live-window')).not.toBeNull();
     expect(live.paused()).toBe(true);
+  });
+
+  it('settles the demo while the site setting reduces motion, with nothing to resume it', async () => {
+    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+    vi.stubGlobal('matchMedia', () => ({
+      matches: false,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }));
+    const fixture: ComponentFixture<HomeHero> = TestBed.createComponent(HomeHero);
+    const host: HTMLElement = fixture.nativeElement as HTMLElement;
+    await fixture.whenStable();
+    const button: () => HTMLButtonElement | null = () => host.querySelector('button[aria-pressed]');
+    expect(button()?.getAttribute('aria-pressed')).toBe('false');
+    expect(button()?.textContent.trim()).toBe('Pause');
+
+    TestBed.inject(SiteAccessibility).setSwitch('reducedMotion', true);
+    await fixture.whenStable();
+    expect(button()?.getAttribute('aria-pressed')).toBe('true');
+    expect(button()?.className).toContain('in-data-reduced-motion:hidden!');
+    expect(host.querySelector('figcaption')?.textContent).toContain('sprint 14');
+
+    TestBed.inject(SiteAccessibility).setSwitch('reducedMotion', false);
+    await fixture.whenStable();
+    expect(button()?.getAttribute('aria-pressed')).toBe('false');
+    expect(button()?.textContent.trim()).toBe('Pause');
+  });
+
+  it('keeps a pause the visitor chose through a motion preference cycle', async () => {
+    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+    vi.stubGlobal('matchMedia', () => ({
+      matches: false,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }));
+    const fixture: ComponentFixture<HomeHero> = TestBed.createComponent(HomeHero);
+    const host: HTMLElement = fixture.nativeElement as HTMLElement;
+    await fixture.whenStable();
+    const accessibility: SiteAccessibility = TestBed.inject(SiteAccessibility);
+    const button: () => HTMLButtonElement | null = () => host.querySelector('button[aria-pressed]');
+
+    button()?.click();
+    await fixture.whenStable();
+    expect(button()?.getAttribute('aria-pressed')).toBe('true');
+    accessibility.setSwitch('reducedMotion', true);
+    await fixture.whenStable();
+    expect(button()?.getAttribute('aria-pressed')).toBe('true');
+    accessibility.setSwitch('reducedMotion', false);
+    await fixture.whenStable();
+    expect(button()?.getAttribute('aria-pressed')).toBe('true');
+    expect(button()?.textContent.trim()).toBe('Resume the animation');
+
+    button()?.click();
+    await fixture.whenStable();
+    expect(button()?.getAttribute('aria-pressed')).toBe('false');
+  });
+
+  it('settles the demo under the device preference, with nothing to resume it, and plays after', async () => {
+    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+    let reduce: (event: { matches: boolean }) => void = () => undefined;
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: query.includes('reduce'),
+      addEventListener: (_type: string, listener: (event: { matches: boolean }) => void) => {
+        reduce = listener;
+      },
+      removeEventListener: vi.fn(),
+    }));
+    const fixture: ComponentFixture<HomeHero> = TestBed.createComponent(HomeHero);
+    const host: HTMLElement = fixture.nativeElement as HTMLElement;
+    TestBed.inject(SiteAccessibility).sync();
+    await fixture.whenStable();
+    const button: () => HTMLButtonElement | null = () => host.querySelector('button[aria-pressed]');
+    const blocks: DeferBlockFixture[] = await fixture.getDeferBlocks();
+    await blocks[0]?.render(DeferBlockState.Complete);
+    const live: HomeLiveWindow = fixture.debugElement.query(By.directive(HomeLiveWindow))
+      .componentInstance as HomeLiveWindow;
+    expect(button()?.className).toContain('motion-reduce:hidden!');
+    expect(live.paused()).toBe(true);
+    button()?.click();
+    await fixture.whenStable();
+    expect(live.paused()).toBe(true);
+
+    reduce({ matches: false });
+    await fixture.whenStable();
+    expect(button()?.getAttribute('aria-pressed')).toBe('false');
+    expect(live.paused()).toBe(false);
   });
 });

@@ -64,6 +64,18 @@
           <li>
             <a routerLink="/terms" [class]="linkClass" i18n="@@site.footer.terms">Terms of use</a>
           </li>
+          <li>
+            <a
+              aria-haspopup="dialog"
+              [href]="cookiesHref"
+              [class]="linkClass"
+              class="aria-busy:cursor-progress aria-busy:opacity-60"
+              [attr.aria-busy]="consent.preferencesOpening.busy() || null"
+              (click)="void openCookies($event)"
+              i18n="@@site.footer.cookies"
+              >Cookies</a
+            >
+          </li>
         </ul>
       </nav>
     </div>
@@ -74,10 +86,12 @@
       <span i18n="@@site.footer.copyright">© {{ year }} Cadenway</span>
       <a
         [href]="otherLocaleHref()"
-        [class]="linkClass"
+        [class]="linkClass + ' inline-flex items-center gap-1.5'"
         [attr.lang]="otherLocale"
         [attr.hreflang]="otherLocale"
-        >{{ otherLanguage }}</a
+        ><ng-icon class="shrink-0" size="1rem" aria-hidden="true" [name]="otherFlag" />{{
+          otherLanguage
+        }}</a
       >
     </div>
   </div>

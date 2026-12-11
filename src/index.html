@@ -34,6 +34,42 @@
         document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
       })();
     </script>
+    <!-- Applies the visitor's accessibility settings before the first paint (SiteAccessibility,
+         key cadenway-accessibility), as attributes of the root element that styles.css reads;
+         the table repeats ACCESSIBILITY_ATTRIBUTES, so both change together, and data-enlarged
+         repeats ACCESSIBILITY_ENLARGED_TEXT_ATTRIBUTE. A missing, damaged or refused entry leaves
+         the site as designed. -->
+    <script>
+      (function () {
+        var settings = null;
+        try {
+          settings = JSON.parse(localStorage.getItem('cadenway-accessibility') || 'null');
+        } catch (error) {}
+        if (!settings || typeof settings !== 'object') return;
+        var root = document.documentElement;
+        if (settings.textSize === 115 || settings.textSize === 130) {
+          root.setAttribute('data-text-size', String(settings.textSize));
+        }
+        var attributes = {
+          contrast: ['data-contrast', 'more'],
+          reducedMotion: ['data-reduced-motion', ''],
+          underlineLinks: ['data-underline-links', ''],
+          textSpacing: ['data-text-spacing', ''],
+          readableFont: ['data-readable-font', ''],
+          strongFocus: ['data-focus', 'strong'],
+        };
+        for (var name in attributes) {
+          if (settings[name] === true) root.setAttribute(attributes[name][0], attributes[name][1]);
+        }
+        if (
+          root.hasAttribute('data-text-size') ||
+          settings.readableFont === true ||
+          settings.textSpacing === true
+        ) {
+          root.setAttribute('data-enlarged', '');
+        }
+      })();
+    </script>
     <!-- Follows the skip link (SiteShell) in place, before hydration and after: scrolls to the start
          of main (below the sticky header), focuses it and sets the #main fragment on the current
          address, query included, without a page load. The

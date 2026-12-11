@@ -64,13 +64,18 @@ test('the window replays a teammate change, and the pause button stops it', asyn
 test.describe('with reduced motion', () => {
   test.use({ reducedMotion: 'reduce' });
 
-  test('the window shows its settled state, without the pause button', async ({ page }) => {
+  test('the window shows its settled state, with no control to play it', async ({ page }) => {
     await page.goto('./');
+    await page.waitForLoadState('networkidle');
     const figure = page.locator('section#top figure');
 
     await expect(figure.getByText('moved CAD-488 to In progress')).toBeVisible();
     await expect(figure.getByText('3 min ago')).toHaveCount(3);
-    await expect(figure.getByRole('button', { name: 'Pause' })).toBeHidden();
+    await expect(figure.getByRole('button')).toHaveCount(0);
+    await expect(figure.locator('figcaption')).toContainText('sprint 14');
+    const frozen: string = await figure.innerText();
+    await page.waitForTimeout(2_600);
+    expect(await figure.innerText()).toBe(frozen);
   });
 });
 

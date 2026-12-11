@@ -83,13 +83,19 @@ export class BrowserEnvironment {
    * Method prefersReducedMotion
    *
    * @description
-   * Whether the visitor asked the system to reduce motion. Animated parts then show their final
-   * state instead of playing.
+   * Whether the visitor asked to reduce motion, on the system (`prefers-reduced-motion: reduce`)
+   * or in the site's accessibility settings (`data-reduced-motion` on the root element, the
+   * attribute the `@cadenway/ui` bricks read too). Animated parts then show their final state
+   * instead of playing.
    *
-   * @returns {boolean} True when `prefers-reduced-motion: reduce` matches.
+   * @returns {boolean} True when either asks for reduced motion; false during prerender.
    */
   public prefersReducedMotion(): boolean {
-    return this.matches('(prefers-reduced-motion: reduce)');
+    if (!this.isBrowser) return false;
+    return (
+      this.document.documentElement.hasAttribute('data-reduced-motion') ||
+      this.matches('(prefers-reduced-motion: reduce)')
+    );
   }
 
   /**
@@ -123,20 +129,115 @@ export class BrowserEnvironment {
   }
 
   /**
+   * Method hasLocks
+   *
+   * @description
+   * Whether the browser offers the Web Locks API, which every browser the site targets has had
+   * since 2022 in a secure context. False during prerender.
+   *
+   * @returns {boolean} Whether `navigator.locks` exists.
+   */
+  public hasLocks(): boolean {
+    const navigator: Partial<Navigator> | undefined = this.window?.navigator;
+    return navigator?.locks !== undefined;
+  }
+
+  /**
+   * Method exclusive
+   *
+   * @description
+   * Runs a task while holding the Web Locks API lock of a name, so the same task in another tab
+   * of the site never interleaves with it: a read, a merge and a write of a shared storage item
+   * then happen as one step. The task runs later, once the lock is free, and learns it is
+   * guarded. Where the API is missing (`hasLocks()` false, as during prerender) or the browser
+   * refuses the request, the task runs at once and learns it is not guarded, so it can avoid a
+   * write another tab could overwrite with stale data.
+   *
+   * @param {string} name - Name of the lock, shared by every tab of the site.
+   * @param {(guarded: boolean) => void} task - The synchronous work to run, told whether it holds
+   *   the lock.
+   * @returns {Promise<void>} Settles once the task ran.
+   */
+  public exclusive(name: string, task: (guarded: boolean) => void): Promise<void> {
+    const navigator: Partial<Navigator> | undefined = this.window?.navigator;
+    const locks: LockManager | undefined = navigator?.locks;
+    if (locks === undefined) {
+      task(false);
+      return Promise.resolve();
+    }
+    let ran: boolean = false;
+    return locks
+      .request(name, () => {
+        ran = true;
+        task(true);
+      })
+      .then(
+        () => undefined,
+        (error: unknown) => {
+          if (ran) throw error;
+          task(false);
+        },
+      );
+  }
+
+  /**
+   * Method tryReadItem
+   *
+   * @description
+   * Reads an item of the local storage, telling an absent item from a storage that cannot be read.
+   *
+   * @param {string} key - Storage key.
+   * @returns {string | null | undefined} The stored value, null when the item is absent, or
+   *   undefined during prerender or when the browser refuses storage.
+   */
+  public tryReadItem(key: string): string | null | undefined {
+    if (this.window === null) return undefined;
+    try {
+      return this.window.localStorage.getItem(key);
+    } catch {
+      return undefined;
+    }
+  }
+
+  /**
    * Method writeItem
    *
    * @description
-   * Writes an item of the local storage. Does nothing during prerender, and ignores a browser that
-   * refuses storage or is out of quota: the value then lasts for the page only.
+   * Writes an item of the local storage. Does nothing during prerender, and survives a browser
+   * that refuses storage or is out of quota: the value then lasts for the page only, and the
+   * result says so.
    *
    * @param {string} key - Storage key.
    * @param {string} value - Value to store.
+   * @returns {boolean} Whether the value was stored.
    */
-  public writeItem(key: string, value: string): void {
+  public writeItem(key: string, value: string): boolean {
+    if (this.window === null) return false;
     try {
-      this.window?.localStorage.setItem(key, value);
+      this.window.localStorage.setItem(key, value);
+      return true;
     } catch {
-      return;
+      return false;
+    }
+  }
+
+  /**
+   * Method removeItem
+   *
+   * @description
+   * Removes an item of the local storage. Does nothing during prerender, and survives a browser
+   * that refuses storage; the result says whether the item is gone.
+   *
+   * @param {string} key - Storage key.
+   * @returns {boolean} Whether the storage no longer holds the item.
+   */
+  public removeItem(key: string): boolean {
+    if (this.window === null) return false;
+    try {
+      this.window.localStorage.removeItem(key);
+      return true;
+    } catch {
+      return false;
     }
   }
   // #endregion

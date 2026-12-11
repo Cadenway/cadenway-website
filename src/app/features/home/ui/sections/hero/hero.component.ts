@@ -1,10 +1,20 @@
 import { CurrencyPipe, formatNumber } from '@angular/common';
-import { Component, inject, LOCALE_ID, signal, type WritableSignal } from '@angular/core';
+import {
+  afterNextRender,
+  Component,
+  computed,
+  inject,
+  LOCALE_ID,
+  type Signal,
+  signal,
+  type WritableSignal,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { CwButton } from '@cadenway/ui/components/button';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { phosphorArrowRightBold, phosphorPulseBold } from '@ng-icons/phosphor-icons/bold';
 
+import { SiteAccessibility } from '@core/accessibility';
 import { WebappLinks } from '@core/webapp';
 import {
   PLAN_CATALOG,
@@ -27,7 +37,11 @@ import { HomeLiveWindow } from './live-window/live-window.component';
  * pause button and the feed heading) hydrate with the page. Only the live list and feed sit in a
  * `@defer (hydrate on viewport)` block, whose prerendered HTML shows them at rest. The hero owns the
  * paused state: the toolbar toggles it and the live window reads it, so a press on the pause button
- * applies at once, even while the live window's chunk is still loading.
+ * applies at once, even while the live window's chunk is still loading. The demo pauses by itself
+ * whenever motion is to be reduced (`SiteAccessibility.motionReduced`: the site's Reduce motion
+ * setting or the system preference, followed while the page is open) and shows its settled state,
+ * which nothing overrides: the toolbar's pause button is hidden then (by CSS, from the first
+ * paint). It plays again, with the button back, when that ends, unless the visitor had paused it.
  * The fine print reads the free seat limit and the Pro prices from `PLAN_CATALOG` and formats the
  * euro amounts for the locale of the build ("€5" in English, "5 €" in French).
  */
@@ -62,15 +76,41 @@ export class HomeHero {
   protected readonly signUpAddress: string = inject(WebappLinks).signUpAddress();
 
   /**
-   * Property paused
+   * Property accessibility
    *
    * @description
-   * Whether the visitor paused the live demo with the toolbar's pause button.
+   * The accessibility settings, whose motion preference pauses the live demo.
+   *
+   * @type {SiteAccessibility}
+   * @readonly
+   */
+  private readonly accessibility: SiteAccessibility = inject(SiteAccessibility);
+
+  /**
+   * Property pausedByVisitor
+   *
+   * @description
+   * Whether the visitor paused the demo with the toolbar's button. A change of the motion
+   * preference never clears it.
    *
    * @type {WritableSignal<boolean>}
    * @readonly
    */
-  protected readonly paused: WritableSignal<boolean> = signal<boolean>(false);
+  private readonly pausedByVisitor: WritableSignal<boolean> = signal(false);
+
+  /**
+   * Property paused
+   *
+   * @description
+   * Whether the live demo is paused: by the visitor (`pausedByVisitor`), or because motion is to
+   * be reduced, which nothing overrides. False on the prerender and the first browser render.
+   *
+   * @type {Signal<boolean>}
+   * @readonly
+   */
+  protected readonly paused: Signal<boolean> = computed(
+    () => this.pausedByVisitor() || this.accessibility.motionReduced(),
+  );
 
   /**
    * Property finePrint
@@ -85,7 +125,38 @@ export class HomeHero {
   protected readonly finePrint: string = this.buildFinePrint();
   // #endregion
 
+  // #region Constructor
+  /**
+   * Constructor
+   *
+   * @description
+   * After the first browser render, follows the stored accessibility settings and the system's
+   * motion preference (`SiteAccessibility.sync()`, which the header also calls), so the demo
+   * pauses when motion is to be reduced.
+   *
+   * @constructor
+   */
+  public constructor() {
+    afterNextRender(() => {
+      this.accessibility.sync();
+    });
+  }
+  // #endregion
+
   // #region Methods
+  /**
+   * Method setPaused
+   *
+   * @description
+   * Records a press on the toolbar's pause button, offered only while motion is allowed: a pause
+   * holds until the visitor resumes.
+   *
+   * @param {boolean} paused - Whether the visitor asked to pause.
+   */
+  protected setPaused(paused: boolean): void {
+    this.pausedByVisitor.set(paused);
+  }
+
   /**
    * Method buildFinePrint
    *

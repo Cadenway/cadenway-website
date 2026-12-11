@@ -19,31 +19,46 @@ import { NgIcon, provideIcons } from '@ng-icons/core';
 import {
   phosphorListBold,
   phosphorMoonBold,
+  phosphorPersonArmsSpreadBold,
   phosphorSunBold,
   phosphorXBold,
 } from '@ng-icons/phosphor-icons/bold';
 import { filter, type Subscription } from 'rxjs';
 
-import { BrowserEnvironment } from '@core/browser';
+import { SiteAccessibility } from '@core/accessibility';
+import { BrowserEnvironment, type PanelOpening } from '@core/browser';
 import { SiteTheme } from '@core/theme';
 import { WebappLinks } from '@core/webapp';
 import {
   SITE_NAV_LINKS,
   type SiteNavLink,
 } from '../../constants/site-sections/site-sections.constants';
+import { AccessibilityPanel } from '../accessibility-panel/accessibility-panel.component';
+import { PanelCodeFailed } from '../../directives/panel-code-failed/panel-code-failed.directive';
+import { PanelLoadError } from '../panel-load-error/panel-load-error.component';
 
 /**
  * Component SiteHeader
  *
  * @description
  * Sticky header of every public page: the logo back to the home page, the anchor navigation to the
- * home sections (`SITE_NAV_LINKS`, hidden while empty), the theme toggle, and the Sign in and
- * Create a workspace links to the web application in the language of the page.
+ * home sections (`SITE_NAV_LINKS`, hidden while empty), the Accessibility settings button, the
+ * theme toggle, and the Sign in and Create a workspace links to the web application in the language
+ * of the page.
  *
  * Behavior after hydration, in the browser only:
  * - on the home page, the link whose sections include the one crossing the middle of the viewport
  *   carries `aria-current="location"` (scroll-spy), observed again after each navigation;
- * - the theme toggle names the theme it switches to, once `SiteTheme` knows the applied one.
+ * - the theme toggle names the theme it switches to, once `SiteTheme` knows the applied one;
+ * - the Accessibility settings button opens `AccessibilityPanel`, whose code (a `@defer` block on
+ *   the first opening) never loads with the page; `SiteAccessibility` reads the stored settings
+ *   the inline script of `index.html` already applied.
+ *
+ * The Create a workspace link leaves the row below 24rem (the English row needs about 24rem
+ * beside the settings and theme buttons) and the section links give way to the menu below 64rem;
+ * at the larger text sizes of the accessibility settings both happen at wider viewports
+ * (`site-header-cta`, `site-header-nav` and `site-header-menu` in `src/styles.css`). The menu
+ * closes, releasing the page scroll, once its button stops being displayed.
  *
  * Below 64rem (1024 px at the default font size) a native disclosure (`details` and `summary`) opens the same links and both web
  * application links in a panel, so the menu and its Sign in link work before hydration and without
@@ -53,8 +68,24 @@ import {
  */
 @Component({
   selector: 'cw-site-header',
-  imports: [RouterLink, CwButton, CwLogo, NgIcon],
-  providers: [provideIcons({ phosphorListBold, phosphorMoonBold, phosphorSunBold, phosphorXBold })],
+  imports: [
+    RouterLink,
+    CwButton,
+    CwLogo,
+    NgIcon,
+    AccessibilityPanel,
+    PanelLoadError,
+    PanelCodeFailed,
+  ],
+  providers: [
+    provideIcons({
+      phosphorListBold,
+      phosphorMoonBold,
+      phosphorPersonArmsSpreadBold,
+      phosphorSunBold,
+      phosphorXBold,
+    }),
+  ],
   host: { class: 'sticky top-0 z-40 block', '(document:keydown.escape)': 'closeMenu(true)' },
   templateUrl: './site-header.component.html',
 })
@@ -130,6 +161,51 @@ export class SiteHeader {
    * @readonly
    */
   protected readonly menuLabel: string = $localize`:@@site.header.menu:Menu`;
+
+  /**
+   * Property accessibilityOpen
+   *
+   * @description
+   * Whether the accessibility settings panel is open; the panel binds it two-way.
+   *
+   * @type {WritableSignal<boolean>}
+   * @readonly
+   */
+  protected readonly accessibilityOpen: WritableSignal<boolean> = signal(false);
+
+  /**
+   * Property accessibility
+   *
+   * @description
+   * The accessibility settings, synchronized once hydrated.
+   *
+   * @type {SiteAccessibility}
+   * @readonly
+   */
+  private readonly accessibility: SiteAccessibility = inject(SiteAccessibility);
+
+  /**
+   * Property opening
+   *
+   * @description
+   * The opening of the settings panel (`SiteAccessibility.panelOpening`): the `@defer` trigger, the
+   * busy state of the button and the load error alert.
+   *
+   * @type {PanelOpening}
+   * @readonly
+   */
+  protected readonly opening: PanelOpening = this.accessibility.panelOpening;
+
+  /**
+   * Property accessibilityLoadError
+   *
+   * @description
+   * What the alert under the header says when the settings panel's code fails to load.
+   *
+   * @type {string}
+   * @readonly
+   */
+  protected readonly accessibilityLoadError: string = $localize`:@@site.accessibility.load-error:The accessibility settings could not load. Reload the page to try again.`;
 
   /**
    * Property menuOpen
@@ -277,6 +353,7 @@ export class SiteHeader {
       const view: Window | null = this.browser.window;
       if (!view) return;
       this.theme.sync();
+      this.accessibility.sync();
       this.ready.set(true);
       const wide: MediaQueryList | null = this.browser.mediaQuery('(min-width: 64rem)');
       const details: HTMLDetailsElement | undefined = this.menu()?.nativeElement;
@@ -286,6 +363,7 @@ export class SiteHeader {
         if (wide?.matches) this.closeMenu(false);
       };
       wide?.addEventListener('change', onWide);
+      const hidden: ResizeObserver | null = this.followMenuButton(view);
       this.observeSections();
       let height: number = view.innerHeight;
       const onResize: () => void = (): void => {
@@ -309,6 +387,7 @@ export class SiteHeader {
         });
       destroyRef.onDestroy(() => {
         wide?.removeEventListener('change', onWide);
+        hidden?.disconnect();
         view.removeEventListener('resize', onResize);
         navigation.unsubscribe();
         this.spy?.disconnect();
@@ -327,6 +406,48 @@ export class SiteHeader {
    */
   protected toggleTheme(): void {
     this.theme.toggle();
+  }
+
+  /**
+   * Method openAccessibility
+   *
+   * @description
+   * Opens the accessibility settings panel once its code and the brick stylesheet are ready
+   * (`opening`); the first time, its code starts loading at once. While they load the button is
+   * busy and a press does nothing more; when they are not ready in time an alert offers to reload
+   * the page, and another press tries again. A route change meanwhile cancels the opening.
+   *
+   * @returns {Promise<void>} Settles once the panel is open, or once the attempt ended.
+   */
+  protected async openAccessibility(): Promise<void> {
+    if (this.opening.busy()) return;
+    if (await this.opening.open()) this.accessibilityOpen.set(true);
+  }
+
+  /**
+   * Method followMenuButton
+   *
+   * @description
+   * Closes the menu, which releases the scroll lock, when its button stops being displayed. The
+   * styles hide it from 64rem, and from wider viewports at the larger text sizes
+   * (`site-header-menu` in `src/styles.css`), so a resize or a text size change can hide an open
+   * menu without crossing the `(min-width: 64rem)` query. A browser without `ResizeObserver` keeps
+   * the query alone.
+   *
+   * @param {Window} view - The browser window.
+   * @returns {ResizeObserver | null} The observer to disconnect, or null without one.
+   */
+  private followMenuButton(view: Window): ResizeObserver | null {
+    const button: HTMLElement | undefined = this.menuButton()?.nativeElement;
+    const Observer: typeof ResizeObserver | undefined = (
+      view as Window & { ResizeObserver?: typeof ResizeObserver }
+    ).ResizeObserver;
+    if (!button || typeof Observer !== 'function') return null;
+    const observer: ResizeObserver = new Observer(() => {
+      if (this.menuOpen() && button.getClientRects().length === 0) this.closeMenu(false);
+    });
+    observer.observe(button);
+    return observer;
   }
 
   /**

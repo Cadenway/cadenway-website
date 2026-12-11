@@ -42,8 +42,9 @@
     "@cadenway/api-client": "1.0.0",
     "@cadenway/icons": "^0.4.1",
     "@cadenway/tokens": "0.6.0",
-    "@cadenway/ui": "0.33.2",
+    "@cadenway/ui": "0.33.3",
     "@ng-icons/core": "^36.1.0",
+    "@ng-icons/flag-icons": "36.1.0",
     "@ng-icons/phosphor-icons": "~36.1.0",
     "rxjs": "~7.8.2",
     "tslib": "^2.9.1"
