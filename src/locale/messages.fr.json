@@ -204,6 +204,7 @@
     "home.views.sheet.due": "Échéance",
     "home.views.sheet.assignee": "Assigné",
     "home.views.note": "Aussi dans chaque espace : un formulaire de demande public, le fil d’activité et la feuille de temps.",
+    "home.views.gantt.schedule": "du {$start} au {$end}",
     "home.views.assignees": "Assignés",
     "home.views.hours": "{$hours} h",
     "home.views.points": "{$points} pts",
