@@ -10,7 +10,7 @@ test.describe('without JavaScript', () => {
     await expect(section.getByRole('heading', { level: 2 })).toHaveText(
       'Arrive with your history.',
     );
-    await expect(section).toContainText('Nothing is written before you confirm.');
+    await expect(section).toContainText('Cadenway matches the statuses and the people on its own');
     const group = section.getByRole('group', { name: 'Source tool' });
     await expect(group.getByRole('button')).toHaveText(['Trello', 'Jira', 'CSV']);
     await expect(group.getByRole('button', { name: 'Jira' })).toHaveAttribute(
@@ -136,5 +136,21 @@ test.describe('on a phone', () => {
     await expect(preview.getByText('Analysis ready')).toBeHidden();
     await expect(preview).toContainText('In Progress');
     await expect(preview).toContainText('Import 912 tasks');
+  });
+
+  test('the CSV mapping shows every source value whole', async ({ page }) => {
+    await page.goto('./');
+    await page.waitForLoadState('networkidle');
+    const section = page.locator('section#import');
+    await section.getByRole('button', { name: 'CSV' }).click();
+    const values = section.locator('[data-import-preview] code');
+
+    await expect(values.filter({ hasText: 'camille@atelier-nord.fr' })).toBeVisible();
+    for (const value of await values.all()) {
+      expect(
+        await value.evaluate((element: Element) => element.scrollWidth <= element.clientWidth),
+        await value.innerText(),
+      ).toBe(true);
+    }
   });
 });
