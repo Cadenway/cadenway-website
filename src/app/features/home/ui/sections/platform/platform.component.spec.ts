@@ -101,6 +101,11 @@ describe('HomePlatform', () => {
     expect(goals.textContent).toContain('On track');
     expect(goals.textContent).toContain('At risk');
     expect(goals.textContent).toContain('Achieved');
+    expect(
+      Array.from(goals.querySelectorAll('[cwBadge]')).map((badge: Element) =>
+        badge.getAttribute('data-tone'),
+      ),
+    ).toEqual(['success', 'warning', 'success']);
   });
 
   it('draws an automation rule with one trigger and one action', async () => {

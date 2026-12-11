@@ -66,13 +66,9 @@
         <div>
           <div class="flex justify-between gap-3 text-sm">
             <span>{{ goal.name }}</span>
-            <span
-              cwBadge
-              variant="ghost"
-              class="rounded-lg!"
-              [class]="goalTones[goal.health].badge"
-              >{{ goal.healthLabel }}</span
-            >
+            <span cwBadge shape="pill" dot [tone]="goalTones[goal.health].badge">{{
+              goal.healthLabel
+            }}</span>
           </div>
           <cw-meter
             class="mt-1.75"
@@ -206,7 +202,7 @@
           >feat/cad-482-sso-screen</code
         ></span
       >
-      <span cwBadge variant="outline"
+      <span cwBadge tone="success"
         ><ng-icon class="text-foreground" name="svglGithubLight" /><ng-icon
           name="phosphorGitMergeBold"
         /><span i18n="@@home.platform.git.merged">#128 merged</span></span

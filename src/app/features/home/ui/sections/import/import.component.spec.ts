@@ -114,6 +114,7 @@ describe('HomeImport', () => {
     expect(preview(host).getAttribute('aria-live')).toBe('polite');
     expect(preview(host).textContent).toContain('jira-export-cad.csv');
     expect(preview(host).textContent).toContain('Analysis ready');
+    expect(preview(host).querySelector('[cwBadge]')?.getAttribute('data-tone')).toBe('success');
     expect(preview(host).textContent).toContain('Hugo Dubois');
     expect(preview(host).textContent).toContain('Import 912 tasks');
   });

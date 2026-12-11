@@ -1,3 +1,4 @@
+import type { CwBadgeTone } from '@cadenway/ui/components/badge';
 import type { CwChartDatum, CwChartSeries } from '@cadenway/ui/components/chart';
 import type { CwMeterTone } from '@cadenway/ui/components/meter';
 
@@ -135,7 +136,7 @@ export interface HomePlatformGoal {
  * Interface HomePlatformGoalTone
  *
  * @description
- * Colors of a goal health: the badge classes and the meter tone.
+ * Colors of a goal health: the badge tone and the meter tone.
  */
 export interface HomePlatformGoalTone {
   // #region Properties
@@ -143,12 +144,12 @@ export interface HomePlatformGoalTone {
    * Property badge
    *
    * @description
-   * Tailwind classes that tint the badge text and background with the health hue.
+   * Semantic tone of the health badge.
    *
-   * @type {string}
+   * @type {CwBadgeTone}
    * @readonly
    */
-  readonly badge: string;
+  readonly badge: CwBadgeTone;
 
   /**
    * Property meter
@@ -165,8 +166,8 @@ export interface HomePlatformGoalTone {
    * Property meterHue
    *
    * @description
-   * Tailwind class that maps the meter tone onto the health hue when no data tone has it (the
-   * cornaline of an at-risk goal), or an empty string.
+   * Tailwind class that maps the meter tone onto another hue when the data tone's own hue would
+   * not stand out from the track, or an empty string.
    *
    * @type {string}
    * @readonly
@@ -242,20 +243,20 @@ export const HOME_PLATFORM_GOALS: readonly HomePlatformGoal[] = [
  * Constant HOME_PLATFORM_GOAL_TONES
  *
  * @description
- * Colors of each goal health, the mockup's: jade on track, cornaline at risk, amethyst achieved.
+ * Colors of each goal health. The badge brick offers semantic tones only, and its contrast rules
+ * exclude the mockup's cornaline and amethyst: an at-risk goal takes the warning tone (balise) and
+ * an achieved goal the success tone (jade), as in the web application's goals. The at-risk meter
+ * keeps the mockup's cornaline: a balise fill would barely stand out from the track in the light
+ * theme (about 1.3:1), and the snippet shows no percentage beside it.
  *
  * @type {Readonly<Record<HomePlatformGoalHealth, HomePlatformGoalTone>>}
  */
 export const HOME_PLATFORM_GOAL_TONES: Readonly<
   Record<HomePlatformGoalHealth, HomePlatformGoalTone>
 > = {
-  'on-track': { badge: 'bg-jade-text/12 text-jade-text!', meter: 'chart-2', meterHue: '' },
-  'at-risk': {
-    badge: 'bg-cornaline/12 text-cornaline!',
-    meter: 'chart-3',
-    meterHue: '[--chart-3:var(--cornaline)]',
-  },
-  achieved: { badge: 'bg-amethyste/12 text-amethyste!', meter: 'chart-1', meterHue: '' },
+  'on-track': { badge: 'success', meter: 'chart-2', meterHue: '' },
+  'at-risk': { badge: 'warning', meter: 'chart-3', meterHue: '[--chart-3:var(--cornaline)]' },
+  achieved: { badge: 'success', meter: 'chart-2', meterHue: '' },
 };
 
 /**
