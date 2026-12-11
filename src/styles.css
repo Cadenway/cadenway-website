@@ -23,6 +23,10 @@
 @source '../node_modules/@cadenway/ui/fesm2022/cadenway-ui-components-button.mjs';
 @source '../node_modules/@cadenway/ui/fesm2022/cadenway-ui-components-spinner.mjs';
 @source '../node_modules/@cadenway/ui/fesm2022/cadenway-ui-components-logo.mjs';
+@source '../node_modules/@cadenway/ui/fesm2022/cadenway-ui-components-avatar.mjs';
+@source '../node_modules/@cadenway/ui/fesm2022/cadenway-ui-components-badge.mjs';
+@source '../node_modules/@cadenway/ui/fesm2022/cadenway-ui-components-meter.mjs';
+@source '../node_modules/@cadenway/ui/fesm2022/cadenway-ui-components-status-icon.mjs';
 
 body {
   background: var(--canvas);

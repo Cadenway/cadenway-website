@@ -3,6 +3,9 @@ import { Component, inject } from '@angular/core';
 import { PageMetadata } from '@core/seo';
 import { WebappLinks } from '@core/webapp';
 
+import { HomeImport } from '../../sections/import/import.component';
+import { HomePlatform } from '../../sections/platform/platform.component';
+
 /**
  * Component HomePage
  *
@@ -12,6 +15,7 @@ import { WebappLinks } from '@core/webapp';
  */
 @Component({
   selector: 'cw-home-page',
+  imports: [HomeImport, HomePlatform],
   templateUrl: './home-page.component.html',
 })
 export class HomePage {

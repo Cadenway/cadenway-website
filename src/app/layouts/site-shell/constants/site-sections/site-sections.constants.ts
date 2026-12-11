@@ -96,7 +96,10 @@ export interface SiteFooterLink {
  *
  * @type {readonly SiteNavLink[]}
  */
-export const SITE_NAV_LINKS: readonly SiteNavLink[] = [];
+export const SITE_NAV_LINKS: readonly SiteNavLink[] = [
+  { anchor: 'platform', label: $localize`:@@site.nav.platform:Platform`, sections: ['platform'] },
+  { anchor: 'import', label: $localize`:@@site.nav.import:Import`, sections: ['import'] },
+];
 
 /**
  * Constant SITE_FOOTER_LINKS
@@ -107,4 +110,15 @@ export const SITE_NAV_LINKS: readonly SiteNavLink[] = [];
  *
  * @type {readonly SiteFooterLink[]}
  */
-export const SITE_FOOTER_LINKS: readonly SiteFooterLink[] = [];
+export const SITE_FOOTER_LINKS: readonly SiteFooterLink[] = [
+  {
+    anchor: 'platform',
+    label: $localize`:@@site.footer.platform:Documents and goals`,
+    column: 'product',
+  },
+  {
+    anchor: 'import',
+    label: $localize`:@@site.footer.import:Import your projects`,
+    column: 'resources',
+  },
+];

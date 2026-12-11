@@ -136,13 +136,24 @@ describe('SiteHeader', () => {
     expect(document.activeElement).toBe(summary);
   });
 
-  it('prerenders a closed menu that holds the sign-in link, and no section navigation', async () => {
+  it('prerenders a closed menu that holds the sign-in link, and the section links, none current', async () => {
     const fixture: ComponentFixture<SiteHeader> = await headerIn('en-US', 'server');
     const host: HTMLElement = fixture.nativeElement as HTMLElement;
     const details: HTMLDetailsElement = menuDisclosure(fixture);
+    const sections: string[] = Array.from(
+      host.querySelectorAll<HTMLAnchorElement>('nav a[href^="/#"]'),
+    ).map(
+      (link: HTMLAnchorElement) => `${link.textContent.trim()} ${link.getAttribute('href') ?? ''}`,
+    );
 
     expect(details.open).toBe(false);
     expect(details.querySelector('a[href$="/en/login"]')).not.toBeNull();
-    expect(host.querySelector('nav')).toBeNull();
+    expect(sections).toEqual([
+      'Platform /#platform',
+      'Import /#import',
+      'Platform /#platform',
+      'Import /#import',
+    ]);
+    expect(host.querySelector('[aria-current]')).toBeNull();
   });
 });

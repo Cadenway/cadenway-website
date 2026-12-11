@@ -1,0 +1,237 @@
+<div class="border-t border-line">
+  <article [class]="rowClass">
+    <div>
+      <h3 [class]="titleClass" i18n="@@home.platform.documents.title">Documents</h3>
+      <p [class]="textClass" i18n="@@home.platform.documents.text">
+        Specs, meeting notes and wikis live in the project’s space. “/” inserts a heading, a
+        checklist or a code block.
+      </p>
+    </div>
+    <div
+      [class]="snippetClass"
+      class="pr-[250px] max-[760px]:pr-5.5"
+      data-snippet="documents"
+      aria-hidden="true"
+    >
+      <p
+        class="text-lg leading-snug font-semibold tracking-[-0.02em]"
+        i18n="@@home.platform.documents.spec-title"
+      >
+        Spec: the quotas page
+      </p>
+      <p class="mt-2" i18n="@@home.platform.documents.spec-text">
+        Each organization sees its usage for the month and gets an alert at 80%.
+      </p>
+      <div class="mt-2 flex items-center gap-2.25">
+        <span
+          class="grid size-4 shrink-0 place-content-center rounded-[4px] bg-foreground text-background"
+          ><ng-icon name="phosphorCheckBold" size="0.75rem"
+        /></span>
+        <span class="text-muted-foreground line-through" i18n="@@home.platform.documents.gauges"
+          >Storage and API gauges</span
+        >
+      </div>
+      <div class="mt-2 flex items-center gap-2.25">
+        <span class="size-4 shrink-0 rounded-[4px] border border-line-control"></span>
+        <span i18n="@@home.platform.documents.export">Usage CSV export</span>
+      </div>
+      <div
+        class="absolute right-5.5 bottom-4.5 w-52.5 rounded-[10px] border border-line-strong bg-popover p-1.25 shadow-[0_18px_40px_-18px_var(--shadow-ambient)] max-[760px]:hidden"
+      >
+        @for (item of menuItems; track item.id) {
+          <div
+            class="flex h-8 items-center gap-2.25 rounded-[7px] px-2 text-sm"
+            [class.bg-selected]="item.highlighted"
+          >
+            <ng-icon [name]="item.icon" />{{ item.label }}
+          </div>
+        }
+      </div>
+    </div>
+  </article>
+
+  <article [class]="rowClass">
+    <div>
+      <h3 [class]="titleClass" i18n="@@home.platform.goals.title">Goals</h3>
+      <p [class]="textClass" i18n="@@home.platform.goals.text">
+        Link tasks to the results you expect. Progress is computed from the tasks, and a goal that
+        slips shows before the end of the quarter.
+      </p>
+    </div>
+    <div
+      [class]="snippetClass"
+      class="flex flex-col gap-3.5"
+      data-snippet="goals"
+      aria-hidden="true"
+    >
+      @for (goal of goals; track goal.id) {
+        <div>
+          <div class="flex justify-between gap-3 text-sm">
+            <span>{{ goal.name }}</span>
+            <span
+              cwBadge
+              variant="ghost"
+              class="rounded-lg!"
+              [class]="goalTones[goal.health].badge"
+              >{{ goal.healthLabel }}</span
+            >
+          </div>
+          <cw-meter
+            class="mt-1.75"
+            [class]="goalTones[goal.health].meterHue"
+            [value]="goal.progress"
+            [tone]="goalTones[goal.health].meter"
+            [ariaLabel]="goal.name"
+          />
+        </div>
+      }
+    </div>
+  </article>
+
+  <article [class]="rowClass">
+    <div>
+      <h3 [class]="titleClass" i18n="@@home.platform.inbox.title">Inbox</h3>
+      <p [class]="textClass" i18n="@@home.platform.inbox.text">
+        Mentions, changes to your tasks and due dates arrive in one place. You choose what is also
+        sent by email.
+      </p>
+    </div>
+    <div [class]="snippetClass" class="flex flex-col" data-snippet="inbox" aria-hidden="true">
+      <div [class]="messageClass">
+        <cw-avatar size="xs" name="Inès Roux" />
+        <span
+          ><b class="font-semibold">Inès Roux</b>&ngsp;<span i18n="@@home.platform.inbox.mention"
+            >mentioned you in CAD-482</span
+          ><small [class]="whenClass" i18n="@@home.platform.inbox.mention-when"
+            >4 min ago</small
+          ></span
+        >
+        <i class="mt-1.5 ml-auto size-1.75 shrink-0 rounded-full bg-primary"></i>
+      </div>
+      <div [class]="messageClass">
+        <cw-status-icon class="mt-0.5" status="review" />
+        <span
+          ><span i18n="@@home.platform.inbox.status">CAD-475 moved to In review</span
+          ><small [class]="whenClass" i18n="@@home.platform.inbox.status-when">1 h ago</small></span
+        >
+      </div>
+      <div [class]="messageClass">
+        <ng-icon class="mt-0.5 shrink-0 text-primary" name="phosphorAlarmBold" />
+        <span
+          ><span i18n="@@home.platform.inbox.due">CAD-479 is due today</span
+          ><small [class]="whenClass" i18n="@@home.platform.inbox.due-kind">Due date</small></span
+        >
+      </div>
+    </div>
+  </article>
+
+  <article [class]="rowClass">
+    <div>
+      <h3 [class]="titleClass" i18n="@@home.platform.automations.title">Automations</h3>
+      <p [class]="textClass" i18n="@@home.platform.automations.text">
+        “When… then…” rules for the moves the team repeats: assign a review, change a priority,
+        notify someone.
+      </p>
+    </div>
+    <div
+      [class]="snippetClass"
+      class="flex flex-col gap-2 text-sm"
+      data-snippet="automations"
+      aria-hidden="true"
+    >
+      <div class="flex flex-wrap items-center gap-2.5">
+        <span [class]="ruleKeyClass" i18n="@@home.platform.automations.when">When</span>
+        <span [class]="ruleValueClass"
+          ><cw-status-icon status="review" /><span i18n="@@home.platform.automations.trigger"
+            >status becomes In review</span
+          ></span
+        >
+      </div>
+      <div class="flex flex-wrap items-center gap-2.5">
+        <span [class]="ruleKeyClass" i18n="@@home.platform.automations.then">Then</span>
+        <span [class]="ruleValueClass"
+          ><cw-avatar size="xs" name="Léa Petit" /><span i18n="@@home.platform.automations.action"
+            >assign to Léa Petit</span
+          ></span
+        >
+      </div>
+    </div>
+  </article>
+
+  <article [class]="rowClass">
+    <div>
+      <h3 [class]="titleClass" i18n="@@home.platform.dashboards.title">Dashboards</h3>
+      <p [class]="textClass" i18n="@@home.platform.dashboards.text">
+        Velocity, workload and late tasks, computed from the tasks as they are. Nobody fills in a
+        spreadsheet on Friday evening.
+      </p>
+    </div>
+    <div [class]="snippetClass" data-snippet="dashboards" aria-hidden="true">
+      <p class="mb-3 text-sm font-semibold" i18n="@@home.platform.dashboards.chart">
+        Points delivered per sprint
+      </p>
+      <div class="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3.5 gap-y-1 text-xs">
+        @for (sprint of velocity; track sprint.name) {
+          <span class="font-mono text-[11px] text-muted-foreground">{{ sprint.name }}</span>
+          <span class="flex items-center gap-2">
+            <i
+              class="block h-3.5 rounded-[3px]"
+              [class]="sprint.current ? 'bg-chart-1' : 'bg-chart-1/40'"
+              [style.width.%]="sprint.width"
+            ></i>
+            <b class="font-medium tabular-nums">{{ sprint.points }}</b>
+          </span>
+        }
+      </div>
+    </div>
+  </article>
+
+  <article [class]="rowClass">
+    <div>
+      <h3 [class]="titleClass" i18n="@@home.platform.git.title">GitHub and GitLab</h3>
+      <p [class]="textClass" i18n="@@home.platform.git.text">
+        Branches, pull requests and merge requests that cite a task’s key show up on the task. When
+        one is merged, the task moves forward on its own.
+      </p>
+    </div>
+    <div
+      [class]="snippetClass"
+      class="flex flex-wrap items-center gap-2.5"
+      data-snippet="git"
+      aria-hidden="true"
+    >
+      <cw-status-icon status="done" />
+      <span class="font-mono text-xs text-muted-foreground">CAD-482</span>
+      <span class="font-medium" i18n="@@home.platform.git.task"
+        >Redesign the SSO sign-in screen</span
+      >
+      <span [class]="chipClass"
+        ><ng-icon name="phosphorGitBranchBold" /><code class="font-mono text-xs text-foreground"
+          >feat/cad-482-sso-screen</code
+        ></span
+      >
+      <span [class]="chipClass" class="text-amethyste"
+        ><ng-icon class="text-foreground" name="svglGithubLight" /><ng-icon
+          name="phosphorGitMergeBold"
+        /><span i18n="@@home.platform.git.merged">#128 merged</span></span
+      >
+      <span [class]="chipClass" class="text-jade-text"
+        ><ng-icon name="svglGitlab" /><ng-icon name="phosphorGitPullRequestBold" /><span
+          i18n="@@home.platform.git.open"
+          >!42 open</span
+        ></span
+      >
+      <div
+        class="mt-1.5 flex w-full flex-col gap-1.5 border-t border-line pt-3 text-sm text-muted-foreground"
+      >
+        <p class="flex items-center gap-2">
+          <ng-icon class="shrink-0" name="phosphorGitMergeBold" /><span
+            i18n="@@home.platform.git.log"
+            >Merging <b class="font-medium text-foreground">#128</b> moved the task to
+            <b class="font-medium text-foreground">Done</b>.</span
+          >
+        </p>
+      </div>
+    </div>
+  </article>
+</div>
