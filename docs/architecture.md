@@ -113,12 +113,14 @@ element that `src/styles.css` reads. The site sends no Content Security Policy t
 does must allow these inline scripts (by hash), or they must move to a file. The settings panel
 and the cookie preferences load lazily, and their sheet, switch and dialog bricks draw with the
 lazy `views-bricks.css`, which `LazyBrickStyles` (`src/app/core/browser`) loads before either
-opens, so neither adds to the initial bundle. A panel waits 8 seconds at most for that stylesheet
-(`LAZY_BRICK_STYLES_TIMEOUT`) and never opens without it. When the code of either fails to load (a
-dropped connection, or a deployment that removed the chunk), or the stylesheet fails or is late,
-an alert offers to reload the page, and the Cookies link leads to the privacy policy's cookies
-section instead. Another press on the settings button or on Customize tries again, and a
-stylesheet that arrives late serves it at once.
+opens, so neither adds to the initial bundle. `PanelOpening` (`src/app/core/browser`) waits for a
+panel's code and that stylesheet under one deadline of 8 seconds (`LAZY_BRICK_STYLES_TIMEOUT`);
+meanwhile its trigger is busy (`aria-busy`). A panel never opens without both. When its code fails
+to load (a dropped connection, or a deployment that removed the chunk), or either is late, an alert
+offers to reload the page, and the Cookies link leads to the privacy policy's cookies section
+instead. Code or styles that arrive after the deadline open nothing on their own; another press
+on the settings button or on Customize tries again. A route change cancels an opening still
+waiting, so a panel never opens on the page the visitor went to.
 
 ## Deployment requirements
 

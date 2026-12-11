@@ -94,7 +94,10 @@ function consentWith(setup: ConsentSetup = {}): SiteConsent {
       ...(setup.display ? [{ provide: CONSENT_BANNER_DISPLAY, useValue: setup.display }] : []),
     ],
   });
-  return TestBed.inject(SiteConsent);
+  const consent: SiteConsent = TestBed.inject(SiteConsent);
+  // The preferences component reports its code loaded when created; no test here renders it.
+  consent.preferencesOpening.markCodeReady();
+  return consent;
 }
 
 /**
@@ -294,14 +297,13 @@ describe('SiteConsent', () => {
     }
     await failed;
     expect(consent.preferencesOpen()).toBe(false);
-    expect(consent.preferencesFailed()).toBe(true);
-    expect(consent.preferencesAvailable()).toBe(false);
+    expect(consent.preferencesOpening.failed()).toBe(true);
 
     const retried: Promise<void> = consent.openPreferences();
     await loadBrickStyles();
     await retried;
     expect(consent.preferencesOpen()).toBe(true);
-    expect(consent.preferencesFailed()).toBe(false);
+    expect(consent.preferencesOpening.failed()).toBe(false);
   });
 
   it('keeps a valid stored answer', () => {

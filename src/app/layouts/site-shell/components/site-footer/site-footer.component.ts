@@ -161,7 +161,7 @@ export class SiteFooter {
    * @type {SiteConsent}
    * @readonly
    */
-  private readonly consent: SiteConsent = inject(SiteConsent);
+  protected readonly consent: SiteConsent = inject(SiteConsent);
 
   /**
    * Property otherLocaleHref
@@ -185,8 +185,8 @@ export class SiteFooter {
    * @description
    * Opens the cookie preferences instead of following the Cookies link. A click with a modifier
    * key or another button keeps the link's own behavior (a new tab on the privacy policy), and so
-   * does a click while the preferences' code is loading or after it failed to load
-   * (`SiteConsent.preferencesAvailable()`): the link then leads to the privacy policy.
+   * does a click after the preferences could not open (`SiteConsent.preferencesOpening.failed()`):
+   * the link then leads to the privacy policy. A click while they are loading does nothing more.
    *
    * @param {MouseEvent} event - The click on the link.
    */
@@ -194,8 +194,9 @@ export class SiteFooter {
     if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) {
       return;
     }
-    if (!this.consent.preferencesAvailable()) return;
+    if (this.consent.preferencesOpening.failed()) return;
     event.preventDefault();
+    if (this.consent.preferencesOpening.busy()) return;
     void this.consent.openPreferences();
   }
   // #endregion

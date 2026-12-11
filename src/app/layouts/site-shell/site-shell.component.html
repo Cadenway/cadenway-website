@@ -18,12 +18,9 @@
 @defer (when consent.preferencesRequested()) {
   <cw-consent-preferences />
 } @error {
-  <ng-container [ngTemplateOutlet]="preferencesError" />
+  <ng-container [cwPanelCodeFailed]="consent.preferencesOpening" />
 }
-@if (consent.preferencesFailed()) {
-  <ng-container [ngTemplateOutlet]="preferencesError" />
-}
-<ng-template #preferencesError>
+@if (consent.preferencesOpening.failed()) {
   <div class="fixed inset-x-4 bottom-4 z-50 mx-auto max-w-md">
     <cw-panel-load-error
       [message]="preferencesLoadError"
@@ -31,4 +28,4 @@
       [linkLabel]="cookiesLinkLabel"
     />
   </div>
-</ng-template>
+}

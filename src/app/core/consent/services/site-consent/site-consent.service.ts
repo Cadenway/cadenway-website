@@ -8,7 +8,7 @@ import {
   type WritableSignal,
 } from '@angular/core';
 
-import { BrowserEnvironment, LazyBrickStyles } from '@core/browser';
+import { BrowserEnvironment, PanelOpening } from '@core/browser';
 import {
   CONSENT_POLICY_VERSION,
   CONSENT_STORAGE_KEY,
@@ -96,16 +96,17 @@ export class SiteConsent {
   private readonly display: ConsentBannerDisplay = inject(CONSENT_BANNER_DISPLAY);
 
   /**
-   * Property brickStyles
+   * Property preferencesOpening
    *
    * @description
-   * Stylesheet of the dialog and switch bricks, kept out of the initial one and loaded before the
-   * preferences open.
+   * The opening of the preferences dialog: its code and the brick stylesheet under one deadline,
+   * abandoned on a route change (`PanelOpening`). The shell shows `PanelLoadError` while
+   * `failed()`, and the Cookies link follows its own address then.
    *
-   * @type {LazyBrickStyles}
+   * @type {PanelOpening}
    * @readonly
    */
-  private readonly brickStyles: LazyBrickStyles = inject(LazyBrickStyles);
+  public readonly preferencesOpening: PanelOpening = new PanelOpening();
 
   /**
    * Property categories
@@ -176,68 +177,6 @@ export class SiteConsent {
   public readonly preferencesOpen: WritableSignal<boolean> = signal(false);
 
   /**
-   * Property requested
-   *
-   * @description
-   * Whether the preferences were opened once in this page, which loads the dialog's code; it stays
-   * true so the dialog can play its closing animation.
-   *
-   * @type {WritableSignal<boolean>}
-   * @readonly
-   */
-  private readonly requested: WritableSignal<boolean> = signal(false);
-
-  /**
-   * Property loaded
-   *
-   * @description
-   * Whether the preferences dialog's code has loaded (`markPreferencesLoaded()`).
-   *
-   * @type {WritableSignal<boolean>}
-   * @readonly
-   */
-  private readonly loaded: WritableSignal<boolean> = signal(false);
-
-  /**
-   * Property stylesFailed
-   *
-   * @description
-   * Whether the last opening gave up because the brick stylesheet did not load in time.
-   *
-   * @type {WritableSignal<boolean>}
-   * @readonly
-   */
-  private readonly stylesFailed: WritableSignal<boolean> = signal(false);
-
-  /**
-   * Property preferencesFailed
-   *
-   * @description
-   * Read-only view of whether the preferences could not open for want of their styles; the shell
-   * then shows `PanelLoadError`, as it does when their code fails to load.
-   *
-   * @type {Signal<boolean>}
-   * @readonly
-   */
-  public readonly preferencesFailed: Signal<boolean> = this.stylesFailed.asReadonly();
-
-  /**
-   * Property preferencesAvailable
-   *
-   * @description
-   * Whether opening the preferences in place can work: before they were first asked for, or once
-   * their code has loaded, and unless their styles failed to load. False while the code is loading
-   * or after it or the styles failed, when the Cookies link should lead to the privacy policy
-   * instead.
-   *
-   * @type {Signal<boolean>}
-   * @readonly
-   */
-  public readonly preferencesAvailable: Signal<boolean> = computed(
-    () => (!this.requested() || this.loaded()) && !this.stylesFailed(),
-  );
-
-  /**
    * Property preferencesRequested
    *
    * @description
@@ -246,7 +185,7 @@ export class SiteConsent {
    * @type {Signal<boolean>}
    * @readonly
    */
-  public readonly preferencesRequested: Signal<boolean> = this.requested.asReadonly();
+  public readonly preferencesRequested: Signal<boolean> = this.preferencesOpening.requested;
 
   /**
    * Property bannerVisible
@@ -435,29 +374,15 @@ export class SiteConsent {
    * Method openPreferences
    *
    * @description
-   * Opens the preferences dialog. The first time, its code starts loading at once and the dialog
-   * opens once the brick stylesheet has loaded too (`LazyBrickStyles`). When the stylesheet fails
-   * or does not load in time, the dialog stays closed and `preferencesFailed()` turns true; a later
-   * call tries again.
+   * Opens the preferences dialog once its code and the brick stylesheet are ready
+   * (`preferencesOpening`). The first time, its code starts loading at once. When they are not
+   * ready in time, or the visitor changes pages meanwhile, the dialog stays closed; a later call
+   * tries again.
    *
-   * @returns {Promise<void>} Settles once the dialog is open, or once it gave up.
+   * @returns {Promise<void>} Settles once the dialog is open, or once the attempt ended.
    */
   public async openPreferences(): Promise<void> {
-    this.requested.set(true);
-    const styled: boolean = await this.brickStyles.load();
-    this.stylesFailed.set(!styled);
-    if (styled) this.preferencesOpen.set(true);
-  }
-
-  /**
-   * Method markPreferencesLoaded
-   *
-   * @description
-   * Records that the preferences dialog's code has loaded, so the Cookies link opens it in place.
-   * The dialog calls it when it is created.
-   */
-  public markPreferencesLoaded(): void {
-    this.loaded.set(true);
+    if (await this.preferencesOpening.open()) this.preferencesOpen.set(true);
   }
 
   /**

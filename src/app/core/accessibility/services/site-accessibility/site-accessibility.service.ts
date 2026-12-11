@@ -8,7 +8,7 @@ import {
   type WritableSignal,
 } from '@angular/core';
 
-import { BrowserEnvironment } from '@core/browser';
+import { BrowserEnvironment, PanelOpening } from '@core/browser';
 import {
   ACCESSIBILITY_ATTRIBUTES,
   ACCESSIBILITY_STORAGE_KEY,
@@ -123,6 +123,19 @@ export class SiteAccessibility {
    * @readonly
    */
   public readonly systemMotionReduced: Signal<boolean> = this.systemReducesMotion.asReadonly();
+
+  /**
+   * Property panelOpening
+   *
+   * @description
+   * The opening of the settings panel: its code and the brick stylesheet under one deadline,
+   * abandoned on a route change (`PanelOpening`). The header shows `PanelLoadError` while
+   * `failed()`.
+   *
+   * @type {PanelOpening}
+   * @readonly
+   */
+  public readonly panelOpening: PanelOpening = new PanelOpening();
 
   /**
    * Property motionReduced

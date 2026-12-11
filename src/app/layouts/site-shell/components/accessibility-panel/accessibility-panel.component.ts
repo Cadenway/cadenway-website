@@ -233,6 +233,20 @@ export class AccessibilityPanel {
   protected readonly closeLabel: string = $localize`:@@site.accessibility.close:Close`;
   // #endregion
 
+  // #region Constructor
+  /**
+   * Constructor
+   *
+   * @description
+   * Tells the settings that the panel's code has loaded (`SiteAccessibility.panelOpening`).
+   *
+   * @constructor
+   */
+  public constructor() {
+    this.accessibility.panelOpening.markCodeReady();
+  }
+  // #endregion
+
   // #region Methods
   /**
    * Method chooseTextSize

@@ -353,3 +353,67 @@ test('a stylesheet that stalls past the bound shows the alert, and a later press
   await expect(dialog).toBeVisible();
   await expect(alert).toHaveCount(0);
 });
+
+test('a code chunk that stalls past the deadline shows the alert, and arriving late opens nothing', async ({
+  page,
+}) => {
+  test.setTimeout(40_000);
+  await page.goto('./help');
+  await page.waitForLoadState('networkidle');
+  let release: () => void = () => undefined;
+  const released = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  let held = false;
+  await page.route(/\/chunk-[^/]+\.js$/u, async (route) => {
+    if (held) return route.continue();
+    held = true;
+    await released;
+    return route.continue();
+  });
+  const button = page.getByRole('button', { name: 'Accessibility settings' });
+  const dialog = page.getByRole('dialog', { name: 'Accessibility settings' });
+  const alert = page
+    .getByRole('alert')
+    .filter({ hasText: 'The accessibility settings could not load' });
+
+  await button.click();
+  await expect(button).toHaveAttribute('aria-busy', 'true');
+  await expect(alert).toBeVisible({ timeout: 12_000 });
+  await expect(button).not.toHaveAttribute('aria-busy');
+  expect(held).toBe(true);
+
+  release();
+  await page.waitForLoadState('networkidle');
+  await page.waitForTimeout(500);
+  await expect(dialog).toHaveCount(0);
+  await button.click();
+  await expect(dialog).toBeVisible();
+  await expect(alert).toHaveCount(0);
+});
+
+test('an opening still loading when the visitor changes pages never opens on the new page', async ({
+  page,
+}) => {
+  let release: () => void = () => undefined;
+  const released = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route('**/views-bricks.css', async (route) => {
+    await released;
+    await route.continue();
+  });
+  await page.goto('./help');
+  await page.waitForLoadState('networkidle');
+
+  await page.getByRole('button', { name: 'Accessibility settings' }).click();
+  await page.getByRole('contentinfo').getByRole('link', { name: 'Privacy' }).click();
+  await expect(page).toHaveURL(/\/en\/privacy$/u);
+  release();
+  await page.waitForLoadState('networkidle');
+  await page.waitForTimeout(500);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(
+    page.getByRole('alert').filter({ hasText: 'The accessibility settings could not load' }),
+  ).toHaveCount(0);
+});

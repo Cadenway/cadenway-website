@@ -171,17 +171,18 @@ describe('SiteFooter Cookies link', () => {
     expect(plain.defaultPrevented).toBe(true);
     expect(consent.preferencesRequested()).toBe(true);
     expect(consent.preferencesOpen()).toBe(false);
+    expect(consent.preferencesOpening.busy()).toBe(true);
+    const waiting: MouseEvent = new MouseEvent('click', { cancelable: true });
+    link?.dispatchEvent(waiting);
+    expect(waiting.defaultPrevented).toBe(true);
+    consent.preferencesOpening.markCodeReady();
     await loadBrickStyles();
     expect(consent.preferencesOpen()).toBe(true);
 
     consent.preferencesOpen.set(false);
-    const unloaded: MouseEvent = new MouseEvent('click', { cancelable: true });
-    link?.dispatchEvent(unloaded);
-    expect(unloaded.defaultPrevented).toBe(false);
-
-    consent.markPreferencesLoaded();
-    const loaded: MouseEvent = new MouseEvent('click', { cancelable: true });
-    link?.dispatchEvent(loaded);
-    expect(loaded.defaultPrevented).toBe(true);
+    consent.preferencesOpening.markCodeFailed();
+    const failed: MouseEvent = new MouseEvent('click', { cancelable: true });
+    link?.dispatchEvent(failed);
+    expect(failed.defaultPrevented).toBe(false);
   });
 });

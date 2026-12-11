@@ -136,6 +136,9 @@ describe('ConsentBanner', () => {
     const consent: SiteConsent = TestBed.inject(SiteConsent);
 
     buttons(fixture)[2]?.click();
+    await fixture.whenStable();
+    expect(buttons(fixture)[2]?.getAttribute('aria-busy')).toBe('true');
+    consent.preferencesOpening.markCodeReady();
     await loadBrickStyles();
     expect(consent.preferencesOpen()).toBe(true);
     expect(consent.answered()).toBe(false);

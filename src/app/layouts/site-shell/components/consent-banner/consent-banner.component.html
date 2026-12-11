@@ -47,6 +47,7 @@
           type="button"
           variant="outline"
           aria-haspopup="dialog"
+          [attr.aria-busy]="consent.preferencesOpening.busy() || null"
           (click)="consent.openPreferences()"
           i18n="@@site.consent.customize"
         >
@@ -58,6 +59,7 @@
           type="button"
           variant="outline"
           aria-haspopup="dialog"
+          [attr.aria-busy]="consent.preferencesOpening.busy() || null"
           (click)="consent.openPreferences()"
           i18n="@@site.consent.details"
         >

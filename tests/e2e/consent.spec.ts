@@ -118,3 +118,65 @@ test('a stylesheet that stalls past the bound shows the alert, then the Cookies 
   await page.getByRole('contentinfo').getByRole('link', { name: 'Cookies' }).click();
   await expect(page.getByRole('dialog', { name: 'Cookie preferences' })).toBeVisible();
 });
+
+test('a preferences chunk that stalls past the deadline shows the alert, and arriving late opens nothing', async ({
+  page,
+}) => {
+  test.setTimeout(40_000);
+  await page.goto('./help');
+  await page.waitForLoadState('networkidle');
+  let release: () => void = () => undefined;
+  const released = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  let held = false;
+  await page.route(/\/chunk-[^/]+\.js$/u, async (route) => {
+    if (held) return route.continue();
+    held = true;
+    await released;
+    return route.continue();
+  });
+  const link = page.getByRole('contentinfo').getByRole('link', { name: 'Cookies' });
+
+  await link.click();
+  await expect(link).toHaveAttribute('aria-busy', 'true');
+  const alert = page
+    .getByRole('alert')
+    .filter({ hasText: 'The cookie preferences could not load' });
+  await expect(alert).toBeVisible({ timeout: 12_000 });
+  expect(held).toBe(true);
+
+  release();
+  await page.waitForLoadState('networkidle');
+  await page.waitForTimeout(500);
+  await expect(page.getByRole('dialog', { name: 'Cookie preferences' })).toHaveCount(0);
+  await link.click();
+  await expect(page).toHaveURL(/\/en\/privacy#privacy-cookies$/u);
+});
+
+test('preferences still loading when the visitor follows Privacy from Home never open there', async ({
+  page,
+}) => {
+  let release: () => void = () => undefined;
+  const released = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route('**/views-bricks.css', async (route) => {
+    await released;
+    await route.continue();
+  });
+  await page.goto('./');
+  await page.waitForLoadState('networkidle');
+  const footer = page.getByRole('contentinfo');
+
+  await footer.getByRole('link', { name: 'Cookies' }).click();
+  await footer.getByRole('link', { name: 'Privacy' }).click();
+  await expect(page).toHaveURL(/\/en\/privacy$/u);
+  release();
+  await page.waitForLoadState('networkidle');
+  await page.waitForTimeout(500);
+  await expect(page.getByRole('dialog', { name: 'Cookie preferences' })).toHaveCount(0);
+  await expect(
+    page.getByRole('alert').filter({ hasText: 'The cookie preferences could not load' }),
+  ).toHaveCount(0);
+});

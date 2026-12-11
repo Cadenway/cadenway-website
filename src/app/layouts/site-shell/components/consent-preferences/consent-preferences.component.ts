@@ -127,7 +127,7 @@ export class ConsentPreferences {
    * @constructor
    */
   public constructor() {
-    this.consent.markPreferencesLoaded();
+    this.consent.preferencesOpening.markCodeReady();
     effect(() => {
       if (!this.consent.preferencesOpen()) return;
       untracked(() => {

@@ -1,4 +1,3 @@
-import { NgTemplateOutlet } from '@angular/common';
 import {
   afterNextRender,
   Component,
@@ -27,7 +26,7 @@ import {
 import { filter, type Subscription } from 'rxjs';
 
 import { SiteAccessibility } from '@core/accessibility';
-import { BrowserEnvironment, LazyBrickStyles } from '@core/browser';
+import { BrowserEnvironment, type PanelOpening } from '@core/browser';
 import { SiteTheme } from '@core/theme';
 import { WebappLinks } from '@core/webapp';
 import {
@@ -35,6 +34,7 @@ import {
   type SiteNavLink,
 } from '../../constants/site-sections/site-sections.constants';
 import { AccessibilityPanel } from '../accessibility-panel/accessibility-panel.component';
+import { PanelCodeFailed } from '../../directives/panel-code-failed/panel-code-failed.directive';
 import { PanelLoadError } from '../panel-load-error/panel-load-error.component';
 
 /**
@@ -75,7 +75,7 @@ import { PanelLoadError } from '../panel-load-error/panel-load-error.component';
     NgIcon,
     AccessibilityPanel,
     PanelLoadError,
-    NgTemplateOutlet,
+    PanelCodeFailed,
   ],
   providers: [
     provideIcons({
@@ -174,30 +174,6 @@ export class SiteHeader {
   protected readonly accessibilityOpen: WritableSignal<boolean> = signal(false);
 
   /**
-   * Property accessibilityRequested
-   *
-   * @description
-   * Whether the visitor opened the accessibility settings once on this page, which loads the
-   * panel's code; it stays true so the panel can play its closing animation.
-   *
-   * @type {WritableSignal<boolean>}
-   * @readonly
-   */
-  protected readonly accessibilityRequested: WritableSignal<boolean> = signal(false);
-
-  /**
-   * Property accessibilityStylesFailed
-   *
-   * @description
-   * Whether the last opening of the settings gave up because the brick stylesheet did not load in
-   * time; `PanelLoadError` then shows, as when the panel's code fails to load.
-   *
-   * @type {WritableSignal<boolean>}
-   * @readonly
-   */
-  protected readonly accessibilityStylesFailed: WritableSignal<boolean> = signal(false);
-
-  /**
    * Property accessibility
    *
    * @description
@@ -209,16 +185,16 @@ export class SiteHeader {
   private readonly accessibility: SiteAccessibility = inject(SiteAccessibility);
 
   /**
-   * Property brickStyles
+   * Property opening
    *
    * @description
-   * Stylesheet of the sheet, toggle group and switch bricks, kept out of the initial one and
-   * loaded before the accessibility settings open.
+   * The opening of the settings panel (`SiteAccessibility.panelOpening`): the `@defer` trigger, the
+   * busy state of the button and the load error alert.
    *
-   * @type {LazyBrickStyles}
+   * @type {PanelOpening}
    * @readonly
    */
-  private readonly brickStyles: LazyBrickStyles = inject(LazyBrickStyles);
+  protected readonly opening: PanelOpening = this.accessibility.panelOpening;
 
   /**
    * Property accessibilityLoadError
@@ -436,18 +412,16 @@ export class SiteHeader {
    * Method openAccessibility
    *
    * @description
-   * Opens the accessibility settings panel. The first time, its code starts loading at once and
-   * the panel opens once the brick stylesheet has loaded too (`LazyBrickStyles`). When the
-   * stylesheet fails or does not load in time, the panel stays closed and an alert offers to
-   * reload the page; another press tries again.
+   * Opens the accessibility settings panel once its code and the brick stylesheet are ready
+   * (`opening`); the first time, its code starts loading at once. While they load the button is
+   * busy and a press does nothing more; when they are not ready in time an alert offers to reload
+   * the page, and another press tries again. A route change meanwhile cancels the opening.
    *
-   * @returns {Promise<void>} Settles once the panel is open, or once it gave up.
+   * @returns {Promise<void>} Settles once the panel is open, or once the attempt ended.
    */
   protected async openAccessibility(): Promise<void> {
-    this.accessibilityRequested.set(true);
-    const styled: boolean = await this.brickStyles.load();
-    this.accessibilityStylesFailed.set(!styled);
-    if (styled) this.accessibilityOpen.set(true);
+    if (this.opening.busy()) return;
+    if (await this.opening.open()) this.accessibilityOpen.set(true);
   }
 
   /**

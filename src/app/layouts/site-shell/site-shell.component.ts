@@ -1,4 +1,3 @@
-import { NgTemplateOutlet } from '@angular/common';
 import {
   afterNextRender,
   Component,
@@ -24,6 +23,7 @@ import { PageMetadata } from '@core/seo';
 import { ConsentBanner } from './components/consent-banner/consent-banner.component';
 import { ConsentPreferences } from './components/consent-preferences/consent-preferences.component';
 import { PanelLoadError } from './components/panel-load-error/panel-load-error.component';
+import { PanelCodeFailed } from './directives/panel-code-failed/panel-code-failed.directive';
 import { SiteFooter } from './components/site-footer/site-footer.component';
 import { SiteHeader } from './components/site-header/site-header.component';
 
@@ -49,7 +49,7 @@ import { SiteHeader } from './components/site-header/site-header.component';
  * and the preferences stay closed. Neither renders in the prerendered page. The banner stays while
  * the preferences are open, behind their modal dialog, which gives the focus back to its button
  * on closing. When the preferences' code fails to load, or their brick stylesheet fails or does
- * not load in time (`SiteConsent.preferencesFailed()`), `PanelLoadError` says so, with a reload
+ * not load in time (`SiteConsent.preferencesOpening.failed()`), `PanelLoadError` says so, with a reload
  * button and a link to the cookies section of the privacy policy, which the footer's Cookies link
  * then follows too.
  */
@@ -62,7 +62,7 @@ import { SiteHeader } from './components/site-header/site-header.component';
     ConsentBanner,
     ConsentPreferences,
     PanelLoadError,
-    NgTemplateOutlet,
+    PanelCodeFailed,
   ],
   host: { class: 'flex min-h-dvh flex-col' },
   templateUrl: './site-shell.component.html',

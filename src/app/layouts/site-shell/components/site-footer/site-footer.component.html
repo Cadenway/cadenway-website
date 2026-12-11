@@ -69,6 +69,8 @@
               aria-haspopup="dialog"
               [href]="cookiesHref"
               [class]="linkClass"
+              class="aria-busy:cursor-progress aria-busy:opacity-60"
+              [attr.aria-busy]="consent.preferencesOpening.busy() || null"
               (click)="openCookies($event)"
               i18n="@@site.footer.cookies"
               >Cookies</a
