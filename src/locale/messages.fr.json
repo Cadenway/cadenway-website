@@ -168,7 +168,7 @@
     "home.pricing.enterprise.price": "Sur devis",
     "home.pricing.enterprise.cta": "Contacter l’équipe",
     "home.pricing.enterprise.includes": "Tout {$INTERPOLATION}, plus :",
-    "home.pricing.lede": "{$FREE_PLAN} est gratuit jusqu’à {$SEATS} membres, sans limite de durée. Au-delà, {$TEAM_PLAN} coûte un seul prix par membre, avec toutes les vues et sans module en option.",
+    "home.pricing.lede": "Le plan {$FREE_PLAN} ne coûte rien jusqu’à {$SEATS} membres, sans limite de durée. Au-delà, le plan {$TEAM_PLAN} coûte un seul prix par membre, avec toutes les vues et sans module en option.",
     "home.pricing.free.audience": "Pour une équipe de {$SEATS} personnes au plus.",
     "home.pricing.team.billed-yearly": "Facturé {$PRICE} par membre et par an.",
     "home.pricing.team.billed-monthly": "Facturé chaque mois, sans engagement.",

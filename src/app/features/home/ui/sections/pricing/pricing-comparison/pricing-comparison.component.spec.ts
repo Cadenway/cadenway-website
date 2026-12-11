@@ -80,9 +80,9 @@ describe('HomePricingComparison', () => {
     TestBed.resetTestingModule();
   });
 
-  it('is the security anchor, headed Compare plans, in a named focusable scroll region', async () => {
+  it('is the compare anchor, headed Compare plans, in a named focusable scroll region', async () => {
     const host: HTMLElement = await comparisonIn();
-    const anchor: HTMLElement | null = host.querySelector('#security');
+    const anchor: HTMLElement | null = host.querySelector('#compare');
     const heading: HTMLElement | null = anchor?.querySelector('h3') ?? null;
     const region: HTMLElement | null = anchor?.querySelector('[role="region"]') ?? null;
 
@@ -99,9 +99,9 @@ describe('HomePricingComparison', () => {
     expect(table?.getAttribute('aria-label')).toBe('Plan comparison');
     expect(Array.from(host.querySelectorAll('[role="columnheader"]'), text)).toEqual([
       'Feature',
-      'Starter',
-      'Team',
-      'Enterprise',
+      'Free',
+      'Pro',
+      'Business',
     ]);
     expect(
       Array.from(

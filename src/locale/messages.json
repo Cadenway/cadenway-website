@@ -168,7 +168,7 @@
     "home.pricing.enterprise.price": "On quote",
     "home.pricing.enterprise.cta": "Contact the team",
     "home.pricing.enterprise.includes": " Everything in {$INTERPOLATION}, plus: ",
-    "home.pricing.lede": "{$FREE_PLAN} is free for up to {$SEATS} members, with no time limit. Beyond that, {$TEAM_PLAN} costs a single price per member, with every view and no add-on modules.",
+    "home.pricing.lede": "The {$FREE_PLAN} plan costs nothing for up to {$SEATS} members, with no time limit. Beyond that, the {$TEAM_PLAN} plan costs a single price per member, with every view and no add-on modules.",
     "home.pricing.free.audience": "For a team of up to {$SEATS} people.",
     "home.pricing.team.billed-yearly": "Billed {$PRICE} per member per year.",
     "home.pricing.team.billed-monthly": "Billed monthly, no commitment.",

@@ -134,5 +134,5 @@ export const SITE_FOOTER_LINKS: readonly SiteFooterLink[] = [
     column: 'resources',
   },
   { anchor: 'pricing', label: $localize`:@@site.footer.pricing:Pricing`, column: 'product' },
-  { anchor: 'security', label: $localize`:@@site.footer.security:Security`, column: 'resources' },
+  { anchor: 'compare', label: $localize`:@@site.footer.security:Security`, column: 'resources' },
 ];

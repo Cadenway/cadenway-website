@@ -158,11 +158,11 @@ describe('HomePricingPlans', () => {
 
     expect(text(find(fixture, 'h2#home-pricing-title'))).toBe('Pricing');
     expect(text(find(fixture, 'h2 + p'))).toBe(
-      'Starter is free for up to 10 members, with no time limit. Beyond that, Team costs a single price per member, with every view and no add-on modules.',
+      'The Free plan costs nothing for up to 10 members, with no time limit. Beyond that, the Pro plan costs a single price per member, with every view and no add-on modules.',
     );
     expect(
       Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('article h3'), text),
-    ).toEqual(['Starter', 'Team', 'Enterprise']);
+    ).toEqual(['Free', 'Pro', 'Business']);
   });
 
   it('starts on yearly billing with 12 members', async () => {
@@ -179,7 +179,7 @@ describe('HomePricingPlans', () => {
     expect(total(fixture)).toBe('12 members: €720 per year, i.e. €60 per month.');
   });
 
-  it('switches the Team price and the total to monthly billing and back', async () => {
+  it('switches the Pro price and the total to monthly billing and back', async () => {
     const fixture: ComponentFixture<HomePricingPlans> = await plansIn();
 
     billingButton(fixture, 'month').click();
@@ -274,7 +274,7 @@ describe('HomePricingPlans', () => {
 
     expect(links).toEqual([
       { text: 'Create a workspace', href: 'http://app.cadenway.localhost/en/signup' },
-      { text: 'Upgrade to Team', href: 'http://app.cadenway.localhost/en/signup' },
+      { text: 'Upgrade to Pro', href: 'http://app.cadenway.localhost/en/signup' },
       { text: 'Contact the team', href: '/help' },
     ]);
   });
@@ -294,14 +294,14 @@ describe('HomePricingPlans', () => {
         'Google, GitHub, GitLab or email sign-in',
       ],
       [
-        'Everything in Starter, plus:',
+        'Everything in Free, plus:',
         'Unlimited members, free guests',
         '100 GB of storage',
         'OpenID Connect SSO and enforced two-step verification',
         'Email support within 48 hours',
       ],
       [
-        'Everything in Team, plus:',
+        'Everything in Pro, plus:',
         'SAML SSO',
         '1 TB of storage',
         'Unlimited audit log, SIEM export',
@@ -315,7 +315,7 @@ describe('HomePricingPlans', () => {
     ).toHaveLength(12);
   });
 
-  it('highlights the Team card and prices the other plans', async () => {
+  it('highlights the Pro card and prices the other plans', async () => {
     const fixture: ComponentFixture<HomePricingPlans> = await plansIn();
 
     expect(find(fixture, '[aria-labelledby="home-pricing-plan-team"]').className).toContain(

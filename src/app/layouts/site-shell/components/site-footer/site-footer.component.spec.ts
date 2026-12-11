@@ -66,7 +66,7 @@ describe('SiteFooter links', () => {
       '/#platform',
       '/#pricing',
       '/#import',
-      '/#security',
+      '/#compare',
       '/help',
       '/privacy',
       '/terms',

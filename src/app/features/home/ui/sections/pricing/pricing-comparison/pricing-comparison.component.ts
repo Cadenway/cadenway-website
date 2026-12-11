@@ -155,7 +155,7 @@ export interface ComparisonGroupView {
  * Component HomePricingComparison
  *
  * @description
- * The static end of the pricing section: "Compare plans" (`#security`, the footer's Security link)
+ * The static end of the pricing section: "Compare plans" (`#compare`, the footer's Security link)
  * and the price note. The comparison is an ARIA table (`role="table"`) with a column header per
  * plan, row groups (Team, Security, API and support) and a row header per row; a check mark or a
  * dash is hidden from assistive technology and replaced by "Included" or "Not included". The
