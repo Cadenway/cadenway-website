@@ -384,7 +384,7 @@ export const COMPETITOR_COMPARISON: readonly ComparisonRow[] = [
       },
       clickup: {
         kind: 'text',
-        text: $localize`:@@home.pricing.compare.guests.clickup:Free on every plan`,
+        text: $localize`:@@home.pricing.compare.guests.clickup:Unlimited on Free Forever; a guest seat allowance per paid user on paid plans`,
       },
     },
   },

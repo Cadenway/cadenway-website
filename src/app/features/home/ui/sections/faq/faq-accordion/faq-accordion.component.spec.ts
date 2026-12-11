@@ -2,7 +2,7 @@ import { registerLocaleData } from '@angular/common';
 import localeFr from '@angular/common/locales/fr';
 import { LOCALE_ID } from '@angular/core';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
-import { afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { HomeFaqAccordion } from './faq-accordion.component';
 import { HOME_FAQ_ENTRIES } from './faq-accordion.constants';
@@ -56,6 +56,36 @@ function trigger(item: HTMLElement): HTMLButtonElement {
 }
 
 /**
+ * Function settled
+ *
+ * @description
+ * Waits past two readings of the scroll position, after which the accordion has closed the answers
+ * it closes once the page settles, then for the fixture to be stable.
+ *
+ * @param {ComponentFixture<HomeFaqAccordion>} fixture - The accordion fixture.
+ * @returns {Promise<void>} Resolves once settled.
+ */
+async function settled(fixture: ComponentFixture<HomeFaqAccordion>): Promise<void> {
+  await new Promise<void>((resolve) => setTimeout(resolve, 400));
+  await fixture.whenStable();
+}
+
+/**
+ * Function expanded
+ *
+ * @description
+ * Whether each question of the accordion is open, in page order.
+ *
+ * @param {ComponentFixture<HomeFaqAccordion>} fixture - The accordion fixture.
+ * @returns {boolean[]} One flag per question.
+ */
+function expanded(fixture: ComponentFixture<HomeFaqAccordion>): boolean[] {
+  return items(fixture).map(
+    (item: HTMLElement) => trigger(item).getAttribute('aria-expanded') === 'true',
+  );
+}
+
+/**
  * Function answerText
  *
  * @description
@@ -77,6 +107,8 @@ describe('HomeFaqAccordion', () => {
 
   afterEach(() => {
     TestBed.resetTestingModule();
+    vi.restoreAllMocks();
+    window.location.hash = '';
   });
 
   it('puts each question in a trigger button inside an h3 of the accordion brick', async () => {
@@ -104,39 +136,62 @@ describe('HomeFaqAccordion', () => {
     });
   });
 
-  it('opens the first answer and keeps the others in the page, closed and inert', async () => {
+  it('keeps every answer open and readable while all of them reach the viewport', async () => {
     const fixture: ComponentFixture<HomeFaqAccordion> = await accordionIn();
+    await settled(fixture);
     const questions: HTMLElement[] = items(fixture);
 
-    expect(
-      questions.map((item: HTMLElement) => trigger(item).getAttribute('aria-expanded')),
-    ).toEqual(['true', 'false', 'false', 'false', 'false', 'false']);
+    expect(expanded(fixture)).toEqual([true, true, true, true, true, true]);
     expect(
       questions.map((item: HTMLElement) =>
         item.querySelector('cw-accordion-content')?.hasAttribute('inert'),
       ),
-    ).toEqual([false, true, true, true, true, true]);
+    ).toEqual([false, false, false, false, false, false]);
     for (const item of questions) expect(answerText(item)).not.toBe('');
   });
 
-  it('opens one answer at a time and closes it on a second click', async () => {
+  it('closes the answers below the viewport, except the first and the one the address names', async () => {
+    window.location.hash = '#home-faq-answer-cancel';
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue(
+      new DOMRect(0, window.innerHeight, 100, 100),
+    );
     const fixture: ComponentFixture<HomeFaqAccordion> = await accordionIn();
-    const questions: HTMLElement[] = items(fixture);
-    const first: HTMLElement = questions[0] ?? document.body;
-    const third: HTMLElement = questions[2] ?? document.body;
+    await settled(fixture);
+
+    expect(expanded(fixture)).toEqual([true, false, false, false, false, true]);
+    expect(items(fixture)[1]?.querySelector('cw-accordion-content')?.getAttribute('inert')).toBe(
+      '',
+    );
+  });
+
+  it('opens one answer at a time and closes it on a second click', async () => {
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue(
+      new DOMRect(0, window.innerHeight, 100, 100),
+    );
+    const fixture: ComponentFixture<HomeFaqAccordion> = await accordionIn();
+    await settled(fixture);
+    const third: HTMLElement = items(fixture)[2] ?? document.body;
 
     trigger(third).click();
     await fixture.whenStable();
-    expect(trigger(third).getAttribute('aria-expanded')).toBe('true');
-    expect(trigger(first).getAttribute('aria-expanded')).toBe('false');
+    expect(expanded(fixture)).toEqual([false, false, true, false, false, false]);
 
     trigger(third).click();
     await fixture.whenStable();
-    expect(
-      items(fixture).every(
-        (item: HTMLElement) => trigger(item).getAttribute('aria-expanded') === 'false',
-      ),
-    ).toBe(true);
+    expect(expanded(fixture)).toEqual([false, false, false, false, false, false]);
+  });
+
+  it('closes only the clicked answer while several are open, then opens one alone', async () => {
+    const fixture: ComponentFixture<HomeFaqAccordion> = await accordionIn();
+    const third: HTMLElement = items(fixture)[2] ?? document.body;
+
+    trigger(third).click();
+    await fixture.whenStable();
+    expect(expanded(fixture)).toEqual([true, true, false, true, true, true]);
+
+    trigger(third).click();
+    await fixture.whenStable();
+    expect(expanded(fixture)).toEqual([false, false, true, false, false, false]);
   });
 
   it('answers from the plan catalog and within what the contracts promise', async () => {

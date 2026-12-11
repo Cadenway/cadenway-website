@@ -107,7 +107,7 @@ export interface ComparisonRowView {
  *
  * @description
  * The end of the pricing section: Cadenway compared with Linear and ClickUp (`#compare`, the target
- * of the footer's Security link and of the final call's Compare plans link), then the price note.
+ * of the footer's Security link and of the final call's Compare with Linear and ClickUp link), then the price note.
  * Unlike the mockup's plan comparison, it compares products, not plans, and has no row groups. The
  * comparison is a table of the design system's table brick with a column header per product, named
  * in plain text, and a row header per row; it is described by a footnote that dates the reading of

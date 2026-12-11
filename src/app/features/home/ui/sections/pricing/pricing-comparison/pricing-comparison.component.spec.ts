@@ -102,7 +102,12 @@ describe('HomePricingComparison', () => {
         'Not offered in its documentation',
         'Business',
       ],
-      ['Guests', 'Free from Pro', 'Business and up, billed as members', 'Free on every plan'],
+      [
+        'Guests',
+        'Free from Pro',
+        'Business and up, billed as members',
+        'Unlimited on Free Forever; a guest seat allowance per paid user on paid plans',
+      ],
       ['SAML single sign-on', 'Business', 'Enterprise', 'Enterprise'],
       [
         'Audit log',

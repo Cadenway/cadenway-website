@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 
 import { expect, test } from '@playwright/test';
 
-import { expectClickReplayedOnHydration } from './hydration';
+import { expectClickBeforeScriptsReplayed } from './hydration';
 
 // The French wording is read from the catalog that holds it, so no French text lives in the specs.
 const catalog = JSON.parse(
@@ -45,7 +45,7 @@ test.describe('without JavaScript', () => {
     );
     await expect(answers.nth(2)).toHaveText(fr('home.faq.import.answer'));
     await expect(answers.nth(3)).toHaveText(fr('home.faq.limits.answer'));
-    await expect(faq.locator('#home-faq-limits cw-accordion-content')).toHaveAttribute('inert', '');
+    for (const index of [0, 1, 2, 3, 4, 5]) await expect(answers.nth(index)).toBeVisible();
   });
 
   test('the French final call reads the free member limit and links within /fr/', async ({
@@ -62,7 +62,7 @@ test.describe('without JavaScript', () => {
       closing.getByRole('link', { name: fr('home.closing.create-workspace') }),
     ).toHaveAttribute('href', `${webappOrigin}/fr/signup`);
     await expect(
-      closing.getByRole('link', { name: fr('home.closing.compare-plans') }),
+      closing.getByRole('link', { name: fr('home.closing.compare-tools') }),
     ).toHaveAttribute('href', '/fr/#compare');
   });
 });
@@ -70,6 +70,10 @@ test.describe('without JavaScript', () => {
 test('a French question opens its answer and closes the open one', async ({ page }) => {
   await page.goto('./');
   const faq = page.locator('section#faq');
+  await expect(faq.locator('#home-faq-cancel h3 > button')).toHaveAttribute(
+    'aria-expanded',
+    'false',
+  );
   const seats = faq.getByRole('button', { name: fr('home.faq.seats.question') });
 
   await seats.click();
@@ -83,11 +87,11 @@ test('a French question opens its answer and closes the open one', async ({ page
   );
 });
 
-test('a click on a French question before the FAQ hydrates is replayed once', async ({ page }) => {
-  await expectClickReplayedOnHydration(page, {
-    path: './#faq',
+test('a click on a French question before the scripts run is replayed once', async ({ page }) => {
+  await expectClickBeforeScriptsReplayed(page, {
+    path: './',
     control: '#home-faq-seats h3 > button',
     attribute: 'aria-expanded',
-    value: 'true',
+    value: 'false',
   });
 });

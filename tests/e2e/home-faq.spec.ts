@@ -1,6 +1,6 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
-import { expectClickReplayedOnHydration } from './hydration';
+import { expectClickBeforeScriptsReplayed } from './hydration';
 
 // The web application origin of the site under test: a local stack by default, the environment's
 // value (WEBAPP_ORIGIN of the container) when E2E_BASE_URL points at one.
@@ -9,7 +9,7 @@ const webappOrigin = process.env['E2E_WEBAPP_ORIGIN'] ?? 'http://app.cadenway.lo
 test.describe('without JavaScript', () => {
   test.use({ javaScriptEnabled: false });
 
-  test('the prerendered FAQ carries every answer, the first one open', async ({ page }) => {
+  test('the prerendered FAQ shows every answer open', async ({ page }) => {
     await page.goto('./');
 
     const faq = page.locator('section#faq');
@@ -29,27 +29,22 @@ test.describe('without JavaScript', () => {
       'Monthly or yearly, what’s the difference?',
       'Can I stop whenever I want?',
     ]);
-    await expect(questions.first()).toHaveAttribute('aria-expanded', 'true');
-    const contents = faq.locator('cw-accordion-content');
-    await expect(contents).toHaveCount(6);
-    await expect(contents.first()).not.toHaveAttribute('inert');
-    for (const index of [1, 2, 3, 4, 5]) {
-      await expect(questions.nth(index)).toHaveAttribute('aria-expanded', 'false');
-      await expect(contents.nth(index)).toHaveAttribute('inert', '');
+    const answers = faq.locator('[id^="home-faq-answer-"]');
+    await expect(answers).toHaveCount(6);
+    for (const index of [0, 1, 2, 3, 4, 5]) {
+      await expect(questions.nth(index)).toHaveAttribute('aria-expanded', 'true');
+      await expect(faq.locator('cw-accordion-content').nth(index)).not.toHaveAttribute('inert');
+      await expect(answers.nth(index)).toBeVisible();
     }
-    await expect(faq.locator('#home-faq-answer-free-plan')).toBeVisible();
-    await expect(faq.locator('#home-faq-answer-free-plan')).toContainText(
-      'up to 10 members and 5 GB of storage',
-    );
-    await expect(faq.locator('#home-faq-answer-billing-interval')).toContainText(
+    await expect(answers.nth(0)).toContainText('up to 10 members and 5 GB of storage');
+    await expect(answers.nth(4)).toContainText(
       'Yearly billing comes to €5 per member per month instead of €6, that is two months free.',
     );
-    await expect(faq.locator('#home-faq-answer-import')).toContainText(
-      'comments and checklists come along from Trello',
-    );
+    await expect(answers.nth(2)).toContainText('comments and checklists come along from Trello');
+    await expect(answers.nth(5)).toContainText('your tasks remain exportable as CSV');
   });
 
-  test('the prerendered final call links to sign-up and to the plan comparison', async ({
+  test('the prerendered final call links to sign-up and to the comparison with Linear and ClickUp', async ({
     page,
   }) => {
     await page.goto('./');
@@ -63,10 +58,9 @@ test.describe('without JavaScript', () => {
       'href',
       `${webappOrigin}/en/signup`,
     );
-    await expect(closing.getByRole('link', { name: 'Compare plans' })).toHaveAttribute(
-      'href',
-      '/en/#compare',
-    );
+    await expect(
+      closing.getByRole('link', { name: 'Compare with Linear and ClickUp' }),
+    ).toHaveAttribute('href', '/en/#compare');
   });
 });
 
@@ -78,10 +72,76 @@ test('the header links to the FAQ', async ({ page }) => {
   ).toHaveAttribute('href', '/en/#faq');
 });
 
+/**
+ * Function faqCollapsed
+ *
+ * @description
+ * Waits until the FAQ has hydrated on idle and closed the answers below the viewport, as it does
+ * when the page opens at the top.
+ *
+ * @param {Page} page - The Playwright page, at the top of the home page.
+ * @returns {Promise<void>} Resolves once the last answer is closed.
+ */
+async function faqCollapsed(page: Page): Promise<void> {
+  await expect(page.locator('#home-faq-cancel h3 > button')).toHaveAttribute(
+    'aria-expanded',
+    'false',
+  );
+}
+
+test('once hydrated, the FAQ keeps the first answer open and closes the others', async ({
+  page,
+}) => {
+  await page.goto('./');
+  await faqCollapsed(page);
+
+  const triggers = page.locator('section#faq cw-accordion-item h3 > button');
+  await expect(triggers).toHaveCount(6);
+  for (const [index, open] of [true, false, false, false, false, false].entries()) {
+    await expect(triggers.nth(index)).toHaveAttribute('aria-expanded', String(open));
+  }
+});
+
+test('closing the answers below the viewport shifts nothing on screen', async ({ page }) => {
+  await page.addInitScript(() => {
+    const store = window as unknown as { shiftedFrom?: Node[] };
+    store.shiftedFrom = [];
+    new PerformanceObserver((list) => {
+      for (const entry of list.getEntries() as (PerformanceEntry & {
+        hadRecentInput: boolean;
+        sources: { node: Node | null }[];
+      })[]) {
+        if (entry.hadRecentInput) continue;
+        for (const source of entry.sources) {
+          if (source.node !== null) store.shiftedFrom?.push(source.node);
+        }
+      }
+    }).observe({ type: 'layout-shift', buffered: true });
+  });
+  await page.goto('./');
+  await faqCollapsed(page);
+  await page.waitForTimeout(500);
+
+  expect(
+    await page.evaluate(() => {
+      const faq: Element | null = document.querySelector('section#faq');
+      const nodes: Node[] = (window as unknown as { shiftedFrom?: Node[] }).shiftedFrom ?? [];
+      return nodes.filter(
+        (node: Node) =>
+          faq !== null &&
+          (faq.contains(node) ||
+            (faq.compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0),
+      ).length;
+    }),
+    'no layout shift on screen comes from the FAQ or the content after it',
+  ).toBe(0);
+});
+
 test('a question opens its answer, closes the open one, and closes on a second click', async ({
   page,
 }) => {
   await page.goto('./');
+  await faqCollapsed(page);
   const faq = page.locator('section#faq');
   const imports = faq.getByRole('button', { name: 'Can I import my existing projects?' });
   const first = faq.getByRole('button', { name: 'Is the Free plan really free?' });
@@ -107,6 +167,7 @@ test('a question opens its answer, closes the open one, and closes on a second c
 
 test('the arrow keys move between questions and Enter opens one', async ({ page }) => {
   await page.goto('./');
+  await faqCollapsed(page);
   const faq = page.locator('section#faq');
   const first = faq.getByRole('button', { name: 'Is the Free plan really free?' });
   const seats = faq.getByRole('button', { name: 'How are members counted?' });
@@ -122,12 +183,39 @@ test('the arrow keys move between questions and Enter opens one', async ({ page 
   await expect(faq.getByRole('button', { name: 'Can I stop whenever I want?' })).toBeFocused();
 });
 
-test('a click on a question before the FAQ hydrates is replayed once', async ({ page }) => {
-  await expectClickReplayedOnHydration(page, {
-    path: './#faq',
+test('a text fragment lands on its answer, which stays open once the FAQ hydrates', async ({
+  page,
+}) => {
+  await page.goto('./#:~:text=only%20the%20action%20concerned');
+  await page.waitForLoadState('networkidle');
+  await page.waitForTimeout(500);
+
+  await expect(page.locator('#home-faq-limits h3 > button')).toHaveAttribute(
+    'aria-expanded',
+    'true',
+  );
+  await expect(page.locator('#home-faq-answer-limits')).toBeInViewport();
+  await expect(page.locator('#home-faq-limits cw-accordion-content')).not.toHaveAttribute('inert');
+});
+
+test('a link to a question keeps its answer open once the FAQ hydrates', async ({ page }) => {
+  await page.goto('./#home-faq-cancel');
+  await page.waitForLoadState('networkidle');
+  await page.waitForTimeout(500);
+
+  await expect(page.locator('#home-faq-cancel h3 > button')).toHaveAttribute(
+    'aria-expanded',
+    'true',
+  );
+  await expect(page.locator('#home-faq-answer-cancel')).toBeInViewport();
+});
+
+test('a click on a question before the scripts run is replayed once', async ({ page }) => {
+  await expectClickBeforeScriptsReplayed(page, {
+    path: './',
     control: '#home-faq-seats h3 > button',
     attribute: 'aria-expanded',
-    value: 'true',
+    value: 'false',
   });
 });
 

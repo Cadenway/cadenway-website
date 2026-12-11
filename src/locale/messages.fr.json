@@ -6,7 +6,6 @@
     "home.closing.title": "Essayez-le sur votre prochain sprint.",
     "home.closing.lede": "Importez un export Trello, Jira ou CSV, invitez l’équipe et travaillez un sprint dans Cadenway. Gratuit jusqu’à {$INTERPOLATION} membres.",
     "home.closing.create-workspace": "Créer un espace gratuit",
-    "home.closing.compare-plans": "Comparer les plans",
     "home.faq.free-plan.question": "Le plan {$INTERPOLATION} est-il vraiment gratuit ?",
     "home.faq.seats.question": "Comment les membres sont-ils comptés ?",
     "home.faq.import.question": "Puis-je importer mes projets existants ?",
@@ -651,11 +650,12 @@
     "home.pricing.compare.two-step.linear": "Non proposée dans sa documentation",
     "home.pricing.compare.guests.cadenway": "Gratuits dès {$PLAN}",
     "home.pricing.compare.guests.linear": "Dès Business, facturés comme des membres",
-    "home.pricing.compare.guests.clickup": "Gratuits sur tous les plans",
+    "home.pricing.compare.guests.clickup": "Illimités sur Free Forever ; un quota de sièges invités par utilisateur payant sur les plans payants",
     "home.pricing.compare.saml-sso": "Authentification unique SAML",
     "home.pricing.compare.source.linear-pricing": "Tarifs de Linear",
     "home.pricing.compare.source.linear-docs": "Documentation de Linear",
     "home.pricing.compare.source.clickup-pricing": "Tarifs de ClickUp",
-    "home.pricing.compare.source.clickup-enterprise": "Offre Enterprise de ClickUp"
+    "home.pricing.compare.source.clickup-enterprise": "Offre Enterprise de ClickUp",
+    "home.closing.compare-tools": "Comparer avec Linear et ClickUp"
   }
 }

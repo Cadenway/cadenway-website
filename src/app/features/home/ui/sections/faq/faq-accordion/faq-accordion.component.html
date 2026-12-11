@@ -1,4 +1,4 @@
-<cw-accordion [(value)]="openEntry">
+<cw-accordion type="multiple" [value]="openEntries()" (valueChange)="choose($event)">
   @for (entry of entries; track entry) {
     <cw-accordion-item [value]="entry" [id]="'home-faq-' + entry">
       <button cwAccordionTrigger class="min-h-15.5">
