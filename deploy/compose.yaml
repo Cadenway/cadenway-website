@@ -9,6 +9,13 @@
 # WEBAPP_ORIGIN, app.<domain> of the environment.
 # cadenway.requires-webapp: 0.2.0
 #
+# The contact form of the help page posts to the public contact route of the API gateway, which
+# forwards it to the notification service; both serve it from 0.4.0. The notification service also
+# needs SITE_CONTACT_SUPPORT_ADDRESS in that environment, which this gate cannot read: check it, and
+# send a test message, before the first deploy of a release with the form.
+# cadenway.requires-api-gateway: 0.4.0
+# cadenway.requires-notification-service: 0.4.0
+#
 # Prerendered static files served on the domain itself (cadenway.com in production) through
 # Traefik; www.<domain> redirects there permanently.
 services:

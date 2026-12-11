@@ -281,7 +281,7 @@ jobs:
               echo "::error::Deploy run $latest of $REPOSITORY already wrote $ENVIRONMENT; this earlier request does not"
               exit 1
             fi
-            # The release may need a minimum webapp in this environment (its own compose.yaml says so).
+            # The release may need minimum service versions in this environment (its own compose.yaml says so).
             # Checked on the snapshot of ops about to be committed, after each fetch, and never retried.
             node ../gate/.github/workflows/deploy-webapp-gate.mjs "environments/$ENVIRONMENT/versions.env" ../service/deploy/compose.yaml || exit 1
             write

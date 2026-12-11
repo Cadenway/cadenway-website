@@ -5,12 +5,13 @@ import {
   type TestRequest,
 } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
   type ContactMessage,
   type ContactOutcome,
   ContactSubmissions,
+  SEND_DEADLINE_MS,
 } from './contact-submissions.service';
 
 /**
@@ -140,5 +141,26 @@ describe('ContactSubmissions', () => {
     );
     again.flush(null, { status: 202, statusText: 'Accepted' });
     expect(await retry).toBe('sent');
+  });
+
+  it('gives up on an answer that never comes and keeps the key for the retry', async () => {
+    vi.useFakeTimers();
+    try {
+      const outcome: Promise<ContactOutcome> = service.send(MESSAGE);
+      const stalled: TestRequest = http.expectOne('/v1/contact-submissions');
+      await vi.advanceTimersByTimeAsync(SEND_DEADLINE_MS);
+
+      expect(await outcome).toBe('failed');
+      expect(stalled.cancelled).toBe(true);
+      const retry: Promise<ContactOutcome> = service.send(MESSAGE);
+      const again: TestRequest = http.expectOne('/v1/contact-submissions');
+      expect(again.request.headers.get('Idempotency-Key')).toBe(
+        stalled.request.headers.get('Idempotency-Key'),
+      );
+      again.flush(null, { status: 202, statusText: 'Accepted' });
+      expect(await retry).toBe('sent');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

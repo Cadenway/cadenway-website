@@ -66,7 +66,10 @@ local allowlist of cadenway-ops does not list yet, so the form fails there until
 The contact form needs a backend that accepts it before the site ships to an environment: the API
 gateway and the notification service at `0.4.0` or later (the first versions with the public
 contact route), and `SITE_CONTACT_SUPPORT_ADDRESS` set for the notification service, which refuses
-submissions without it. Send a test message there and check that it reaches that mailbox.
+submissions without it. The release declares both floors (`# cadenway.requires-api-gateway: 0.4.0`
+and `# cadenway.requires-notification-service: 0.4.0` in `deploy/compose.yaml`), which the deploy
+gate below enforces like the webapp floor; it cannot read the support address, so check it and send
+a test message there before the first deploy of a release with the form.
 
 ## Deployment requirements
 
@@ -80,6 +83,8 @@ submissions without it. Send a test message there and check that it reaches that
   the version is written, `.github/workflows/deploy-webapp-gate.mjs` compares `WEBAPP_VERSION` of
   `environments/<env>/versions.env` in that exact snapshot with the line read from the release's
   compose file, and fails the deployment (no retry) when it is older, missing or not a version. A
+  release declares other services the same way (`# cadenway.requires-<service>: <version>`, read
+  against `<SERVICE>_VERSION`), and every declared floor must hold. A
   release without the line has no requirement, so a rollback to an older tag, such as one that
   predates the localized links, passes. The script is taken from the workflow's own commit, never
   from the tag, and prints versions only. `tests/deploy/webapp-gate.test.mjs` (`pnpm test:deploy`)

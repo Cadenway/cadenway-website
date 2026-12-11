@@ -1,7 +1,19 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { inject, Service } from '@angular/core';
 import { type PublicContactSubmissionSubject, SiteService } from '@cadenway/api-client';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, timeout } from 'rxjs';
+
+/**
+ * Constant SEND_DEADLINE_MS
+ *
+ * @description
+ * How long a message may wait for the gateway's answer, in milliseconds. Past it the form gets
+ * its fields back as after a failure, and the key stays for a retry of the same message, which
+ * the route then treats as the same submission.
+ *
+ * @type {number}
+ */
+export const SEND_DEADLINE_MS: number = 30_000;
 
 /**
  * Type ContactSubject
@@ -120,10 +132,12 @@ export class ContactSubmissions {
     const attempt: { payload: string; key: string } = this.pending;
     try {
       await firstValueFrom(
-        this.site.submitContactForm(
-          { email: message.email, subject: message.subject, message: message.message },
-          { headers: { 'Idempotency-Key': attempt.key } },
-        ),
+        this.site
+          .submitContactForm(
+            { email: message.email, subject: message.subject, message: message.message },
+            { headers: { 'Idempotency-Key': attempt.key } },
+          )
+          .pipe(timeout(SEND_DEADLINE_MS)),
         { defaultValue: undefined },
       );
       this.forget(attempt);
