@@ -273,6 +273,44 @@ describe('SiteAccessibility', () => {
     injector.destroy();
   });
 
+  it('keeps a change waiting for the lock through another tab storage event, then stores it', async () => {
+    serialLocks();
+    const accessibility: SiteAccessibility = accessibilityOn('browser');
+    accessibility.sync();
+
+    accessibility.setSwitch('contrast', true);
+    localStorage.setItem(ACCESSIBILITY_STORAGE_KEY, JSON.stringify({ reducedMotion: true }));
+    window.dispatchEvent(new StorageEvent('storage', { key: ACCESSIBILITY_STORAGE_KEY }));
+    expect(accessibility.settings()).toMatchObject({ contrast: true, reducedMotion: true });
+    expect(rootAttributes()).toMatchObject({ 'data-contrast': 'more' });
+
+    await vi.waitFor(() => {
+      expect(JSON.parse(localStorage.getItem(ACCESSIBILITY_STORAGE_KEY) ?? 'null')).toMatchObject({
+        contrast: true,
+        reducedMotion: true,
+      });
+    });
+    expect(accessibility.settings()).toMatchObject({ contrast: true, reducedMotion: true });
+  });
+
+  it('keeps a change the storage refused through another tab storage event, for the visit', () => {
+    const accessibility: SiteAccessibility = accessibilityOn('browser');
+    accessibility.sync();
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementationOnce(() => {
+      throw new DOMException('full', 'QuotaExceededError');
+    });
+
+    accessibility.setSwitch('contrast', true);
+    expect(localStorage.getItem(ACCESSIBILITY_STORAGE_KEY)).toBeNull();
+    localStorage.setItem(ACCESSIBILITY_STORAGE_KEY, JSON.stringify({ underlineLinks: true }));
+    window.dispatchEvent(new StorageEvent('storage', { key: ACCESSIBILITY_STORAGE_KEY }));
+    expect(accessibility.settings()).toMatchObject({ contrast: true, underlineLinks: true });
+    expect(rootAttributes()).toMatchObject({
+      'data-contrast': 'more',
+      'data-underline-links': '',
+    });
+  });
+
   it('keeps a setting another tab stored when a tab still holding the older settings changes another', () => {
     const tabA: SiteAccessibility = accessibilityOn('browser');
     tabA.sync();

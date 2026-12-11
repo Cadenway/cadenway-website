@@ -179,26 +179,26 @@ export class SiteAccessibility {
   private following: boolean = false;
 
   /**
-   * Property saved
+   * Property base
    *
    * @description
-   * Whether the storage holds the settings held in memory: false once a write or a removal
-   * failed, so the next change goes on top of the memory instead of the stale entry.
+   * The settings last read from the local storage: the stored part of what the page shows.
    *
-   * @type {boolean}
+   * @type {AccessibilitySettings}
    */
-  private saved: boolean = true;
+  private base: AccessibilitySettings = DEFAULT_ACCESSIBILITY_SETTINGS;
 
   /**
-   * Property pending
+   * Property overlay
    *
    * @description
-   * How many changes of this tab wait for the lock to be stored; the page shows the stored result
-   * only once none is left, so a later change already shown is never hidden meanwhile.
+   * This tab's changes not stored yet, by setting: waiting for the lock, or refused by the
+   * storage. The page shows them on top of `base`; a change leaves the overlay only once a write
+   * holding it succeeds, so another tab's `storage` event never drops it.
    *
-   * @type {number}
+   * @type {Partial<AccessibilitySettings>}
    */
-  private pending: number = 0;
+  private overlay: Partial<AccessibilitySettings> = {};
 
   /**
    * Property listening
@@ -235,22 +235,24 @@ export class SiteAccessibility {
    * @description
    * The first time, reads the stored settings, applies them (the inline script already did, so
    * this changes nothing visible), then follows the settings changed in another tab of the site
-   * (the `storage` event) without writing them back, and the system's motion preference. Call it
-   * from `afterNextRender`, as often as needed: it does nothing during prerender, and later calls
-   * do nothing, so a page that mounts a new header keeps the settings held in memory (a browser
-   * that refuses storage keeps them for the visit).
+   * (the `storage` event) without writing them back, and the system's motion preference. Another
+   * tab's change replaces only the stored part: this tab's changes not stored yet stay on top
+   * (`overlay`). Call it from `afterNextRender`, as often as needed: it does nothing during
+   * prerender, and later calls do nothing, so a page that mounts a new header keeps the settings
+   * held in memory (a browser that refuses storage keeps them for the visit).
    */
   public sync(): void {
     if (!this.browser.isBrowser || this.following) return;
     this.following = true;
-    this.apply(this.stored());
+    this.base = this.stored();
+    this.show();
     const signal: AbortSignal = this.listening.signal;
     this.browser.window?.addEventListener(
       'storage',
       (event: StorageEvent) => {
         if (event.key !== ACCESSIBILITY_STORAGE_KEY && event.key !== null) return;
-        this.apply(this.stored());
-        this.saved = true;
+        this.base = this.stored();
+        this.show();
       },
       { signal },
     );
@@ -277,7 +279,7 @@ export class SiteAccessibility {
    * @param {AccessibilityTextSize} textSize - The size, in percent.
    */
   public setTextSize(textSize: AccessibilityTextSize): void {
-    this.update((settings: AccessibilitySettings) => ({ ...settings, textSize }));
+    this.update({ textSize });
   }
 
   /**
@@ -290,7 +292,7 @@ export class SiteAccessibility {
    * @param {boolean} on - Whether it is on.
    */
   public setSwitch(name: AccessibilitySwitch, on: boolean): void {
-    this.update((settings: AccessibilitySettings) => ({ ...settings, [name]: on }));
+    this.update({ [name]: on });
   }
 
   /**
@@ -300,43 +302,55 @@ export class SiteAccessibility {
    * Returns to the design defaults and removes the stored settings.
    */
   public reset(): void {
-    this.update(() => DEFAULT_ACCESSIBILITY_SETTINGS);
+    this.update(DEFAULT_ACCESSIBILITY_SETTINGS);
   }
 
   /**
    * Method update
    *
    * @description
-   * Applies one change to the page at once, on top of the settings held in memory, then stores it:
-   * on top of the settings stored now, it writes the result, or removes the stored entry when it
-   * equals the defaults. Reading the storage first keeps a setting another tab changed since this
-   * tab last heard of it (its `storage` event may still be on the way), so each change touches
-   * only its own key. The read, the change and the write run under the `ACCESSIBILITY_LOCK_NAME`
+   * Shows a change at once, as part of this tab's changes not stored yet (`overlay`), then stores
+   * them on top of the settings stored now: it writes the result, or removes the stored entry when
+   * it equals the defaults. Reading the storage first keeps a setting another tab changed since
+   * this tab last heard of it (its `storage` event may still be on the way), so the write touches
+   * only this tab's changed keys. The read and the write run under the `ACCESSIBILITY_LOCK_NAME`
    * Web Locks lock, so two tabs changing settings at once take turns and neither undoes the
    * other's change. Where the browser has no Web Locks API or refuses the lock, they run at once
    * without it: these are display preferences, with nothing at stake for privacy, so the rare
-   * overlap of two tabs is accepted. When the storage cannot be read, or refused this tab's last
-   * write (`saved`), the change goes on top of the settings held in memory. Once the last pending
-   * change of this tab is stored, the page shows the stored result, with the other tabs' changes.
+   * overlap of two tabs is accepted. A successful write empties the overlay, since it holds every
+   * change in it; a refused one keeps the changes on the page for the visit, and the next change
+   * tries to store them again. When the storage cannot be read, the last settings read stand for
+   * it.
    *
-   * @param {(settings: AccessibilitySettings) => AccessibilitySettings} change - Returns the
-   *   settings with the one change made.
+   * @param {Partial<AccessibilitySettings>} change - The settings changed, with their new values.
    */
-  private update(change: (settings: AccessibilitySettings) => AccessibilitySettings): void {
+  private update(change: Partial<AccessibilitySettings>): void {
     if (!this.browser.isBrowser) return;
-    this.apply(change(this.current()));
-    this.pending += 1;
+    this.overlay = { ...this.overlay, ...change };
+    this.show();
     void this.browser.exclusive(ACCESSIBILITY_LOCK_NAME, () => {
-      this.pending -= 1;
       const text: string | null | undefined = this.browser.tryReadItem(ACCESSIBILITY_STORAGE_KEY);
-      const settings: AccessibilitySettings = change(
-        text === undefined || !this.saved ? this.current() : this.parse(text),
-      );
-      this.saved = customized(settings)
+      if (text !== undefined) this.base = this.parse(text);
+      const settings: AccessibilitySettings = { ...this.base, ...this.overlay };
+      const written: boolean = customized(settings)
         ? this.browser.writeItem(ACCESSIBILITY_STORAGE_KEY, JSON.stringify(settings))
         : this.browser.removeItem(ACCESSIBILITY_STORAGE_KEY);
-      if (this.pending === 0) this.apply(settings);
+      if (written) {
+        this.base = settings;
+        this.overlay = {};
+      }
+      this.show();
     });
+  }
+
+  /**
+   * Method show
+   *
+   * @description
+   * Shows the stored settings with this tab's changes not stored yet on top.
+   */
+  private show(): void {
+    this.apply({ ...this.base, ...this.overlay });
   }
 
   /**

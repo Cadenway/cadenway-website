@@ -154,8 +154,9 @@ body {
  * rule of `@cadenway/tokens` stops every animation, transition and smooth scroll under it, the
  * bricks' scripts read it, and so do the scroll reveals below and
  * `BrowserEnvironment.prefersReducedMotion()`. The `motion-reduce:` and `motion-safe:` variants
- * keep to the system preference: the hero demo follows the system preference only and keeps
- * playing under the setting alone, so the pause button that `motion-reduce:` hides must stay.
+ * keep to the system preference, so a rule that must follow both pairs `motion-reduce:` with
+ * `in-data-reduced-motion:`, as the hero's pause button does: under either one the demo shows its
+ * settled state and offers no control.
  */
 
 /* Underlined links: every text link, not the links drawn as buttons. */

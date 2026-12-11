@@ -130,7 +130,10 @@ element that `src/styles.css` reads. Each change re-reads the stored settings an
 changed key on top, so a setting another tab changed meanwhile survives. The change shows at once;
 its read, change and write run under the `cw-accessibility` Web Locks lock
 (`ACCESSIBILITY_LOCK_NAME`), so two tabs changing settings at once take turns. Without the API or
-the lock they run unguarded: display preferences carry no privacy stake. While a text size, the readable font or the text spacing is on, the header's section links
+the lock they run unguarded: display preferences carry no privacy stake. The page shows the stored
+settings with this tab's unsaved changes on top, an overlay keyed by setting: another tab's storage
+event replaces only the stored part, and a change leaves the overlay once its write succeeds, so a
+change waiting for the lock or refused by the storage stays applied for the visit. While a text size, the readable font or the text spacing is on, the header's section links
 and Create a workspace leave the row for the menu below 80rem, and the page's buttons, badges and
 toggle groups wrap and long words break, so the page never scrolls sideways (the root's
 `data-enlarged` attribute). The site sends no Content Security Policy today; one that

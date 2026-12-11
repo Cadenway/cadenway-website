@@ -42,7 +42,7 @@
     variant="outline"
     size="sm"
     type="button"
-    class="h-auto! min-h-8 max-w-full border-line! py-1! text-left text-xs! leading-tight whitespace-normal! text-muted-foreground hover:border-line-strong! hover:text-foreground"
+    class="h-auto! min-h-8 max-w-full border-line! py-1! text-left text-xs! leading-tight whitespace-normal! text-muted-foreground hover:border-line-strong! hover:text-foreground motion-reduce:hidden! in-data-reduced-motion:hidden!"
     [attr.aria-pressed]="paused()"
     (click)="togglePause()"
   >

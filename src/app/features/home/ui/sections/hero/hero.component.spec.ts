@@ -138,7 +138,7 @@ describe('HomeHero', () => {
     expect(live.paused()).toBe(true);
   });
 
-  it('pauses the demo while motion is reduced, the pause button pressed and ready to resume', async () => {
+  it('settles the demo while the site setting reduces motion, with nothing to resume it', async () => {
     TestBed.configureTestingModule({ providers: [provideRouter([])] });
     vi.stubGlobal('matchMedia', () => ({
       matches: false,
@@ -148,21 +148,23 @@ describe('HomeHero', () => {
     const fixture: ComponentFixture<HomeHero> = TestBed.createComponent(HomeHero);
     const host: HTMLElement = fixture.nativeElement as HTMLElement;
     await fixture.whenStable();
-    const button: HTMLButtonElement | null = host.querySelector('button[aria-pressed]');
-    expect(button?.getAttribute('aria-pressed')).toBe('false');
+    const button: () => HTMLButtonElement | null = () => host.querySelector('button[aria-pressed]');
+    expect(button()?.getAttribute('aria-pressed')).toBe('false');
+    expect(button()?.textContent.trim()).toBe('Pause');
 
     TestBed.inject(SiteAccessibility).setSwitch('reducedMotion', true);
     await fixture.whenStable();
-    expect(button?.getAttribute('aria-pressed')).toBe('true');
-    expect(button?.textContent.trim()).toBe('Resume the animation');
+    expect(button()?.getAttribute('aria-pressed')).toBe('true');
+    expect(button()?.className).toContain('in-data-reduced-motion:hidden!');
+    expect(host.querySelector('figcaption')?.textContent).toContain('sprint 14');
 
     TestBed.inject(SiteAccessibility).setSwitch('reducedMotion', false);
     await fixture.whenStable();
-    expect(button?.getAttribute('aria-pressed')).toBe('false');
-    expect(button?.textContent.trim()).toBe('Pause');
+    expect(button()?.getAttribute('aria-pressed')).toBe('false');
+    expect(button()?.textContent.trim()).toBe('Pause');
   });
 
-  it('keeps a pause the visitor chose through a motion preference cycle, and resumes on demand', async () => {
+  it('keeps a pause the visitor chose through a motion preference cycle', async () => {
     TestBed.configureTestingModule({ providers: [provideRouter([])] });
     vi.stubGlobal('matchMedia', () => ({
       matches: false,
@@ -173,32 +175,25 @@ describe('HomeHero', () => {
     const host: HTMLElement = fixture.nativeElement as HTMLElement;
     await fixture.whenStable();
     const accessibility: SiteAccessibility = TestBed.inject(SiteAccessibility);
-    const button: HTMLButtonElement | null = host.querySelector('button[aria-pressed]');
-    const pressed: () => string | null | undefined = () => button?.getAttribute('aria-pressed');
+    const button: () => HTMLButtonElement | null = () => host.querySelector('button[aria-pressed]');
 
-    button?.click();
+    button()?.click();
     await fixture.whenStable();
-    expect(pressed()).toBe('true');
+    expect(button()?.getAttribute('aria-pressed')).toBe('true');
     accessibility.setSwitch('reducedMotion', true);
     await fixture.whenStable();
+    expect(button()?.getAttribute('aria-pressed')).toBe('true');
     accessibility.setSwitch('reducedMotion', false);
     await fixture.whenStable();
-    expect(pressed()).toBe('true');
+    expect(button()?.getAttribute('aria-pressed')).toBe('true');
+    expect(button()?.textContent.trim()).toBe('Resume the animation');
 
-    accessibility.setSwitch('reducedMotion', true);
+    button()?.click();
     await fixture.whenStable();
-    button?.click();
-    await fixture.whenStable();
-    expect(pressed()).toBe('false');
-    accessibility.setSwitch('reducedMotion', false);
-    await fixture.whenStable();
-    expect(pressed()).toBe('false');
-    accessibility.setSwitch('reducedMotion', true);
-    await fixture.whenStable();
-    expect(pressed()).toBe('true');
+    expect(button()?.getAttribute('aria-pressed')).toBe('false');
   });
 
-  it('pauses again when the site setting turns on after a resume under the device preference', async () => {
+  it('settles the demo under the device preference, with nothing to resume it, and plays after', async () => {
     TestBed.configureTestingModule({ providers: [provideRouter([])] });
     let reduce: (event: { matches: boolean }) => void = () => undefined;
     vi.stubGlobal('matchMedia', (query: string) => ({
@@ -210,25 +205,22 @@ describe('HomeHero', () => {
     }));
     const fixture: ComponentFixture<HomeHero> = TestBed.createComponent(HomeHero);
     const host: HTMLElement = fixture.nativeElement as HTMLElement;
-    const accessibility: SiteAccessibility = TestBed.inject(SiteAccessibility);
-    accessibility.sync();
+    TestBed.inject(SiteAccessibility).sync();
     await fixture.whenStable();
-    const button: HTMLButtonElement | null = host.querySelector('button[aria-pressed]');
-    const pressed: () => string | null | undefined = () => button?.getAttribute('aria-pressed');
-    expect(pressed()).toBe('true');
+    const button: () => HTMLButtonElement | null = () => host.querySelector('button[aria-pressed]');
+    const blocks: DeferBlockFixture[] = await fixture.getDeferBlocks();
+    await blocks[0]?.render(DeferBlockState.Complete);
+    const live: HomeLiveWindow = fixture.debugElement.query(By.directive(HomeLiveWindow))
+      .componentInstance as HomeLiveWindow;
+    expect(button()?.className).toContain('motion-reduce:hidden!');
+    expect(live.paused()).toBe(true);
+    button()?.click();
+    await fixture.whenStable();
+    expect(live.paused()).toBe(true);
 
-    button?.click();
-    await fixture.whenStable();
-    expect(pressed()).toBe('false');
-    accessibility.setSwitch('reducedMotion', true);
-    await fixture.whenStable();
-    expect(pressed()).toBe('true');
-
-    button?.click();
-    await fixture.whenStable();
-    expect(pressed()).toBe('false');
     reduce({ matches: false });
     await fixture.whenStable();
-    expect(pressed()).toBe('true');
+    expect(button()?.getAttribute('aria-pressed')).toBe('false');
+    expect(live.paused()).toBe(false);
   });
 });

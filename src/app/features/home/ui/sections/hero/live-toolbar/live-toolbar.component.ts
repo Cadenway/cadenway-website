@@ -17,9 +17,10 @@ import { LIVE_ONLINE, LIVE_PEOPLE, type LivePerson } from '../live-window/live-w
  * Toolbar of the hero's app window: the breadcrumb, the view tabs and the teammates online, all
  * decorative (`aria-hidden`), and the pause button of the live demo. The button carries
  * `aria-pressed`, names the action a press performs ("Pause", then "Resume the animation") and
- * toggles the two-way `paused` model. It shows in every state: when motion is to be reduced the
- * hero pauses the demo, so the button reads "Resume the animation", pressed, and a press still
- * plays the demo.
+ * toggles the two-way `paused` model. It shows only while motion is allowed: when motion is to be
+ * reduced the demo shows its settled state and nothing may play it, so the `motion-reduce:`
+ * variant (the device preference) and the `in-data-reduced-motion:` variant (the site's Reduce
+ * motion setting, on the root element) remove it, from the first paint and as either changes.
  *
  * The toolbar is not deferred: it hydrates with the hero, so a press on the button is applied (or
  * replayed by Angular's early event contract) even while the deferred list is still loading, and

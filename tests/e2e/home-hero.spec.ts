@@ -64,23 +64,18 @@ test('the window replays a teammate change, and the pause button stops it', asyn
 test.describe('with reduced motion', () => {
   test.use({ reducedMotion: 'reduce' });
 
-  test('the window shows its settled state, paused, and its button can resume it', async ({
-    page,
-  }) => {
+  test('the window shows its settled state, with no control to play it', async ({ page }) => {
     await page.goto('./');
+    await page.waitForLoadState('networkidle');
     const figure = page.locator('section#top figure');
 
     await expect(figure.getByText('moved CAD-488 to In progress')).toBeVisible();
     await expect(figure.getByText('3 min ago')).toHaveCount(3);
-    const resume = figure.getByRole('button', { name: 'Resume the animation' });
-    await expect(resume).toHaveAttribute('aria-pressed', 'true');
-
-    await resume.click();
-    await expect(figure.getByRole('button', { name: 'Pause' })).toHaveAttribute(
-      'aria-pressed',
-      'false',
-    );
-    await expect(figure.getByText('3 min ago')).toHaveCount(0, { timeout: 8_000 });
+    await expect(figure.getByRole('button')).toHaveCount(0);
+    await expect(figure.locator('figcaption')).toContainText('sprint 14');
+    const frozen: string = await figure.innerText();
+    await page.waitForTimeout(2_600);
+    expect(await figure.innerText()).toBe(frozen);
   });
 });
 

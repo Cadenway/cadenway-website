@@ -4,7 +4,6 @@ import {
   Component,
   computed,
   inject,
-  linkedSignal,
   LOCALE_ID,
   type Signal,
   signal,
@@ -40,8 +39,9 @@ import { HomeLiveWindow } from './live-window/live-window.component';
  * paused state: the toolbar toggles it and the live window reads it, so a press on the pause button
  * applies at once, even while the live window's chunk is still loading. The demo pauses by itself
  * whenever motion is to be reduced (`SiteAccessibility.motionReduced`: the site's Reduce motion
- * setting or the system preference, followed while the page is open) and plays again when that
- * ends; the pause button stays and shows that state, so a visitor may still play the demo.
+ * setting or the system preference, followed while the page is open) and shows its settled state,
+ * which nothing overrides: the toolbar's pause button is hidden then (by CSS, from the first
+ * paint). It plays again, with the button back, when that ends, unless the visitor had paused it.
  * The fine print reads the free seat limit and the Pro prices from `PLAN_CATALOG` and formats the
  * euro amounts for the locale of the build ("€5" in English, "5 €" in French).
  */
@@ -99,38 +99,17 @@ export class HomeHero {
   private readonly pausedByVisitor: WritableSignal<boolean> = signal(false);
 
   /**
-   * Property resumedDespiteMotion
-   *
-   * @description
-   * Whether the visitor pressed Resume while motion is to be reduced. It goes back to false each
-   * time either preference changes, the site's Reduce motion setting or the device's, even when
-   * the other one already reduced motion: a visitor who turns the site setting on after resuming
-   * under the device preference asks again for less motion, so the demo pauses again.
-   *
-   * @type {WritableSignal<boolean>}
-   * @readonly
-   */
-  private readonly resumedDespiteMotion: WritableSignal<boolean> = linkedSignal<string, boolean>({
-    source: () =>
-      `${String(this.accessibility.settings().reducedMotion)}:${String(this.accessibility.systemMotionReduced())}`,
-    computation: () => false,
-  });
-
-  /**
    * Property paused
    *
    * @description
    * Whether the live demo is paused: by the visitor (`pausedByVisitor`), or because motion is to
-   * be reduced, unless the visitor resumed it since. False on the prerender and the first browser
-   * render.
+   * be reduced, which nothing overrides. False on the prerender and the first browser render.
    *
    * @type {Signal<boolean>}
    * @readonly
    */
   protected readonly paused: Signal<boolean> = computed(
-    () =>
-      this.pausedByVisitor() ||
-      (this.accessibility.motionReduced() && !this.resumedDespiteMotion()),
+    () => this.pausedByVisitor() || this.accessibility.motionReduced(),
   );
 
   /**
@@ -169,14 +148,13 @@ export class HomeHero {
    * Method setPaused
    *
    * @description
-   * Records a press on the toolbar's pause button: a pause holds until the visitor resumes, and a
-   * resume plays the demo even while motion is to be reduced.
+   * Records a press on the toolbar's pause button, offered only while motion is allowed: a pause
+   * holds until the visitor resumes.
    *
    * @param {boolean} paused - Whether the visitor asked to pause.
    */
   protected setPaused(paused: boolean): void {
     this.pausedByVisitor.set(paused);
-    this.resumedDespiteMotion.set(!paused && this.accessibility.motionReduced());
   }
 
   /**

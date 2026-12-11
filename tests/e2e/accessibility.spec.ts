@@ -123,7 +123,7 @@ test('the settings follow WCAG 1.4.12 text spacing and stop the motion', async (
   expect(muted).toBe(await page.locator('body').evaluate((body) => getComputedStyle(body).color));
 });
 
-test('the Reduce motion setting pauses the hero demo at once, and withdrawing it plays again', async ({
+test('the Reduce motion setting settles the hero demo at once without a control, and withdrawing it restores both', async ({
   page,
 }) => {
   await page.goto('./');
@@ -139,8 +139,7 @@ test('the Reduce motion setting pauses the hero demo at once, and withdrawing it
 
   await motion.click();
   await page.keyboard.press('Escape');
-  const resume = figure.getByRole('button', { name: 'Resume the animation' });
-  await expect(resume).toHaveAttribute('aria-pressed', 'true');
+  await expect(figure.getByRole('button')).toHaveCount(0);
   await expect(figure.getByText('3 min ago')).toHaveCount(3);
   const frozen: string = await figure.innerText();
   await page.waitForTimeout(2_600);
