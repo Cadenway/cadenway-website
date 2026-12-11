@@ -16,6 +16,42 @@
       crossorigin
     />
     <meta name="cw-webapp-origin" content="http://app.cadenway.localhost" />
+    <!-- Applies the theme before the first paint: the visitor's stored choice (SiteTheme, key
+         cadenway-theme), else the system preference. Kept inline and tiny so no page flashes the
+         other theme; a browser that refuses storage falls back to the system preference. -->
+    <script>
+      (function () {
+        var stored = null;
+        try {
+          stored = localStorage.getItem('cadenway-theme');
+        } catch (error) {}
+        var dark =
+          stored === 'dark' ||
+          (stored !== 'light' &&
+            !!window.matchMedia &&
+            window.matchMedia('(prefers-color-scheme: dark)').matches);
+        document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+      })();
+    </script>
+    <!-- Follows the skip link (SiteShell) in place, before hydration and after: scrolls to the start
+         of main (below the sticky header), focuses it and sets the #main fragment on the current
+         address, query included, without a page load. The
+         link's own address (the canonical page) applies only when scripts do not run. -->
+    <script>
+      document.addEventListener(
+        'click',
+        function (event) {
+          var link = event.target instanceof Element && event.target.closest('a[data-skip-link]');
+          var main = document.getElementById('main');
+          if (!link || !main) return;
+          event.preventDefault();
+          history.replaceState(history.state, '', location.pathname + location.search + '#main');
+          main.scrollIntoView({ block: 'start' });
+          main.focus({ preventScroll: true });
+        },
+        true,
+      );
+    </script>
   </head>
   <body>
     <cw-root></cw-root>

@@ -53,6 +53,20 @@ export class BrowserEnvironment {
 
   // #region Methods
   /**
+   * Method mediaQuery
+   *
+   * @description
+   * The browser's list for a media query, to read it or listen to its `change` events.
+   *
+   * @param {string} query - The media query, such as `(min-width: 768px)`.
+   * @returns {MediaQueryList | null} The list; null during prerender or without `matchMedia`.
+   */
+  public mediaQuery(query: string): MediaQueryList | null {
+    const view: Window | null = this.window;
+    return typeof view?.matchMedia === 'function' ? view.matchMedia(query) : null;
+  }
+
+  /**
    * Method matches
    *
    * @description
@@ -62,8 +76,7 @@ export class BrowserEnvironment {
    * @returns {boolean} Whether the query matches; false during prerender or without `matchMedia`.
    */
   public matches(query: string): boolean {
-    const view: Window | null = this.window;
-    return view !== null && 'matchMedia' in view && view.matchMedia(query).matches;
+    return this.mediaQuery(query)?.matches ?? false;
   }
 
   /**

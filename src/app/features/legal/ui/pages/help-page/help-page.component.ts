@@ -1,9 +1,6 @@
 import { Component, inject } from '@angular/core';
-import { RouterLink } from '@angular/router';
 
 import { PageMetadata } from '@core/seo';
-import { WebappLinks } from '@core/webapp';
-import { PublicFooter } from '../../components/public-footer/public-footer.component';
 
 /**
  * Component HelpPage
@@ -13,23 +10,9 @@ import { PublicFooter } from '../../components/public-footer/public-footer.compo
  */
 @Component({
   selector: 'cw-help-page',
-  imports: [RouterLink, PublicFooter],
   templateUrl: './help-page.component.html',
 })
 export class HelpPage {
-  // #region Properties
-  /**
-   * Property signInAddress
-   *
-   * @description
-   * Sign-in screen of the web application, in the language of the page.
-   *
-   * @type {string}
-   * @readonly
-   */
-  protected readonly signInAddress: string = inject(WebappLinks).signInAddress();
-  // #endregion
-
   // #region Constructor
   /**
    * Constructor

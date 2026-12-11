@@ -30,15 +30,12 @@ test('the English landing page links to the help page and updates the metadata',
     'href',
     'https://cadenway.com/fr/',
   );
-  await expect(page.getByRole('link', { name: 'Sign in' })).toHaveAttribute(
+  await expect(page.getByRole('main').getByRole('link', { name: 'Sign in' })).toHaveAttribute(
     'href',
     `${webappOrigin}/en/login`,
   );
 
-  await page
-    .getByRole('navigation', { name: 'Main navigation' })
-    .getByRole('link', { name: 'Help' })
-    .click();
+  await page.getByRole('contentinfo').getByRole('link', { name: 'Help' }).click();
 
   await expect(page).toHaveURL(/\/help$/);
   await expect(page).toHaveTitle('Help — Cadenway');
@@ -59,7 +56,7 @@ for (const { path, link, title } of [
 ]) {
   test(`the footer reaches the provisional /${path} page`, async ({ page }) => {
     await page.goto('./');
-    await page.getByRole('contentinfo').getByRole('link', { name: link }).click();
+    await page.getByRole('contentinfo').getByRole('link', { name: link }).first().click();
 
     await expect(page).toHaveURL(new RegExp(`/${path}$`));
     await expect(page).toHaveTitle(`${title} — Cadenway`);

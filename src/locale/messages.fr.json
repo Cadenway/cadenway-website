@@ -1,8 +1,6 @@
 {
   "locale": "fr",
   "translations": {
-    "home.nav.label": "Navigation principale",
-    "home.nav.help": "Aide",
     "home.hero.first-line": "Vos projets avancent.",
     "home.hero.second-line": "Votre équipe aussi.",
     "home.sign-in": "Se connecter",
@@ -10,10 +8,6 @@
     "home.meta-description": "Vos projets avancent. Votre équipe aussi.",
     "legal.provisional.notice": "Ce document est en cours de rédaction et sera publié avant le lancement.",
     "legal.provisional.help-link": "Aide",
-    "legal.footer.privacy": "Confidentialité",
-    "legal.footer.terms": "Conditions",
-    "legal.footer.help": "Aide",
-    "legal.help.sign-in": "Se connecter",
     "legal.help.title": "Aide",
     "legal.help.faq-title": "Questions fréquentes",
     "legal.help.join-question": "Comment rejoindre une organisation ?",
@@ -25,6 +19,22 @@
     "legal.privacy.title": "Politique de confidentialité",
     "legal.privacy.description": "La politique de confidentialité de Cadenway est en cours de rédaction et sera publiée avant le lancement.",
     "legal.terms.title": "Conditions d'utilisation",
-    "legal.terms.description": "Les conditions d'utilisation de Cadenway sont en cours de rédaction et seront publiées avant le lancement."
+    "legal.terms.description": "Les conditions d'utilisation de Cadenway sont en cours de rédaction et seront publiées avant le lancement.",
+    "site.footer.home": "Cadenway, accueil",
+    "site.footer.product": "Produit",
+    "site.footer.resources": "Ressources",
+    "site.footer.help": "Aide",
+    "site.footer.legal": "Légal",
+    "site.footer.privacy": "Confidentialité",
+    "site.footer.terms": "Conditions d’utilisation",
+    "site.footer.copyright": "© {$INTERPOLATION} Cadenway",
+    "site.header.home": "Cadenway, accueil",
+    "site.header.sections": "Sections",
+    "site.header.sign-in": "Se connecter",
+    "site.header.create-workspace": "Créer un espace",
+    "site.header.theme-to-light": "Passer au thème clair",
+    "site.header.theme-to-dark": "Passer au thème sombre",
+    "site.header.menu": "Menu",
+    "site.shell.skip-to-content": "Aller au contenu"
   }
 }

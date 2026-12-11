@@ -4,9 +4,9 @@ import { provideRouter } from '@angular/router';
 import { PageMetadata } from '@core/seo';
 import { describe, expect, it } from 'vitest';
 
-import { PublicFooter } from './public-footer.component';
+import { SiteFooter } from './site-footer.component';
 
-describe('PublicFooter language link', () => {
+describe('SiteFooter language link', () => {
   it.each([
     ['en-US', 'fr'],
     ['fr', 'en'],
@@ -14,7 +14,7 @@ describe('PublicFooter language link', () => {
     TestBed.configureTestingModule({
       providers: [provideRouter([]), { provide: LOCALE_ID, useValue: localeId }],
     });
-    const fixture: ComponentFixture<PublicFooter> = TestBed.createComponent(PublicFooter);
+    const fixture: ComponentFixture<SiteFooter> = TestBed.createComponent(SiteFooter);
     await fixture.whenStable();
 
     const name: string =
@@ -36,7 +36,7 @@ describe('PublicFooter language link', () => {
         providers: [provideRouter([]), { provide: LOCALE_ID, useValue: localeId }],
       });
       TestBed.inject(PageMetadata).apply('Title', 'Description', path);
-      const fixture: ComponentFixture<PublicFooter> = TestBed.createComponent(PublicFooter);
+      const fixture: ComponentFixture<SiteFooter> = TestBed.createComponent(SiteFooter);
       await fixture.whenStable();
 
       const link: Element | null = (fixture.nativeElement as HTMLElement).querySelector(
@@ -46,4 +46,29 @@ describe('PublicFooter language link', () => {
       expect(link?.getAttribute('lang')).toBe(language);
     },
   );
+});
+
+describe('SiteFooter links', () => {
+  it('leads to the home page, the help page and the legal pages', async () => {
+    TestBed.configureTestingModule({
+      providers: [provideRouter([]), { provide: LOCALE_ID, useValue: 'en-US' }],
+    });
+    const fixture: ComponentFixture<SiteFooter> = TestBed.createComponent(SiteFooter);
+    await fixture.whenStable();
+
+    const hrefs: (string | null)[] = Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll('a:not([hreflang])'),
+    ).map((link: Element) => link.getAttribute('href'));
+    expect(hrefs).toEqual(['/', '/help', '/privacy', '/terms']);
+  });
+
+  it('names the copyright year of the rendering', async () => {
+    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+    const fixture: ComponentFixture<SiteFooter> = TestBed.createComponent(SiteFooter);
+    await fixture.whenStable();
+
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain(
+      `© ${String(new Date().getFullYear())} Cadenway`,
+    );
+  });
 });

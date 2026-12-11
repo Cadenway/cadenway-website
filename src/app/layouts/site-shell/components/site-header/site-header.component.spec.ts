@@ -1,0 +1,148 @@
+import { LOCALE_ID, PLATFORM_ID } from '@angular/core';
+import { TestBed, type ComponentFixture } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { afterEach, describe, expect, it } from 'vitest';
+
+import { SiteHeader } from './site-header.component';
+
+/**
+ * Function headerIn
+ *
+ * @description
+ * Renders the header for a locale, in a browser or during prerender, and waits for it to settle.
+ *
+ * @param {string} localeId - Locale id of the build.
+ * @param {'browser' | 'server'} platform - Platform id the header runs on.
+ * @returns {Promise<ComponentFixture<SiteHeader>>} The settled header fixture.
+ */
+async function headerIn(
+  localeId: string,
+  platform: 'browser' | 'server' = 'browser',
+): Promise<ComponentFixture<SiteHeader>> {
+  TestBed.configureTestingModule({
+    providers: [
+      provideRouter([]),
+      { provide: LOCALE_ID, useValue: localeId },
+      { provide: PLATFORM_ID, useValue: platform },
+    ],
+  });
+  const fixture: ComponentFixture<SiteHeader> = TestBed.createComponent(SiteHeader);
+  await fixture.whenStable();
+  return fixture;
+}
+
+/**
+ * Function menuDisclosure
+ *
+ * @description
+ * Finds the disclosure that holds the small-screen menu.
+ *
+ * @param {ComponentFixture<SiteHeader>} fixture - The header fixture.
+ * @returns {HTMLDetailsElement} The menu disclosure.
+ */
+function menuDisclosure(fixture: ComponentFixture<SiteHeader>): HTMLDetailsElement {
+  const details: HTMLDetailsElement | null = (
+    fixture.nativeElement as HTMLElement
+  ).querySelector<HTMLDetailsElement>('details');
+  if (details === null) throw new Error('The header has no menu disclosure.');
+  return details;
+}
+
+/**
+ * Function openMenu
+ *
+ * @description
+ * Opens the disclosure as the browser does when the visitor activates its summary: sets `open`
+ * and fires `toggle`.
+ *
+ * @param {ComponentFixture<SiteHeader>} fixture - The header fixture.
+ * @returns {Promise<HTMLDetailsElement>} The open disclosure, once the header is stable.
+ */
+async function openMenu(fixture: ComponentFixture<SiteHeader>): Promise<HTMLDetailsElement> {
+  const details: HTMLDetailsElement = menuDisclosure(fixture);
+  details.open = true;
+  details.dispatchEvent(new Event('toggle'));
+  await fixture.whenStable();
+  return details;
+}
+
+describe('SiteHeader', () => {
+  afterEach(() => {
+    document.documentElement.removeAttribute('data-theme');
+    document.documentElement.style.overflow = '';
+    TestBed.resetTestingModule();
+  });
+
+  it.each([
+    ['en-US', 'en'],
+    ['fr', 'fr'],
+  ])('in %s leads sign-in and sign-up to the web application in %s', async (localeId, segment) => {
+    const fixture: ComponentFixture<SiteHeader> = await headerIn(localeId);
+    const hrefs: (string | null)[] = Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll('a[href^="http"]'),
+    ).map((link: Element) => link.getAttribute('href'));
+
+    expect(new Set(hrefs)).toEqual(
+      new Set([
+        `http://app.cadenway.localhost/${segment}/login`,
+        `http://app.cadenway.localhost/${segment}/signup`,
+      ]),
+    );
+  });
+
+  it('links the logo to the home page with an accessible name', async () => {
+    const fixture: ComponentFixture<SiteHeader> = await headerIn('en-US');
+    const home: Element | null = (fixture.nativeElement as HTMLElement).querySelector(
+      'a[href="/"]',
+    );
+
+    expect(home?.getAttribute('aria-label')).toBe('Cadenway, home');
+  });
+
+  it('switches the theme and names the next one', async () => {
+    const fixture: ComponentFixture<SiteHeader> = await headerIn('en-US');
+    const toggle: HTMLButtonElement | null = (
+      fixture.nativeElement as HTMLElement
+    ).querySelector<HTMLButtonElement>('button[aria-label="Switch to dark theme"]');
+
+    toggle?.click();
+    await fixture.whenStable();
+
+    expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
+    expect(toggle?.getAttribute('aria-label')).toBe('Switch to light theme');
+  });
+
+  it('follows the opened menu and locks the page scroll, under one summary name', async () => {
+    const fixture: ComponentFixture<SiteHeader> = await headerIn('en-US');
+    const summary: HTMLElement | null = menuDisclosure(fixture).querySelector('summary');
+    expect(summary?.getAttribute('aria-label')).toBe('Menu');
+
+    await openMenu(fixture);
+
+    expect(summary?.getAttribute('aria-label')).toBe('Menu');
+    expect(document.documentElement.style.overflow).toBe('hidden');
+  });
+
+  it('closes the menu on Escape and returns focus to its summary', async () => {
+    const fixture: ComponentFixture<SiteHeader> = await headerIn('en-US');
+    const details: HTMLDetailsElement = await openMenu(fixture);
+    const summary: HTMLElement | null = details.querySelector('summary');
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    await fixture.whenStable();
+
+    expect(details.open).toBe(false);
+    expect(document.documentElement.style.overflow).toBe('');
+    expect(document.activeElement).toBe(summary);
+  });
+
+  it('prerenders a closed menu that holds the sign-in link, and no section navigation', async () => {
+    const fixture: ComponentFixture<SiteHeader> = await headerIn('en-US', 'server');
+    const host: HTMLElement = fixture.nativeElement as HTMLElement;
+    const details: HTMLDetailsElement = menuDisclosure(fixture);
+
+    expect(details.open).toBe(false);
+    expect(details.querySelector('a[href$="/en/login"]')).not.toBeNull();
+    expect(host.querySelector('nav')).toBeNull();
+  });
+});

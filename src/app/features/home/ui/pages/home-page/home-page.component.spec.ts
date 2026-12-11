@@ -19,7 +19,7 @@ describe('HomePage', () => {
       await fixture.whenStable();
 
       const cta: Element | null = (fixture.nativeElement as HTMLElement).querySelector(
-        'main a[href*="/login"]',
+        'a[href*="/login"]',
       );
       expect(cta?.getAttribute('href')).toBe(href);
     },

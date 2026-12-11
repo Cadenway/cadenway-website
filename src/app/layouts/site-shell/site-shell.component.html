@@ -1,0 +1,12 @@
+<a
+  data-skip-link
+  [href]="skipHref()"
+  class="sr-only rounded-lg bg-background px-4 py-2 text-sm font-medium text-foreground shadow-md focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+  i18n="@@site.shell.skip-to-content"
+  >Skip to content</a
+>
+<cw-site-header />
+<main id="main" tabindex="-1" class="flex-1 scroll-mt-15 focus:outline-none">
+  <router-outlet />
+</main>
+<cw-site-footer />

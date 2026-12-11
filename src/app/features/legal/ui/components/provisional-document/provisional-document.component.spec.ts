@@ -63,21 +63,10 @@ describe('ProvisionalDocument', () => {
     expect(host.querySelectorAll('h1')).toHaveLength(1);
     expect(host.querySelector('h1')?.textContent).toBe(heading);
     expect(host.textContent).toContain('This document is being written');
-    expect(host.querySelector('main a[href="/help"]')?.textContent).toBe('Help');
+    expect(host.querySelector('a[href="/help"]')?.textContent).toBe('Help');
     expect(TestBed.inject(Title).getTitle()).toBe(`${heading} — Cadenway`);
     expect(document.head.querySelector('link[rel="canonical"]')?.getAttribute('href')).toBe(
       `https://cadenway.com${path}`,
     );
-  });
-
-  it('links the footer to the three public pages and the French version of the page', async () => {
-    TestBed.configureTestingModule({ imports: [PrivacyPage], providers: [provideRouter([])] });
-    const fixture: ComponentFixture<PrivacyPage> = TestBed.createComponent(PrivacyPage);
-    await fixture.whenStable();
-
-    const links: string[] = Array.from(
-      (fixture.nativeElement as HTMLElement).querySelectorAll('footer a'),
-    ).map((link) => link.getAttribute('href') ?? '');
-    expect(links).toEqual(['/privacy', '/terms', '/help', '/fr/privacy']);
   });
 });

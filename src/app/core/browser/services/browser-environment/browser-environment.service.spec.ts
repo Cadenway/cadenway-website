@@ -32,6 +32,7 @@ describe('BrowserEnvironment', () => {
     expect(environment.isBrowser).toBe(false);
     expect(environment.window).toBeNull();
     expect(environment.prefersReducedMotion()).toBe(false);
+    expect(environment.mediaQuery('(min-width: 768px)')).toBeNull();
     expect(environment.scrollY()).toBe(0);
     expect(environment.readItem('cadenway-theme')).toBeNull();
     environment.writeItem('cadenway-theme', 'light');

@@ -1,0 +1,130 @@
+<header class="relative border-b border-border bg-canvas/90 backdrop-blur-md">
+  <div
+    class="mx-auto flex h-15 max-w-300 items-center gap-3 px-4 sm:gap-4 sm:px-5 md:gap-8 md:px-8"
+  >
+    <a
+      routerLink="/"
+      class="flex shrink-0 items-center rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-canvas focus-visible:outline-none"
+      i18n-aria-label="@@site.header.home"
+      aria-label="Cadenway, home"
+    >
+      <cw-logo variant="lockup" [size]="24" decorative />
+    </a>
+
+    @if (navLinks.length > 0) {
+      <nav
+        class="hidden items-center gap-1 lg:flex"
+        i18n-aria-label="@@site.header.sections"
+        aria-label="Sections"
+      >
+        @for (link of navLinks; track link.anchor) {
+          <a
+            routerLink="/"
+            [fragment]="link.anchor"
+            class="inline-flex h-8 items-center rounded-md px-2.5 text-sm whitespace-nowrap transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+            [class]="activeAnchor() === link.anchor ? 'text-foreground' : 'text-muted-foreground'"
+            [attr.aria-current]="activeAnchor() === link.anchor ? 'location' : null"
+            >{{ link.label }}</a
+          >
+        }
+      </nav>
+    }
+
+    <div class="ml-auto flex items-center gap-1 sm:gap-2">
+      <button
+        cwButton
+        variant="ghost"
+        size="icon"
+        class="text-muted-foreground"
+        [disabled]="!ready()"
+        [attr.aria-label]="themeLabel()"
+        (click)="toggleTheme()"
+      >
+        <ng-icon name="phosphorMoonBold" class="dark:hidden!" aria-hidden="true" />
+        <ng-icon name="phosphorSunBold" class="hidden! dark:inline-block!" aria-hidden="true" />
+      </button>
+      <a
+        cwButton
+        variant="ghost"
+        size="sm"
+        class="hidden! sm:inline-flex!"
+        [href]="signInAddress"
+        i18n="@@site.header.sign-in"
+        >Sign in</a
+      >
+      <a
+        cwButton
+        size="sm"
+        class="max-[23rem]:hidden!"
+        [href]="signUpAddress"
+        i18n="@@site.header.create-workspace"
+        >Create a workspace</a
+      >
+      <details
+        #menu
+        class="group lg:hidden"
+        (toggle)="syncMenu(menu.open)"
+        (focusout)="leaveMenu($event)"
+      >
+        <summary
+          #menuButton
+          class="inline-flex size-8 cursor-pointer list-none items-center justify-center rounded-lg transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none [&::-webkit-details-marker]:hidden"
+          [attr.aria-label]="menuLabel"
+        >
+          <ng-icon
+            name="phosphorListBold"
+            size="1.25rem"
+            class="group-open:hidden!"
+            aria-hidden="true"
+          />
+          <ng-icon
+            name="phosphorXBold"
+            size="1.25rem"
+            class="hidden! group-open:inline-block!"
+            aria-hidden="true"
+          />
+        </summary>
+        <div
+          id="site-mobile-menu"
+          class="absolute inset-x-0 top-full flex max-h-[calc(100dvh-3.75rem)] flex-col overflow-y-auto overscroll-contain border-y border-border bg-canvas px-5 pt-2 pb-5"
+        >
+          @if (navLinks.length > 0) {
+            <nav
+              class="flex flex-col"
+              i18n-aria-label="@@site.header.sections"
+              aria-label="Sections"
+            >
+              @for (link of navLinks; track link.anchor) {
+                <a
+                  routerLink="/"
+                  [fragment]="link.anchor"
+                  class="flex h-11.5 items-center border-b border-border text-base focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                  [attr.aria-current]="activeAnchor() === link.anchor ? 'location' : null"
+                  (click)="closeMenu(false)"
+                  >{{ link.label }}</a
+                >
+              }
+            </nav>
+          }
+          <div class="mt-4 grid grid-cols-2 gap-2">
+            <a
+              cwButton
+              variant="outline"
+              [href]="signInAddress"
+              i18n="@@site.header.sign-in"
+              (click)="closeMenu(false)"
+              >Sign in</a
+            >
+            <a
+              cwButton
+              [href]="signUpAddress"
+              i18n="@@site.header.create-workspace"
+              (click)="closeMenu(false)"
+              >Create a workspace</a
+            >
+          </div>
+        </div>
+      </details>
+    </div>
+  </div>
+</header>

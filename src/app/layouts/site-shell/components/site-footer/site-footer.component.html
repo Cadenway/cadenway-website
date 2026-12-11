@@ -1,0 +1,84 @@
+<footer class="border-t border-border pt-16 pb-10">
+  <div class="mx-auto max-w-300 px-5 md:px-8">
+    <div class="grid grid-cols-2 gap-10 md:grid-cols-3 lg:grid-cols-[1.6fr_1fr_1fr_1fr]">
+      <div class="col-span-full lg:col-span-1">
+        <a
+          routerLink="/"
+          class="inline-flex rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-canvas focus-visible:outline-none"
+          i18n-aria-label="@@site.footer.home"
+          aria-label="Cadenway, home"
+        >
+          <cw-logo variant="lockup" [size]="22" decorative />
+        </a>
+      </div>
+
+      @if (productLinks.length > 0) {
+        <nav aria-labelledby="site-footer-product">
+          <h2
+            id="site-footer-product"
+            class="mb-3.5 text-[13px] font-medium text-muted-foreground"
+            i18n="@@site.footer.product"
+          >
+            Product
+          </h2>
+          <ul class="flex flex-col gap-2.5 text-sm">
+            @for (link of productLinks; track link.anchor) {
+              <li>
+                <a routerLink="/" [fragment]="link.anchor" [class]="linkClass">{{ link.label }}</a>
+              </li>
+            }
+          </ul>
+        </nav>
+      }
+
+      <nav aria-labelledby="site-footer-resources">
+        <h2
+          id="site-footer-resources"
+          class="mb-3.5 text-[13px] font-medium text-muted-foreground"
+          i18n="@@site.footer.resources"
+        >
+          Resources
+        </h2>
+        <ul class="flex flex-col gap-2.5 text-sm">
+          @for (link of resourceLinks; track link.anchor) {
+            <li>
+              <a routerLink="/" [fragment]="link.anchor" [class]="linkClass">{{ link.label }}</a>
+            </li>
+          }
+          <li><a routerLink="/help" [class]="linkClass" i18n="@@site.footer.help">Help</a></li>
+        </ul>
+      </nav>
+
+      <nav aria-labelledby="site-footer-legal">
+        <h2
+          id="site-footer-legal"
+          class="mb-3.5 text-[13px] font-medium text-muted-foreground"
+          i18n="@@site.footer.legal"
+        >
+          Legal
+        </h2>
+        <ul class="flex flex-col gap-2.5 text-sm">
+          <li>
+            <a routerLink="/privacy" [class]="linkClass" i18n="@@site.footer.privacy">Privacy</a>
+          </li>
+          <li>
+            <a routerLink="/terms" [class]="linkClass" i18n="@@site.footer.terms">Terms of use</a>
+          </li>
+        </ul>
+      </nav>
+    </div>
+
+    <div
+      class="mt-14 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-6 text-[13px] text-muted-foreground"
+    >
+      <span i18n="@@site.footer.copyright">© {{ year }} Cadenway</span>
+      <a
+        [href]="otherLocaleHref()"
+        [class]="linkClass"
+        [attr.lang]="otherLocale"
+        [attr.hreflang]="otherLocale"
+        >{{ otherLanguage }}</a
+      >
+    </div>
+  </div>
+</footer>

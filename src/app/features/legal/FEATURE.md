@@ -19,10 +19,9 @@ Own the privacy, terms and help pages, including the contact form.
 | Entry point    | Consumers |
 | -------------- | --------- |
 | `legal.routes` | app       |
-| `.`            | home      |
 
-`.` exports `PublicFooter`, the footer linking `/privacy`, `/terms` and `/help` in the language of the
-build.
+The pages render inside the public site shell (`layouts/site-shell`), whose header and footer link
+to `/help`, `/privacy` and `/terms` in the language of the build.
 
 ## Dependencies
 
