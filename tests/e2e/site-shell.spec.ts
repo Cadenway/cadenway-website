@@ -18,7 +18,7 @@ test.describe('without JavaScript', () => {
       'href',
       `${webappOrigin}/en/login`,
     );
-    await expect(banner.getByRole('link', { name: 'Get started' })).toHaveAttribute(
+    await expect(banner.getByRole('link', { name: 'Create a workspace' })).toHaveAttribute(
       'href',
       `${webappOrigin}/en/signup`,
     );
@@ -29,11 +29,11 @@ test.describe('without JavaScript', () => {
     await expect(page.getByRole('main')).toHaveCount(1);
     const footer = page.getByRole('contentinfo');
     await expect(footer.getByRole('link', { name: 'Help' })).toHaveAttribute('href', '/help');
-    await expect(footer.getByRole('link', { name: 'Create an account' })).toHaveAttribute(
+    await expect(footer.getByRole('link', { name: 'Privacy' })).toHaveAttribute('href', '/privacy');
+    await expect(footer.getByRole('link', { name: 'Terms of use' })).toHaveAttribute(
       'href',
-      `${webappOrigin}/en/signup`,
+      '/terms',
     );
-    await expect(footer.getByRole('link', { name: 'Privacy' })).toHaveCount(2);
   });
 });
 
@@ -89,13 +89,13 @@ test.describe('on a phone', () => {
       'aria-expanded',
       'true',
     );
-    await expect(banner.getByRole('link', { name: 'Get started' })).toBeVisible();
+    await expect(banner.getByRole('link', { name: 'Sign in' })).toBeVisible();
     await expect(page.locator('html')).toHaveCSS('overflow', 'hidden');
 
     await page.keyboard.press('Escape');
     await expect(button).toHaveAttribute('aria-expanded', 'false');
     await expect(button).toBeFocused();
-    await expect(banner.getByRole('link', { name: 'Get started' })).toBeHidden();
+    await expect(banner.getByRole('link', { name: 'Sign in' })).toBeHidden();
     await expect(page.locator('html')).not.toHaveCSS('overflow', 'hidden');
   });
 });

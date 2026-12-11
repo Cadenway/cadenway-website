@@ -28,10 +28,9 @@ test.describe('without JavaScript', () => {
       'href',
       `${webappOrigin}/fr/login`,
     );
-    await expect(banner.getByRole('link', { name: fr('site.header.get-started') })).toHaveAttribute(
-      'href',
-      `${webappOrigin}/fr/signup`,
-    );
+    await expect(
+      banner.getByRole('link', { name: fr('site.header.create-workspace') }),
+    ).toHaveAttribute('href', `${webappOrigin}/fr/signup`);
     await expect(
       page.getByRole('link', { name: fr('site.shell.skip-to-content') }),
     ).toHaveAttribute('href', '/fr/help#main');

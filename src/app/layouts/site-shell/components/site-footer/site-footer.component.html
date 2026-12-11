@@ -1,107 +1,84 @@
-<footer class="border-t border-border">
-  <div class="mx-auto grid max-w-6xl grid-cols-2 gap-8 px-6 py-14 md:grid-cols-[1.6fr_1fr_1fr_1fr]">
-    <div class="col-span-2 flex flex-col gap-4 md:col-span-1">
-      <cw-logo variant="lockup" [size]="24" />
-      <p class="max-w-xs text-sm leading-6 text-muted-foreground" i18n="@@site.footer.tagline">
-        Project management for teams that ship.
-      </p>
-    </div>
-
-    @if (productSections.length > 0) {
-      <nav
-        class="flex flex-col gap-2.5"
-        i18n-aria-label="@@site.footer.product"
-        aria-label="Product"
-      >
-        <p class="text-sm font-medium" i18n="@@site.footer.product">Product</p>
-        @for (section of productSections; track section.id) {
-          <a
-            routerLink="/"
-            [fragment]="section.id"
-            class="w-fit rounded-sm text-sm whitespace-nowrap text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-            >{{ section.footerLabel }}</a
-          >
-        }
-      </nav>
-    }
-
-    <nav
-      class="flex flex-col gap-2.5"
-      i18n-aria-label="@@site.footer.resources"
-      aria-label="Resources"
-    >
-      <p class="text-sm font-medium" i18n="@@site.footer.resources">Resources</p>
-      @for (section of resourceSections; track section.id) {
+<footer class="border-t border-border pt-16 pb-10">
+  <div class="mx-auto max-w-300 px-5 md:px-8">
+    <div class="grid grid-cols-2 gap-10 md:grid-cols-3 lg:grid-cols-[1.6fr_1fr_1fr_1fr]">
+      <div class="col-span-full lg:col-span-1">
         <a
           routerLink="/"
-          [fragment]="section.id"
-          class="w-fit rounded-sm text-sm whitespace-nowrap text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-          >{{ section.footerLabel }}</a
+          class="inline-flex rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-canvas focus-visible:outline-none"
+          i18n-aria-label="@@site.footer.home"
+          aria-label="Cadenway, home"
         >
+          <cw-logo variant="lockup" [size]="22" decorative />
+        </a>
+      </div>
+
+      @if (productLinks.length > 0) {
+        <nav aria-labelledby="site-footer-product">
+          <h2
+            id="site-footer-product"
+            class="mb-3.5 text-[13px] font-medium text-muted-foreground"
+            i18n="@@site.footer.product"
+          >
+            Product
+          </h2>
+          <ul class="flex flex-col gap-2.5 text-sm">
+            @for (link of productLinks; track link.anchor) {
+              <li>
+                <a routerLink="/" [fragment]="link.anchor" [class]="linkClass">{{ link.label }}</a>
+              </li>
+            }
+          </ul>
+        </nav>
       }
-      <a
-        routerLink="/help"
-        class="w-fit rounded-sm text-sm whitespace-nowrap text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-        i18n="@@site.footer.help"
-        >Help</a
-      >
-    </nav>
 
-    <nav class="flex flex-col gap-2.5" i18n-aria-label="@@site.footer.company" aria-label="Company">
-      <p class="text-sm font-medium" i18n="@@site.footer.company">Company</p>
-      <a
-        [href]="signInAddress"
-        class="w-fit rounded-sm text-sm whitespace-nowrap text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-        i18n="@@site.footer.sign-in"
-        >Sign in</a
-      >
-      <a
-        [href]="signUpAddress"
-        class="w-fit rounded-sm text-sm whitespace-nowrap text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-        i18n="@@site.footer.sign-up"
-        >Create an account</a
-      >
-      <a
-        routerLink="/privacy"
-        class="w-fit rounded-sm text-sm whitespace-nowrap text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-        i18n="@@site.footer.privacy"
-        >Privacy</a
-      >
-      <a
-        routerLink="/terms"
-        class="w-fit rounded-sm text-sm whitespace-nowrap text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-        i18n="@@site.footer.terms"
-        >Terms</a
-      >
-    </nav>
-  </div>
+      <nav aria-labelledby="site-footer-resources">
+        <h2
+          id="site-footer-resources"
+          class="mb-3.5 text-[13px] font-medium text-muted-foreground"
+          i18n="@@site.footer.resources"
+        >
+          Resources
+        </h2>
+        <ul class="flex flex-col gap-2.5 text-sm">
+          @for (link of resourceLinks; track link.anchor) {
+            <li>
+              <a routerLink="/" [fragment]="link.anchor" [class]="linkClass">{{ link.label }}</a>
+            </li>
+          }
+          <li><a routerLink="/help" [class]="linkClass" i18n="@@site.footer.help">Help</a></li>
+        </ul>
+      </nav>
 
-  <div class="border-t border-border">
+      <nav aria-labelledby="site-footer-legal">
+        <h2
+          id="site-footer-legal"
+          class="mb-3.5 text-[13px] font-medium text-muted-foreground"
+          i18n="@@site.footer.legal"
+        >
+          Legal
+        </h2>
+        <ul class="flex flex-col gap-2.5 text-sm">
+          <li>
+            <a routerLink="/privacy" [class]="linkClass" i18n="@@site.footer.privacy">Privacy</a>
+          </li>
+          <li>
+            <a routerLink="/terms" [class]="linkClass" i18n="@@site.footer.terms">Terms of use</a>
+          </li>
+        </ul>
+      </nav>
+    </div>
+
     <div
-      class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-6 py-5 text-xs text-muted-foreground"
+      class="mt-14 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-6 text-[13px] text-muted-foreground"
     >
-      <span i18n="@@site.footer.copyright">© {{ year }} Cadenway.</span>
-      <span class="flex items-center gap-4">
-        <a
-          routerLink="/privacy"
-          class="rounded-sm hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-          i18n="@@site.footer.privacy"
-          >Privacy</a
-        >
-        <a
-          routerLink="/terms"
-          class="rounded-sm hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-          i18n="@@site.footer.terms"
-          >Terms</a
-        >
-        <a
-          [href]="otherLocaleHref()"
-          class="rounded-sm hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-          [attr.lang]="otherLocale"
-          [attr.hreflang]="otherLocale"
-          >{{ otherLanguage }}</a
-        >
-      </span>
+      <span i18n="@@site.footer.copyright">© {{ year }} Cadenway</span>
+      <a
+        [href]="otherLocaleHref()"
+        [class]="linkClass"
+        [attr.lang]="otherLocale"
+        [attr.hreflang]="otherLocale"
+        >{{ otherLanguage }}</a
+      >
     </div>
   </div>
 </footer>

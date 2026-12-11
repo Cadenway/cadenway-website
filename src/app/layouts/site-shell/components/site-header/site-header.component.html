@@ -1,12 +1,5 @@
-<header
-  class="sticky top-0 z-40 border-b transition-[background-color,border-color,box-shadow] duration-300 motion-reduce:transition-none"
-  [class]="
-    scrolled() || menuOpen()
-      ? 'border-border bg-canvas/85 shadow-[0_8px_24px_-16px_var(--shadow-ambient)] backdrop-blur-md'
-      : 'border-transparent bg-transparent'
-  "
->
-  <div class="mx-auto flex h-16 max-w-6xl items-center gap-6 px-6">
+<header class="sticky top-0 z-40 border-b border-border bg-canvas/90 backdrop-blur-md">
+  <div class="mx-auto flex h-15 max-w-300 items-center gap-8 px-5 md:px-8">
     <a
       routerLink="/"
       class="flex shrink-0 items-center rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-canvas focus-visible:outline-none"
@@ -16,24 +9,20 @@
       <cw-logo variant="lockup" [size]="24" decorative />
     </a>
 
-    @if (sections.length > 0) {
+    @if (navLinks.length > 0) {
       <nav
-        class="hidden items-center gap-1 md:flex"
+        class="hidden items-center gap-1 lg:flex"
         i18n-aria-label="@@site.header.sections"
         aria-label="Sections"
       >
-        @for (section of sections; track section.id) {
+        @for (link of navLinks; track link.anchor) {
           <a
             routerLink="/"
-            [fragment]="section.id"
-            class="inline-flex h-8 items-center rounded-md px-3 text-sm whitespace-nowrap transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-            [class]="
-              activeSection() === section.id
-                ? 'font-medium text-primary'
-                : 'text-muted-foreground hover:bg-muted hover:text-foreground'
-            "
-            [attr.aria-current]="activeSection() === section.id ? 'location' : null"
-            >{{ section.label }}</a
+            [fragment]="link.anchor"
+            class="inline-flex h-8 items-center rounded-md px-2.5 text-sm whitespace-nowrap transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+            [class]="activeAnchor() === link.anchor ? 'text-foreground' : 'text-muted-foreground'"
+            [attr.aria-current]="activeAnchor() === link.anchor ? 'location' : null"
+            >{{ link.label }}</a
           >
         }
       </nav>
@@ -54,24 +43,21 @@
       <a
         cwButton
         variant="ghost"
+        size="sm"
         class="hidden! sm:inline-flex!"
         [href]="signInAddress"
         i18n="@@site.header.sign-in"
         >Sign in</a
       >
-      <a
-        cwButton
-        class="hidden! sm:inline-flex!"
-        [href]="signUpAddress"
-        i18n="@@site.header.get-started"
-        >Get started</a
+      <a cwButton size="sm" [href]="signUpAddress" i18n="@@site.header.create-workspace"
+        >Create a workspace</a
       >
       <button
         #menuButton
         cwButton
         variant="ghost"
         size="icon"
-        class="md:hidden!"
+        class="lg:hidden!"
         aria-controls="site-mobile-menu"
         [attr.aria-expanded]="menuOpen()"
         [attr.aria-label]="menuOpen() ? closeMenuLabel : openMenuLabel"
@@ -88,33 +74,28 @@
 
   <div
     id="site-mobile-menu"
-    class="flex flex-col gap-1 border-t border-border bg-canvas px-6 py-3 md:hidden!"
+    class="flex flex-col border-t border-border bg-canvas px-5 pt-2 pb-5 lg:hidden!"
     [hidden]="!menuOpen()"
   >
-    @if (sections.length > 0) {
-      <nav
-        class="flex flex-col gap-1"
-        i18n-aria-label="@@site.header.sections"
-        aria-label="Sections"
-      >
-        @for (section of sections; track section.id) {
+    @if (navLinks.length > 0) {
+      <nav class="flex flex-col" i18n-aria-label="@@site.header.sections" aria-label="Sections">
+        @for (link of navLinks; track link.anchor) {
           <a
             routerLink="/"
-            [fragment]="section.id"
-            class="flex h-9 items-center rounded-md px-3 text-sm transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-            [class.text-primary]="activeSection() === section.id"
-            [attr.aria-current]="activeSection() === section.id ? 'location' : null"
+            [fragment]="link.anchor"
+            class="flex h-11.5 items-center border-b border-border text-base focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+            [attr.aria-current]="activeAnchor() === link.anchor ? 'location' : null"
             (click)="closeMenu(false)"
-            >{{ section.label }}</a
+            >{{ link.label }}</a
           >
         }
       </nav>
     }
-    <div class="mt-2 grid grid-cols-2 gap-2">
-      <a cwButton variant="outline" size="lg" [href]="signInAddress" i18n="@@site.header.sign-in"
-        >Sign in</a
+    <div class="mt-4 grid grid-cols-2 gap-2">
+      <a cwButton variant="outline" [href]="signInAddress" i18n="@@site.header.sign-in">Sign in</a>
+      <a cwButton [href]="signUpAddress" i18n="@@site.header.create-workspace"
+        >Create a workspace</a
       >
-      <a cwButton size="lg" [href]="signUpAddress" i18n="@@site.header.get-started">Get started</a>
     </div>
   </div>
 </header>

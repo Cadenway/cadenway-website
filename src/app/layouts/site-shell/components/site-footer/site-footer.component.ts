@@ -3,21 +3,20 @@ import { RouterLink } from '@angular/router';
 import { CwLogo } from '@cadenway/ui/components/logo';
 
 import { DEFAULT_SITE_LOCALE, PageMetadata, SITE_LOCALES } from '@core/seo';
-import { WebappLinks } from '@core/webapp';
 import {
-  SITE_SECTIONS,
-  type SiteSection,
+  SITE_FOOTER_LINKS,
+  type SiteFooterLink,
 } from '../../constants/site-sections/site-sections.constants';
 
 /**
  * Component SiteFooter
  *
  * @description
- * Footer of every public page: the logo and tagline, link columns (home sections from
- * `SITE_SECTIONS`, a column hidden while it has none; the help page; the web application's sign-in
- * and sign-up; the privacy policy at `/privacy` and the terms at `/terms`, the paths the web
- * application links to), then the copyright line with the legal links and a language link to the
- * same page in the other locale. The language link names the other language in that language,
+ * Footer of every public page: the logo back to the home page, then three link columns: Product
+ * and Resources list home anchors from `SITE_FOOTER_LINKS` (Product is hidden while it has none),
+ * Resources ends with the help page, and Legal holds the privacy policy at `/privacy` and the terms
+ * at `/terms`, the paths the web application links to. The bottom line carries the copyright and a
+ * language link to the same page in the other locale. The language link names the other language in that language,
  * taken from the platform (`Intl.DisplayNames`), so no catalog carries it (`lang` and `hreflang`
  * carry its code), and is a plain link, since each locale is a separate build.
  */
@@ -40,52 +39,43 @@ export class SiteFooter {
   private readonly metadata: PageMetadata = inject(PageMetadata);
 
   /**
-   * Property productSections
+   * Property productLinks
    *
    * @description
-   * Home sections listed in the Product column.
+   * Home anchors listed in the Product column.
    *
-   * @type {readonly SiteSection[]}
+   * @type {readonly SiteFooterLink[]}
    * @readonly
    */
-  protected readonly productSections: readonly SiteSection[] = SITE_SECTIONS.filter(
-    (section: SiteSection) => section.footerColumn === 'product',
+  protected readonly productLinks: readonly SiteFooterLink[] = SITE_FOOTER_LINKS.filter(
+    (link: SiteFooterLink) => link.column === 'product',
   );
 
   /**
-   * Property resourceSections
+   * Property resourceLinks
    *
    * @description
-   * Home sections listed in the Resources column, before the help page.
+   * Home anchors listed in the Resources column, before the help page.
    *
-   * @type {readonly SiteSection[]}
+   * @type {readonly SiteFooterLink[]}
    * @readonly
    */
-  protected readonly resourceSections: readonly SiteSection[] = SITE_SECTIONS.filter(
-    (section: SiteSection) => section.footerColumn === 'resources',
+  protected readonly resourceLinks: readonly SiteFooterLink[] = SITE_FOOTER_LINKS.filter(
+    (link: SiteFooterLink) => link.column === 'resources',
   );
 
   /**
-   * Property signInAddress
+   * Property linkClass
    *
    * @description
-   * Sign-in screen of the web application, in the language of the page.
+   * Classes shared by the footer links: body text that turns to the primary color on hover, with a
+   * visible focus ring.
    *
    * @type {string}
    * @readonly
    */
-  protected readonly signInAddress: string = inject(WebappLinks).signInAddress();
-
-  /**
-   * Property signUpAddress
-   *
-   * @description
-   * Sign-up screen of the web application, in the language of the page.
-   *
-   * @type {string}
-   * @readonly
-   */
-  protected readonly signUpAddress: string = inject(WebappLinks).signUpAddress();
+  protected readonly linkClass: string =
+    'rounded-sm transition-colors hover:text-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none';
 
   /**
    * Property year

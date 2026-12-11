@@ -28,8 +28,8 @@ import { BrowserEnvironment } from '@core/browser';
 import { SiteTheme } from '@core/theme';
 import { WebappLinks } from '@core/webapp';
 import {
-  SITE_SECTIONS,
-  type SiteSection,
+  SITE_NAV_LINKS,
+  type SiteNavLink,
 } from '../../constants/site-sections/site-sections.constants';
 
 /**
@@ -37,16 +37,15 @@ import {
  *
  * @description
  * Sticky header of every public page: the logo back to the home page, the anchor navigation to the
- * home sections (`SITE_SECTIONS`, hidden while empty), the theme toggle, and the Sign in and Get
- * started links to the web application in the language of the page.
+ * home sections (`SITE_NAV_LINKS`, hidden while empty), the theme toggle, and the Sign in and
+ * Create a workspace links to the web application in the language of the page.
  *
  * Behavior after hydration, in the browser only:
- * - the header turns opaque once the page scrolls;
- * - on the home page, the link of the section in the middle of the viewport carries
- *   `aria-current="location"` (scroll-spy), observed again after each navigation;
+ * - on the home page, the link whose sections include the one crossing the middle of the viewport
+ *   carries `aria-current="location"` (scroll-spy), observed again after each navigation;
  * - the theme toggle names the theme it switches to, once `SiteTheme` knows the applied one.
  *
- * Below 768 px a menu button (`aria-expanded`, `aria-controls`) opens the same links in a panel.
+ * Below 1024 px a menu button (`aria-expanded`, `aria-controls`) opens the same links in a panel.
  * While it is open the page does not scroll; Escape closes it and returns the focus to the button,
  * following a link closes it, and widening the window past the breakpoint closes it.
  */
@@ -60,15 +59,15 @@ import {
 export class SiteHeader {
   // #region Properties
   /**
-   * Property sections
+   * Property navLinks
    *
    * @description
-   * Home sections of the anchor navigation.
+   * Entries of the anchor navigation.
    *
-   * @type {readonly SiteSection[]}
+   * @type {readonly SiteNavLink[]}
    * @readonly
    */
-  protected readonly sections: readonly SiteSection[] = SITE_SECTIONS;
+  protected readonly navLinks: readonly SiteNavLink[] = SITE_NAV_LINKS;
 
   /**
    * Property signInAddress
@@ -152,17 +151,6 @@ export class SiteHeader {
   protected readonly menuOpen: WritableSignal<boolean> = signal(false);
 
   /**
-   * Property scrolled
-   *
-   * @description
-   * Whether the page is scrolled past the top, which makes the header opaque.
-   *
-   * @type {WritableSignal<boolean>}
-   * @readonly
-   */
-  protected readonly scrolled: WritableSignal<boolean> = signal(false);
-
-  /**
    * Property activeSection
    *
    * @description
@@ -171,7 +159,26 @@ export class SiteHeader {
    * @type {WritableSignal<string | null>}
    * @readonly
    */
-  protected readonly activeSection: WritableSignal<string | null> = signal<string | null>(null);
+  private readonly activeSection: WritableSignal<string | null> = signal<string | null>(null);
+
+  /**
+   * Property activeAnchor
+   *
+   * @description
+   * Anchor of the navigation entry whose sections include the one in the middle of the viewport,
+   * or null.
+   *
+   * @type {Signal<string | null>}
+   * @readonly
+   */
+  protected readonly activeAnchor: Signal<string | null> = computed(() => {
+    const section: string | null = this.activeSection();
+    if (section === null) return null;
+    return (
+      this.navLinks.find((link: SiteNavLink): boolean => link.sections.includes(section))?.anchor ??
+      null
+    );
+  });
 
   /**
    * Property menuButton
@@ -251,12 +258,7 @@ export class SiteHeader {
       const view: Window | null = this.browser.window;
       if (!view) return;
       this.theme.sync();
-      const onScroll: () => void = (): void => {
-        this.scrolled.set(this.browser.scrollY() > 8);
-      };
-      onScroll();
-      view.addEventListener('scroll', onScroll, { passive: true });
-      const wide: MediaQueryList | null = this.browser.mediaQuery('(min-width: 768px)');
+      const wide: MediaQueryList | null = this.browser.mediaQuery('(min-width: 1024px)');
       const onWide: () => void = (): void => {
         if (wide?.matches) this.closeMenu(false);
       };
@@ -276,7 +278,6 @@ export class SiteHeader {
           );
         });
       destroyRef.onDestroy(() => {
-        view.removeEventListener('scroll', onScroll);
         wide?.removeEventListener('change', onWide);
         navigation.unsubscribe();
         this.spy?.disconnect();
@@ -344,15 +345,16 @@ export class SiteHeader {
    * Method observeSections
    *
    * @description
-   * Observes the home sections present on the page and marks the one crossing the middle of the
-   * viewport as current. On a page without them, no link is current.
+   * Observes the home sections of the navigation present on the page and records the one crossing
+   * the middle of the viewport. On a page without them, no link is current.
    */
   private observeSections(): void {
     this.spy?.disconnect();
     this.activeSection.set(null);
     if (!this.browser.isBrowser || typeof IntersectionObserver === 'undefined') return;
-    const elements: HTMLElement[] = this.sections
-      .map((section: SiteSection) => this.document.getElementById(section.id))
+    const elements: HTMLElement[] = this.navLinks
+      .flatMap((link: SiteNavLink) => link.sections)
+      .map((id: string) => this.document.getElementById(id))
       .filter((element: HTMLElement | null): element is HTMLElement => element !== null);
     if (elements.length === 0) return;
     const spy: IntersectionObserver = new IntersectionObserver(
