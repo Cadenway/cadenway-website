@@ -104,3 +104,22 @@ test('the priority and status pickers work from the keyboard after hydration', a
   await expect(section.locator('[aria-live="polite"]')).toHaveText('Waiting');
   await expect(section.getByText('Waiting for an outside answer')).toBeVisible();
 });
+
+test('the chosen priority stands apart by its border, not only by its fill', async ({ page }) => {
+  await page.goto('./');
+  const section = page.locator('section#statuses');
+  const pressed = section.locator('button[aria-pressed="true"]').filter({ hasText: 'Urgent' });
+  const other = section.getByRole('button', { name: 'Low' });
+
+  const color = (button: typeof pressed): Promise<{ border: string; text: string }> =>
+    button.evaluate((element: Element) => {
+      const style = getComputedStyle(element);
+      return { border: style.borderTopColor, text: style.color };
+    });
+  const chosen = await color(pressed);
+  await other.hover();
+  const hovered = await color(other);
+
+  expect(chosen.border).toBe(chosen.text);
+  expect(hovered.border).not.toBe(chosen.border);
+});

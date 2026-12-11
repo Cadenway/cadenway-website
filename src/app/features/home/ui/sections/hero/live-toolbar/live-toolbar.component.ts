@@ -32,7 +32,7 @@ import { LIVE_ONLINE, LIVE_PEOPLE, type LivePerson } from '../live-window/live-w
   ],
   host: {
     class:
-      'flex h-12 items-center gap-3.5 border-b border-line pr-2.5 pl-3.5 min-[760px]:pr-3.5 min-[760px]:pl-4.5',
+      'flex min-h-12 items-center gap-3.5 border-b border-line py-1.5 pr-2.5 pl-3.5 min-[760px]:pr-3.5 min-[760px]:pl-4.5',
   },
   templateUrl: './live-toolbar.component.html',
 })
