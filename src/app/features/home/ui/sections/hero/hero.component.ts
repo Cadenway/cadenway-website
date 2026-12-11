@@ -1,15 +1,17 @@
 import { CurrencyPipe, formatNumber } from '@angular/common';
-import { Component, inject, LOCALE_ID } from '@angular/core';
+import { Component, inject, LOCALE_ID, signal, type WritableSignal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { CwButton } from '@cadenway/ui/components/button';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { phosphorArrowRightBold } from '@ng-icons/phosphor-icons/bold';
+import { phosphorArrowRightBold, phosphorPulseBold } from '@ng-icons/phosphor-icons/bold';
 
 import { WebappLinks } from '@core/webapp';
 import {
   PLAN_CATALOG,
   type PlanPrice,
 } from '../../../constants/plan-catalog/plan-catalog.constants';
+import { HomeLiveSidebar } from './live-sidebar/live-sidebar.component';
+import { HomeLiveToolbar } from './live-toolbar/live-toolbar.component';
 import { HomeLiveWindow } from './live-window/live-window.component';
 
 /**
@@ -20,16 +22,19 @@ import { HomeLiveWindow } from './live-window/live-window.component';
  * to create a free workspace in the web application, a link to the views section, the fine print
  * on prices and the live app window.
  *
- * The heading is the largest contentful paint and has no entrance animation. The text is static
- * and hydrates with the page; the app window sits in a `@defer (hydrate on viewport)` block whose
- * prerendered HTML shows the window at rest, so its chunk loads only once the window is in view.
+ * The heading is the largest contentful paint and has no entrance animation. The text and the app
+ * window's frame (a visually hidden `figcaption`, the decorative sidebar, the toolbar with the
+ * pause button and the feed heading) hydrate with the page. Only the live list and feed sit in a
+ * `@defer (hydrate on viewport)` block, whose prerendered HTML shows them at rest. The hero owns the
+ * paused state: the toolbar toggles it and the live window reads it, so a press on the pause button
+ * applies at once, even while the live window's chunk is still loading.
  * The fine print reads the free seat limit and the Team prices from `PLAN_CATALOG` and formats the
  * euro amounts for the locale of the build ("€5" in English, "5 €" in French).
  */
 @Component({
   selector: 'cw-home-hero',
-  imports: [CwButton, HomeLiveWindow, NgIcon, RouterLink],
-  providers: [provideIcons({ phosphorArrowRightBold })],
+  imports: [CwButton, HomeLiveSidebar, HomeLiveToolbar, HomeLiveWindow, NgIcon, RouterLink],
+  providers: [provideIcons({ phosphorArrowRightBold, phosphorPulseBold })],
   templateUrl: './hero.component.html',
 })
 export class HomeHero {
@@ -55,6 +60,17 @@ export class HomeHero {
    * @readonly
    */
   protected readonly signUpAddress: string = inject(WebappLinks).signUpAddress();
+
+  /**
+   * Property paused
+   *
+   * @description
+   * Whether the visitor paused the live demo with the toolbar's pause button.
+   *
+   * @type {WritableSignal<boolean>}
+   * @readonly
+   */
+  protected readonly paused: WritableSignal<boolean> = signal<boolean>(false);
 
   /**
    * Property finePrint

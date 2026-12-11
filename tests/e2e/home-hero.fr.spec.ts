@@ -59,20 +59,19 @@ test('the French window names its changes and its pause button in French', async
   );
 });
 
-// The window hydrates on viewport: a short viewport keeps it below the fold until the click wakes it
-// (see expectEarlyClickAppliedOnce).
-test.describe('before hydration', () => {
-  test.use({ viewport: { width: 1280, height: 300 } });
-
-  test('a click on the French pause button before the window hydrates is replayed once', async ({
-    page,
-  }) => {
-    await expectEarlyClickAppliedOnce(page, {
-      path: './',
-      component: 'cw-home-live-window',
-      control: 'button[aria-pressed]',
-      attribute: 'aria-pressed',
-      value: 'true',
-    });
+test('a click on the French pause button before the window hydrates is applied once, and the window stays still', async ({
+  page,
+}) => {
+  await expectEarlyClickAppliedOnce(page, {
+    path: './',
+    component: 'cw-home-live-window',
+    control: 'figure button[aria-pressed]',
+    attribute: 'aria-pressed',
+    value: 'true',
   });
+
+  const live = page.locator('cw-home-live-window');
+  const frame = await live.innerText();
+  await page.waitForTimeout(2_700);
+  expect(await live.innerText(), 'the paused window does not advance').toBe(frame);
 });

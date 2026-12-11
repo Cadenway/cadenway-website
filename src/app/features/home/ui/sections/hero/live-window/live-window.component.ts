@@ -3,47 +3,31 @@ import {
   Component,
   computed,
   DestroyRef,
+  effect,
   ElementRef,
   inject,
+  input,
+  type InputSignal,
   signal,
   type Signal,
-  viewChild,
+  untracked,
   type WritableSignal,
 } from '@angular/core';
 import { CwAvatar, CwAvatarGroup } from '@cadenway/ui/components/avatar';
-import { CwButton } from '@cadenway/ui/components/button';
 import { CwPriorityIcon } from '@cadenway/ui/components/priority-icon';
 import { CwStatusIcon } from '@cadenway/ui/components/status-icon';
-import { NgIcon, provideIcons } from '@ng-icons/core';
-import {
-  phosphorChartBarHorizontalBold,
-  phosphorChatsCircleBold,
-  phosphorCheckSquareBold,
-  phosphorFileTextBold,
-  phosphorHouseBold,
-  phosphorKanbanBold,
-  phosphorListBulletsBold,
-  phosphorMegaphoneBold,
-  phosphorPulseBold,
-  phosphorRocketBold,
-  phosphorTrayBold,
-} from '@ng-icons/phosphor-icons/bold';
 
 import { BrowserEnvironment, BrowserTimers } from '@core/browser';
 import {
   LIVE_CHANGES,
   LIVE_EARLIER_ACTIVITY,
   LIVE_GROUP_ORDER,
-  LIVE_ONLINE,
   LIVE_PEOPLE,
   LIVE_SETTLED_STEP,
-  LIVE_SHORTCUTS,
-  LIVE_SPACES,
   LIVE_STATUS_LABELS,
   LIVE_STEP_MS,
   LIVE_STEPS,
   LIVE_TASKS,
-  type LiveNavItem,
   type LivePerson,
   type LiveStatus,
   type LiveTask,
@@ -226,41 +210,30 @@ interface LiveFeedEntry {
  * Component HomeLiveWindow
  *
  * @description
- * The app window of the hero (`figure`): a sidebar, a toolbar with the breadcrumb, view tabs, the
- * teammates online and a pause button, the sprint 14 list grouped by status and the activity feed.
- * Three status changes made by teammates replay in a loop of `LIVE_STEPS` steps, one step every
- * `LIVE_STEP_MS`: on an odd step the teammate's cursor sits on the row being changed, on the next
- * step the change is applied (the row moves to its new group and its icon morphs) and enters the
- * feed as "just now", then ages by the step duration.
+ * The live part of the hero's app window, both columns decorative (`aria-hidden`): the sprint 14
+ * list grouped by status and, from 1100 px wide, the activity feed. Three status changes made by
+ * teammates replay in a loop of `LIVE_STEPS` steps, one step every `LIVE_STEP_MS`: on an odd step
+ * the teammate's cursor sits on the row being changed, on the next step the change is applied (the
+ * row moves to its new group and its icon morphs) and enters the feed as "just now", then ages by
+ * the step duration.
  *
- * Everything but the pause button is decorative (`aria-hidden`); a visually hidden `figcaption`
- * describes the demo. The prerendered HTML and the first browser render show step 0. After
- * hydration, in the browser, the loop runs only while the figure is in the viewport and the pause
- * button is not pressed, and skips its ticks while the document is hidden. When the visitor asks to
- * reduce motion (at load or later), the timer stops and the window shows the settled step
- * `LIVE_SETTLED_STEP` (every change applied, no cursor, no icon morph, entries "3 min ago"), and
- * the pause button is hidden; the loop resumes from there if the preference is withdrawn. The pause
- * button carries `aria-pressed` and names the action it performs.
+ * The hero defers this component (`hydrate on viewport`); the pause button lives in the hero's
+ * toolbar, which hydrates with the page, and reaches the loop through the `paused` input. The
+ * prerendered HTML and the first browser render show step 0. After hydration, in the browser, the
+ * loop runs only while the surrounding `figure` is in the viewport and `paused` is false, and skips
+ * its ticks while the document is hidden. When the visitor asks to reduce motion (at load or later),
+ * the timer stops and the window shows the settled step `LIVE_SETTLED_STEP` (every change applied,
+ * no cursor, no icon morph, entries "3 min ago"); the loop resumes from there if the preference is
+ * withdrawn.
  */
 @Component({
   selector: 'cw-home-live-window',
-  imports: [CwAvatar, CwAvatarGroup, CwButton, CwPriorityIcon, CwStatusIcon, NgIcon],
-  providers: [
-    BrowserTimers,
-    provideIcons({
-      phosphorChartBarHorizontalBold,
-      phosphorChatsCircleBold,
-      phosphorCheckSquareBold,
-      phosphorFileTextBold,
-      phosphorHouseBold,
-      phosphorKanbanBold,
-      phosphorListBulletsBold,
-      phosphorMegaphoneBold,
-      phosphorPulseBold,
-      phosphorRocketBold,
-      phosphorTrayBold,
-    }),
-  ],
+  imports: [CwAvatar, CwAvatarGroup, CwPriorityIcon, CwStatusIcon],
+  providers: [BrowserTimers],
+  host: {
+    class:
+      'grid min-h-0 grid-cols-[minmax(0,1fr)] min-[760px]:flex-1 min-[1100px]:grid-cols-[minmax(0,1fr)_272px]',
+  },
   templateUrl: './live-window.component.html',
 })
 export class HomeLiveWindow {
@@ -300,16 +273,16 @@ export class HomeLiveWindow {
   private readonly destroyRef: DestroyRef = inject(DestroyRef);
 
   /**
-   * Property figure
+   * Property host
    *
    * @description
-   * The window element, observed to run the loop only while it is in the viewport.
+   * Element of this component, whose surrounding `figure` is observed to run the loop only while it
+   * is in the viewport.
    *
-   * @type {Signal<ElementRef<HTMLElement>>}
+   * @type {ElementRef<HTMLElement>}
    * @readonly
    */
-  private readonly figure: Signal<ElementRef<HTMLElement>> =
-    viewChild.required<ElementRef<HTMLElement>>('figure');
+  private readonly host: ElementRef<HTMLElement> = inject<ElementRef<HTMLElement>>(ElementRef);
 
   /**
    * Property step
@@ -326,12 +299,13 @@ export class HomeLiveWindow {
    * Property paused
    *
    * @description
-   * Whether the visitor paused the loop with the pause button.
+   * Whether the visitor paused the loop with the toolbar's pause button; the loop stops on the step
+   * it shows and resumes from there.
    *
-   * @type {WritableSignal<boolean>}
+   * @type {InputSignal<boolean>}
    * @readonly
    */
-  protected readonly paused: WritableSignal<boolean> = signal<boolean>(false);
+  public readonly paused: InputSignal<boolean> = input<boolean>(false);
 
   /**
    * Property settled
@@ -363,67 +337,6 @@ export class HomeLiveWindow {
    * @type {boolean}
    */
   private running: boolean = false;
-
-  /**
-   * Property shortcuts
-   *
-   * @description
-   * Personal entries of the sidebar.
-   *
-   * @type {readonly LiveNavItem[]}
-   * @readonly
-   */
-  protected readonly shortcuts: readonly LiveNavItem[] = LIVE_SHORTCUTS;
-
-  /**
-   * Property spaces
-   *
-   * @description
-   * Spaces and lists of the sidebar.
-   *
-   * @type {readonly LiveNavItem[]}
-   * @readonly
-   */
-  protected readonly spaces: readonly LiveNavItem[] = LIVE_SPACES;
-
-  /**
-   * Property online
-   *
-   * @description
-   * Teammates shown online in the toolbar.
-   *
-   * @type {readonly LivePerson[]}
-   * @readonly
-   */
-  protected readonly online: readonly LivePerson[] = LIVE_ONLINE.map((id) => LIVE_PEOPLE[id]);
-
-  /**
-   * Property onlineLabels
-   *
-   * @description
-   * Translated presence word of the online avatars' tooltip.
-   *
-   * @type {{ readonly online: string }}
-   * @readonly
-   */
-  protected readonly onlineLabels: { readonly online: string } = {
-    online: $localize`:@@home.hero.online:online`,
-  };
-
-  /**
-   * Property pauseLabel
-   *
-   * @description
-   * Name of the pause button: the action a press performs.
-   *
-   * @type {Signal<string>}
-   * @readonly
-   */
-  protected readonly pauseLabel: Signal<string> = computed(() =>
-    this.paused()
-      ? $localize`:@@home.hero.resume:Resume the animation`
-      : $localize`:@@home.hero.pause:Pause`,
-  );
 
   /**
    * Property groups
@@ -512,11 +425,18 @@ export class HomeLiveWindow {
    *
    * @description
    * After the first browser render, follows the motion preference and the figure's visibility in
-   * the viewport, which decide whether the loop runs. Prerender schedules nothing.
+   * the viewport, which decide whether the loop runs, and starts or stops the loop whenever
+   * `paused` changes. Prerender schedules nothing: the figure is never in view there.
    *
    * @constructor
    */
   public constructor() {
+    effect(() => {
+      this.paused();
+      untracked(() => {
+        this.sync();
+      });
+    });
     afterNextRender(() => {
       this.followMotionPreference();
       this.followViewport();
@@ -526,17 +446,6 @@ export class HomeLiveWindow {
   // #endregion
 
   // #region Methods
-  /**
-   * Method togglePause
-   *
-   * @description
-   * Pauses the loop, or resumes it from the step it stopped on.
-   */
-  protected togglePause(): void {
-    this.paused.update((paused) => !paused);
-    this.sync();
-  }
-
   /**
    * Method followMotionPreference
    *
@@ -594,7 +503,7 @@ export class HomeLiveWindow {
       this.inView = latest.isIntersecting;
       this.sync();
     });
-    observer.observe(this.figure().nativeElement);
+    observer.observe(this.host.nativeElement.closest('figure') ?? this.host.nativeElement);
     this.destroyRef.onDestroy(() => {
       observer.disconnect();
     });

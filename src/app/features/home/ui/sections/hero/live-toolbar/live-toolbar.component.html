@@ -1,0 +1,48 @@
+<span class="flex items-center gap-1.75 font-semibold whitespace-nowrap" aria-hidden="true">
+  <span i18n="@@home.hero.space.product">Product</span>
+  <span class="font-normal text-muted-foreground">/</span>
+  <span i18n="@@home.hero.space.sprint-14">Sprint 14</span>
+</span>
+<span class="hidden gap-0.5 min-[760px]:flex" aria-hidden="true">
+  <span
+    class="inline-flex h-7 items-center gap-1.5 rounded-[7px] bg-selected px-2.25 font-medium text-foreground"
+    ><ng-icon name="phosphorListBulletsBold" size="1rem" /><span i18n="@@home.hero.tab.list"
+      >List</span
+    ></span
+  >
+  <span class="inline-flex h-7 items-center gap-1.5 rounded-[7px] px-2.25 text-muted-foreground"
+    ><ng-icon name="phosphorKanbanBold" size="1rem" /><span i18n="@@home.hero.tab.board"
+      >Board</span
+    ></span
+  >
+  <span class="inline-flex h-7 items-center gap-1.5 rounded-[7px] px-2.25 text-muted-foreground"
+    ><ng-icon name="phosphorChartBarHorizontalBold" size="1rem" /><span i18n="@@home.hero.tab.gantt"
+      >Gantt</span
+    ></span
+  >
+</span>
+<span class="ml-auto flex items-center gap-3">
+  <span class="hidden min-[760px]:flex" aria-hidden="true">
+    <cw-avatar-group size="xs" [max]="online.length">
+      @for (person of online; track person.name) {
+        <cw-avatar
+          presence="online"
+          [name]="person.name"
+          [labels]="onlineLabels"
+          [class]="person.avatarClass"
+        />
+      }
+    </cw-avatar-group>
+  </span>
+  <button
+    cwButton
+    variant="outline"
+    size="sm"
+    type="button"
+    class="border-line! text-xs! text-muted-foreground hover:border-line-strong! hover:text-foreground motion-reduce:hidden!"
+    [attr.aria-pressed]="paused()"
+    (click)="togglePause()"
+  >
+    {{ pauseLabel() }}
+  </button>
+</span>

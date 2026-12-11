@@ -174,25 +174,24 @@ export async function holdComponentChunk(
  * Function expectEarlyClickAppliedOnce
  *
  * @description
- * Checks event replay on a deferred section: with the chunk of `component` held, the page loads and
- * hydrates around the still dehydrated block, the test keeps the prerendered `component` host and
- * `control` nodes, and clicks the control once, before the component's code exists. That click is
- * what wakes the block: the chunk is requested, and the control must not change while it is held.
- * Once the chunk is released, the control must reach the expected attribute value (the click was
- * replayed) and keep it a moment later (it was applied exactly once: a second application would
- * undo a toggle), and both nodes must be the prerendered ones (hydration kept the DOM instead of
- * rendering it again). Any console error, `NG0xxx` message or uncaught error fails the check.
+ * Checks a control that drives a deferred section: with the chunk of `component` held, the page
+ * loads and hydrates around the still dehydrated block, whose viewport trigger then asks for the
+ * chunk. The test keeps the prerendered `component` host and `control` nodes and clicks the control
+ * once while the chunk is still held. The control hydrates with the page, outside the block, so the
+ * click must apply at once. Once the chunk is released and the block hydrated, the control must
+ * keep the expected attribute value (the click was applied exactly once: a second application,
+ * such as a late replay, would undo a toggle), and both nodes must be the prerendered ones
+ * (hydration kept the DOM instead of rendering it again). Any console error, `NG0xxx` message or
+ * uncaught error fails the check.
  *
- * The block must not have started hydrating before the click: Angular 22 replays a click on a
- * dehydrated block only when that click starts its hydration, and drops one that lands while
- * another trigger's hydration is in flight. For a block that hydrates on viewport, the caller
- * therefore keeps it below the fold (a short viewport) and the click is dispatched without
- * scrolling.
+ * The control stays out of the `@defer` block on purpose: Angular 22 replays a click on a
+ * dehydrated block only when that click starts the block's hydration, and drops one that lands
+ * while another trigger's hydration is in flight, as a viewport trigger's is for a section in view.
  *
  * @param {Page} page - The Playwright page, pointed at a locale build.
  * @param {{ path: string; component: string; control: string; attribute: string; value: string }} check -
- *   The page path, the deferred component's selector, a CSS selector of the control inside it, and
- *   the attribute and value one click gives the control.
+ *   The page path, the deferred component's selector, a CSS selector of the control that drives it,
+ *   and the attribute and value one click gives the control.
  * @returns {Promise<void>} Resolves once checked.
  */
 export async function expectEarlyClickAppliedOnce(
@@ -205,10 +204,6 @@ export async function expectEarlyClickAppliedOnce(
   });
   page.on('pageerror', (error) => errors.push(error.message));
   const chunk = await holdComponentChunk(page, check.component);
-  let requested = false;
-  void chunk.requested.then(() => {
-    requested = true;
-  });
 
   await page.goto(check.path);
   await page.waitForFunction(() => {
@@ -219,8 +214,8 @@ export async function expectEarlyClickAppliedOnce(
       Object.values(contracts).every((contract) => contract === undefined)
     );
   });
-  expect(requested, 'the block has not started hydrating before the click').toBe(false);
-  const selectors = { host: check.component, control: `${check.component} ${check.control}` };
+  await chunk.requested;
+  const selectors = { host: check.component, control: check.control };
   await page.evaluate((keep: { host: string; control: string }) => {
     const store = window as unknown as { prerenderedNodes?: (Element | null)[] };
     store.prerenderedNodes = [
@@ -231,14 +226,14 @@ export async function expectEarlyClickAppliedOnce(
   const control = page.locator(selectors.control);
   expect(await control.getAttribute(check.attribute)).not.toBe(check.value);
 
-  await control.dispatchEvent('click');
-  await chunk.requested;
-  expect(await control.getAttribute(check.attribute), 'nothing applies while held').not.toBe(
+  await control.click();
+  await expect(control, 'the click applies while the chunk is held').toHaveAttribute(
+    check.attribute,
     check.value,
   );
   chunk.release();
 
-  await expect(control).toHaveAttribute(check.attribute, check.value);
+  await page.waitForLoadState('networkidle');
   await page.waitForTimeout(500);
   await expect(control).toHaveAttribute(check.attribute, check.value);
   expect(
