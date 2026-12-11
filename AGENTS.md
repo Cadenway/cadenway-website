@@ -10,7 +10,8 @@ the skills relevant to the task.
   `VitrineMobile.dc.html` or `Legal.dc.html`) or the live mockup and its integration guide section.
 - For home page changes, use `cw-website-sections` for section order and calculator limits. Stop
   scroll reveals and the demo under `prefers-reduced-motion` as required by the sections rule.
-  Prices and limits come from the billing catalog; see the
+  Limits come from the billing catalog; check displayed prices against the target environment's
+  active Billing offers before a release shows them. See the
   [pricing notes](docs/integration.md#public-site-boundaries).
 - For ownership decisions, consult the website section of the repositories document.
 - Get versions and scripts from `package.json`. Keep version declarations there.
@@ -21,8 +22,9 @@ The public site prerenders every Vitrine and Legal route. See the
 [deployment and target structure](docs/architecture.md#purpose-and-target-structure)
 and check the checkout for available files and commands.
 
-The published prices and limits are those of the billing catalog in cadenway-api-contracts
-(`components/billing-plans.yaml`): the free plan holds 10 members and 5 GB.
+The published limits are those of the billing catalog in cadenway-api-contracts
+(`components/billing-plans.yaml`): the free plan holds 10 members and 5 GB. Prices are read from the
+active Stripe prices by Billing; the catalog's amounts are examples.
 
 ## Language
 
