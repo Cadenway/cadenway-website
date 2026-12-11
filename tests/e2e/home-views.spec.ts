@@ -24,6 +24,7 @@ test.describe('without JavaScript', () => {
     const panel = section.getByRole('tabpanel', { name: 'List' });
     await expect(panel).toContainText('Redesign the SSO sign-in screen');
     await expect(panel).toContainText('In progress');
+    await expect(section.locator('cw-home-views-loading, cw-home-views-error')).toHaveCount(0);
     await expect(section).toContainText(
       'Also in every space: a public request form, the activity feed and the timesheet.',
     );
@@ -302,6 +303,32 @@ test('a workload day opens on the tasks behind its hours', async ({ page }) => {
   await expect(popover).toContainText('Regenerate MFA backup codes');
   await expect(popover).toContainText('10 h');
   await expect(popover).not.toContainText('No task that day.');
+});
+
+test('a view whose chunk fails to load says so and reloads the page on demand', async ({
+  page,
+}) => {
+  await page.goto('./');
+  await page.waitForLoadState('networkidle');
+  const list = page.getByRole('tab', { name: 'List' });
+  await list.click();
+  await page.waitForLoadState('networkidle');
+  await page.route('**/*.js', (route) => route.abort('internetdisconnected'));
+
+  await page.getByRole('tab', { name: 'Board' }).click();
+  const board = page.getByRole('tabpanel', { name: 'Board' });
+  const error = board.getByRole('alert');
+
+  await expect(error).toContainText('This view could not load');
+  await expect(error).toContainText('Reload the page to see the demo.');
+  await expect(board.locator('cw-kanban')).toHaveCount(0);
+  const reload = error.getByRole('button', { name: 'Reload the page' });
+  await expect(reload).toBeVisible();
+
+  await page.unroute('**/*.js');
+  await Promise.all([page.waitForEvent('load'), reload.click()]);
+  await expect(list).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('alert')).toHaveCount(0);
 });
 
 test.describe('on a phone', () => {

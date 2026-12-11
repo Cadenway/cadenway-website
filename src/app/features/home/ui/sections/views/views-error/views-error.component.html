@@ -1,0 +1,18 @@
+<cw-empty size="sm">
+  <cw-empty-header>
+    <cw-empty-media tone="destructive">
+      <ng-icon name="phosphorWarningCircleBold" aria-hidden="true" />
+    </cw-empty-media>
+    <cw-empty-title i18n="@@home.views.error.title">This view could not load</cw-empty-title>
+    <cw-empty-description i18n="@@home.views.error.description"
+      >The connection may have dropped, or the site was updated since this page opened. Reload the
+      page to see the demo.</cw-empty-description
+    >
+  </cw-empty-header>
+  <cw-empty-content>
+    <button cwButton variant="outline" type="button" (click)="reload()">
+      <ng-icon name="phosphorArrowClockwiseBold" aria-hidden="true" />
+      <ng-container i18n="@@home.views.error.reload">Reload the page</ng-container>
+    </button>
+  </cw-empty-content>
+</cw-empty>

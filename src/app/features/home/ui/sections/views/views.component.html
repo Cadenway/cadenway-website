@@ -108,6 +108,13 @@
               @if (selected() === 'board') {
                 @defer (on immediate) {
                   <cw-home-views-board [class.motion-safe:animate-fade-in]="switched()" />
+                } @loading (after 300ms; minimum 400ms) {
+                  <cw-home-views-loading
+                    i18n-label="@@home.views.board.loading"
+                    label="Loading the board"
+                  />
+                } @error {
+                  <cw-home-views-error />
                 }
               }
             </cw-tab-panel>
@@ -115,6 +122,13 @@
               @if (selected() === 'calendar') {
                 @defer (on immediate) {
                   <cw-home-views-calendar [class.motion-safe:animate-fade-in]="switched()" />
+                } @loading (after 300ms; minimum 400ms) {
+                  <cw-home-views-loading
+                    i18n-label="@@home.views.calendar.loading"
+                    label="Loading the calendar"
+                  />
+                } @error {
+                  <cw-home-views-error />
                 }
               }
             </cw-tab-panel>
@@ -122,6 +136,13 @@
               @if (selected() === 'gantt') {
                 @defer (on immediate) {
                   <cw-home-views-gantt [class.motion-safe:animate-fade-in]="switched()" />
+                } @loading (after 300ms; minimum 400ms) {
+                  <cw-home-views-loading
+                    i18n-label="@@home.views.gantt.loading"
+                    label="Loading the Gantt chart"
+                  />
+                } @error {
+                  <cw-home-views-error />
                 }
               }
             </cw-tab-panel>
@@ -129,6 +150,13 @@
               @if (selected() === 'workload') {
                 @defer (on immediate) {
                   <cw-home-views-workload [class.motion-safe:animate-fade-in]="switched()" />
+                } @loading (after 300ms; minimum 400ms) {
+                  <cw-home-views-loading
+                    i18n-label="@@home.views.workload.loading"
+                    label="Loading the workload"
+                  />
+                } @error {
+                  <cw-home-views-error />
                 }
               }
             </cw-tab-panel>

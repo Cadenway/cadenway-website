@@ -35,7 +35,9 @@ import {
 
 import { HomeViewsBoard } from './views-board/views-board.component';
 import { HomeViewsCalendar } from './views-calendar/views-calendar.component';
+import { HomeViewsError } from './views-error/views-error.component';
 import { HomeViewsGantt } from './views-gantt/views-gantt.component';
+import { HomeViewsLoading } from './views-loading/views-loading.component';
 import { HomeViewsWorkload } from './views-workload/views-workload.component';
 import {
   HOME_VIEW_TABS,
@@ -65,7 +67,9 @@ import {
  * calendar, the Gantt and the workload are drawn by the `cw-kanban`, `cw-calendar-view`,
  * `cw-timeline` and `cw-heat-grid` bricks, each in a component loaded on its own when its tab is
  * first opened; the list composes the status, priority, badge and avatar bricks and the sheet is a
- * native `cwTable`. A view switch fades the new view in, unless motion is reduced; no timer runs.
+ * native `cwTable`. A view whose chunk takes over 300 ms shows a skeleton; one whose chunk fails
+ * shows an error with a button that reloads the page. A view switch fades the new view in, unless
+ * motion is reduced; no timer runs.
  *
  * The section gives every brick inside it the page's locale and the demo's status and priority
  * names, so dates and words follow the build's language.
@@ -92,7 +96,9 @@ import {
     CwTabsList,
     HomeViewsBoard,
     HomeViewsCalendar,
+    HomeViewsError,
     HomeViewsGantt,
+    HomeViewsLoading,
     HomeViewsWorkload,
     NgIcon,
   ],
