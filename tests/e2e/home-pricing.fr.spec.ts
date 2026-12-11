@@ -62,12 +62,34 @@ test.describe('without JavaScript', () => {
     const table = page
       .locator('#compare')
       .getByRole('table', { name: fr('home.pricing.compare.table') });
+    await expect(page.locator('#compare h3')).toHaveText(fr('home.pricing.compare.title'));
     await expect(
-      table.getByRole('row', { name: new RegExp(`^${fr('home.pricing.compare.api-calls')}`, 'u') }),
-    ).toContainText('10 000');
+      table
+        .getByRole('row', { name: new RegExp(`^${fr('home.pricing.compare.entry-price')}`, 'u') })
+        .getByRole('cell')
+        .first(),
+    ).toHaveText(
+      fr('home.pricing.compare.plan-price')
+        .replace('{$PLAN}', 'Pro')
+        .replace('{$PRICE}', euros('5')),
+    );
     await expect(
-      table.getByRole('row', { name: new RegExp(`^${fr('home.pricing.compare.storage')}`, 'u') }),
-    ).toContainText(fr('home.pricing.unit.terabytes').replace('{$AMOUNT}', '1'));
+      table
+        .getByRole('row', { name: new RegExp(`^${fr('home.pricing.compare.free-storage')}`, 'u') })
+        .getByRole('cell'),
+    ).toHaveText([
+      fr('home.pricing.unit.gigabytes').replace('{$AMOUNT}', '5'),
+      fr('home.pricing.compare.free-storage.linear'),
+      fr('home.pricing.compare.free-storage.clickup'),
+    ]);
+    await expect(page.locator('#home-pricing-compare-footnote')).toContainText(
+      fr('home.pricing.compare.footnote').split('{$DATE}')[0] ?? '',
+    );
+    await expect(
+      page.locator('#compare').getByRole('link', {
+        name: fr('home.pricing.compare.source.linear-pricing'),
+      }),
+    ).toHaveAttribute('href', 'https://linear.app/pricing');
     await expect(page.getByText(fr('home.pricing.note'))).toBeVisible();
 
     const footer = page.getByRole('contentinfo');

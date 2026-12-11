@@ -2,7 +2,7 @@ import { registerLocaleData } from '@angular/common';
 import localeFr from '@angular/common/locales/fr';
 import { LOCALE_ID } from '@angular/core';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
-import { afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { HomeFaqAccordion } from './faq-accordion.component';
 import { HOME_FAQ_ENTRIES } from './faq-accordion.constants';
@@ -26,17 +26,62 @@ async function accordionIn(
 }
 
 /**
- * Function disclosures
+ * Function items
  *
  * @description
- * Lists the disclosures of the accordion, one per question, in page order.
+ * Lists the accordion items, one per question, in page order.
  *
  * @param {ComponentFixture<HomeFaqAccordion>} fixture - The accordion fixture.
- * @returns {HTMLDetailsElement[]} The `details` elements.
+ * @returns {HTMLElement[]} The `cw-accordion-item` elements.
  */
-function disclosures(fixture: ComponentFixture<HomeFaqAccordion>): HTMLDetailsElement[] {
+function items(fixture: ComponentFixture<HomeFaqAccordion>): HTMLElement[] {
   return Array.from(
-    (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLDetailsElement>('details'),
+    (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLElement>('cw-accordion-item'),
+  );
+}
+
+/**
+ * Function trigger
+ *
+ * @description
+ * Returns the question button of an item.
+ *
+ * @param {HTMLElement} item - The item of a question.
+ * @returns {HTMLButtonElement} The trigger.
+ */
+function trigger(item: HTMLElement): HTMLButtonElement {
+  const button: HTMLButtonElement | null = item.querySelector('h3 > button');
+  if (button === null) throw new Error(`No trigger in ${item.id}.`);
+  return button;
+}
+
+/**
+ * Function settled
+ *
+ * @description
+ * Waits past two readings of the scroll position, after which the accordion has closed the answers
+ * it closes once the page settles, then for the fixture to be stable.
+ *
+ * @param {ComponentFixture<HomeFaqAccordion>} fixture - The accordion fixture.
+ * @returns {Promise<void>} Resolves once settled.
+ */
+async function settled(fixture: ComponentFixture<HomeFaqAccordion>): Promise<void> {
+  await new Promise<void>((resolve) => setTimeout(resolve, 400));
+  await fixture.whenStable();
+}
+
+/**
+ * Function expanded
+ *
+ * @description
+ * Whether each question of the accordion is open, in page order.
+ *
+ * @param {ComponentFixture<HomeFaqAccordion>} fixture - The accordion fixture.
+ * @returns {boolean[]} One flag per question.
+ */
+function expanded(fixture: ComponentFixture<HomeFaqAccordion>): boolean[] {
+  return items(fixture).map(
+    (item: HTMLElement) => trigger(item).getAttribute('aria-expanded') === 'true',
   );
 }
 
@@ -44,13 +89,15 @@ function disclosures(fixture: ComponentFixture<HomeFaqAccordion>): HTMLDetailsEl
  * Function answerText
  *
  * @description
- * Reads the answer of a disclosure, with its whitespace collapsed.
+ * Reads the answer of an item, with its whitespace collapsed.
  *
- * @param {HTMLDetailsElement} disclosure - The disclosure of a question.
+ * @param {HTMLElement} item - The item of a question.
  * @returns {string} The answer text.
  */
-function answerText(disclosure: HTMLDetailsElement): string {
-  return (disclosure.querySelector(':scope > div')?.textContent ?? '').trim().replace(/\s+/gu, ' ');
+function answerText(item: HTMLElement): string {
+  return (item.querySelector('[id^="home-faq-answer-"]')?.textContent ?? '')
+    .trim()
+    .replace(/\s+/gu, ' ');
 }
 
 describe('HomeFaqAccordion', () => {
@@ -60,17 +107,15 @@ describe('HomeFaqAccordion', () => {
 
   afterEach(() => {
     TestBed.resetTestingModule();
+    vi.restoreAllMocks();
+    window.location.hash = '';
   });
 
-  it('puts each question in the h3 of a summary, in disclosures that share one name', async () => {
+  it('puts each question in a trigger button inside an h3 of the accordion brick', async () => {
     const fixture: ComponentFixture<HomeFaqAccordion> = await accordionIn();
-    const items: HTMLDetailsElement[] = disclosures(fixture);
+    const questions: HTMLElement[] = items(fixture);
 
-    expect(
-      items.map((item: HTMLDetailsElement) =>
-        item.querySelector(':scope > summary > h3')?.textContent.trim(),
-      ),
-    ).toEqual([
+    expect(questions.map((item: HTMLElement) => trigger(item).textContent.trim())).toEqual([
       'Is the Free plan really free?',
       'How are members counted?',
       'Can I import my existing projects?',
@@ -78,31 +123,122 @@ describe('HomeFaqAccordion', () => {
       'Monthly or yearly, what’s the difference?',
       'Can I stop whenever I want?',
     ]);
-    expect(items).toHaveLength(HOME_FAQ_ENTRIES.length);
-    for (const item of items) {
-      expect(item.getAttribute('name')).toBe('home-faq');
-      expect(item.querySelector('summary ng-icon')?.getAttribute('aria-hidden')).toBe('true');
-      expect(item.querySelector('summary ng-icon')?.className).toContain('group-open:rotate-45');
-    }
+    expect(questions).toHaveLength(HOME_FAQ_ENTRIES.length);
+    questions.forEach((item: HTMLElement, index: number) => {
+      const entry: string = HOME_FAQ_ENTRIES[index] ?? '';
+      expect(item.id).toBe(`home-faq-${entry}`);
+      expect(item.querySelector(`#home-faq-question-${entry}`)?.closest('button')).toBe(
+        trigger(item),
+      );
+      expect(item.querySelector(`#home-faq-answer-${entry}`)?.closest('[role="region"]')).not.toBe(
+        null,
+      );
+    });
   });
 
-  it('opens the first answer and keeps the others in the page, closed', async () => {
+  it('keeps every answer open and readable while all of them reach the viewport', async () => {
     const fixture: ComponentFixture<HomeFaqAccordion> = await accordionIn();
+    await settled(fixture);
+    const questions: HTMLElement[] = items(fixture);
 
-    expect(disclosures(fixture).map((item: HTMLDetailsElement) => item.open)).toEqual([
-      true,
-      false,
-      false,
-      false,
-      false,
-      false,
-    ]);
+    expect(expanded(fixture)).toEqual([true, true, true, true, true, true]);
+    expect(
+      questions.map((item: HTMLElement) =>
+        item.querySelector('cw-accordion-content')?.hasAttribute('inert'),
+      ),
+    ).toEqual([false, false, false, false, false, false]);
+    for (const item of questions) expect(answerText(item)).not.toBe('');
   });
+
+  it('closes the answers below the viewport, except the first and the one the address names', async () => {
+    window.location.hash = '#home-faq-answer-cancel';
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue(
+      new DOMRect(0, window.innerHeight, 100, 100),
+    );
+    const fixture: ComponentFixture<HomeFaqAccordion> = await accordionIn();
+    await settled(fixture);
+
+    expect(expanded(fixture)).toEqual([true, false, false, false, false, true]);
+    const closed: Element | null | undefined =
+      items(fixture)[1]?.querySelector('cw-accordion-content');
+    expect(closed?.getAttribute('data-state')).toBe('closed');
+    expect(
+      closed?.getAttribute('hidden') === 'until-found' || closed?.hasAttribute('inert') === true,
+      'a closed answer is searchable until found, or inert where the browser cannot search it',
+    ).toBe(true);
+  });
+
+  it('opens one answer at a time and closes it on a second click', async () => {
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue(
+      new DOMRect(0, window.innerHeight, 100, 100),
+    );
+    const fixture: ComponentFixture<HomeFaqAccordion> = await accordionIn();
+    await settled(fixture);
+    const third: HTMLElement = items(fixture)[2] ?? document.body;
+
+    trigger(third).click();
+    await fixture.whenStable();
+    expect(expanded(fixture)).toEqual([false, false, true, false, false, false]);
+
+    trigger(third).click();
+    await fixture.whenStable();
+    expect(expanded(fixture)).toEqual([false, false, false, false, false, false]);
+  });
+
+  it('closes only the clicked answer while several are open, then opens one alone', async () => {
+    const fixture: ComponentFixture<HomeFaqAccordion> = await accordionIn();
+    const third: HTMLElement = items(fixture)[2] ?? document.body;
+
+    trigger(third).click();
+    await fixture.whenStable();
+    expect(expanded(fixture)).toEqual([true, true, false, true, true, true]);
+
+    trigger(third).click();
+    await fixture.whenStable();
+    expect(expanded(fixture)).toEqual([false, false, true, false, false, false]);
+  });
+
+  it('opens an answer the browser search reveals and leaves the open one open', async () => {
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue(
+      new DOMRect(0, window.innerHeight, 100, 100),
+    );
+    const fixture: ComponentFixture<HomeFaqAccordion> = await accordionIn();
+    await settled(fixture);
+    const limits: Element | null | undefined =
+      items(fixture)[3]?.querySelector('cw-accordion-content');
+
+    limits?.dispatchEvent(new Event('beforematch', { bubbles: true }));
+    await fixture.whenStable();
+
+    expect(expanded(fixture)).toEqual([true, false, false, true, false, false]);
+
+    await settled(fixture);
+    expect(expanded(fixture)).toEqual([true, false, false, true, false, false]);
+  });
+
+  it.each([
+    { clicks: [1], open: [true, false, true, true, true, true] },
+    { clicks: [1, 1], open: [false, true, false, false, false, false] },
+    { clicks: [1, 1, 1], open: [false, false, false, false, false, false] },
+    { clicks: [2, 4], open: [true, true, false, true, false, true] },
+  ])(
+    'applies clicks made in a row before the view updates, each on the previous result ($clicks)',
+    async ({ clicks, open }: { clicks: number[]; open: boolean[] }) => {
+      const fixture: ComponentFixture<HomeFaqAccordion> = await accordionIn();
+      const all: HTMLElement[] = items(fixture);
+
+      for (const index of clicks) trigger(all[index]).click();
+      await fixture.whenStable();
+
+      expect(expanded(fixture)).toEqual(open);
+      await settled(fixture);
+      expect(expanded(fixture)).toEqual(open);
+    },
+  );
 
   it('answers from the plan catalog and within what the contracts promise', async () => {
     const fixture: ComponentFixture<HomeFaqAccordion> = await accordionIn();
-    const answers: string[] = disclosures(fixture).map(answerText);
-
+    const answers: string[] = items(fixture).map(answerText);
     expect(answers).toEqual([
       'Yes, with no time limit and no credit card, up to 10 members and 5 GB of storage. All views and documents are included.',
       'Each active member takes a seat. Guests, limited to the lists you share with them, don’t count. On Pro, seats are added on demand and billed pro rata.',
@@ -115,7 +251,7 @@ describe('HomeFaqAccordion', () => {
 
   it('formats the Pro prices for the locale of the build', async () => {
     const fixture: ComponentFixture<HomeFaqAccordion> = await accordionIn('fr');
-    const answer: string = answerText(disclosures(fixture)[4]);
+    const answer: string = answerText(items(fixture)[4] ?? document.body);
 
     expect(answer).toContain('5 € per member per month instead of 6 €');
   });

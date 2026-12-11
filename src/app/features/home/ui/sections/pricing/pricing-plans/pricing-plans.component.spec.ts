@@ -287,12 +287,7 @@ describe('HomePricingPlans', () => {
     );
 
     expect(lists).toEqual([
-      [
-        '10 members',
-        '5 GB of storage',
-        'All views and documents',
-        'Google, GitHub, GitLab or email sign-in',
-      ],
+      ['10 members', '5 GB of storage', 'All views and documents'],
       [
         'Everything in Free, plus:',
         'Unlimited members, free guests',
@@ -308,11 +303,15 @@ describe('HomePricingPlans', () => {
         '99.9% guaranteed uptime',
       ],
     ]);
-    expect(
-      (fixture.nativeElement as HTMLElement).querySelectorAll(
-        'article li ng-icon[aria-hidden="true"]',
-      ),
-    ).toHaveLength(12);
+    const checks: Element[] = Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll('article li ng-icon'),
+    );
+    expect(checks).toHaveLength(11);
+    for (const check of checks) {
+      expect(check.getAttribute('aria-hidden')).toBe('true');
+      expect(check.classList).toContain('text-jade');
+      expect(check.classList).not.toContain('text-muted-foreground');
+    }
   });
 
   it('highlights the Pro card and prices the other plans', async () => {

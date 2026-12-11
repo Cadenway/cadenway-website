@@ -1,8 +1,25 @@
 import { CurrencyPipe, formatNumber } from '@angular/common';
-import { Component, inject, LOCALE_ID } from '@angular/core';
-import { NgIcon, provideIcons } from '@ng-icons/core';
-import { phosphorPlusBold } from '@ng-icons/phosphor-icons/bold';
+import {
+  afterNextRender,
+  Component,
+  DestroyRef,
+  ElementRef,
+  inject,
+  LOCALE_ID,
+  signal,
+  type Signal,
+  viewChild,
+  type WritableSignal,
+} from '@angular/core';
+import {
+  CwAccordion,
+  CwAccordionContent,
+  CwAccordionItem,
+  CwAccordionTrigger,
+  type CwAccordionValue,
+} from '@cadenway/ui/components/accordion';
 
+import { BrowserEnvironment, BrowserTimers } from '@core/browser';
 import {
   PLAN_CATALOG,
   type PlanPrice,
@@ -10,20 +27,47 @@ import {
 import { HOME_FAQ_ENTRIES, type HomeFaqEntryId } from './faq-accordion.constants';
 
 /**
+ * Constant SCROLL_SETTLE_MS
+ *
+ * @description
+ * Interval, in milliseconds, between two readings of the scroll position; the FAQ closes the
+ * answers once two readings in a row agree, so a smooth scroll to an anchor or a text fragment
+ * ends before it measures what is in view.
+ *
+ * @type {number}
+ */
+const SCROLL_SETTLE_MS: number = 150;
+
+/**
  * Component HomeFaqAccordion
  *
  * @description
- * The questions of the home FAQ, one open at a time as in the mockup, built on native disclosures
- * so they work without the component's code: each question is a `details` element whose `summary`
- * holds the question's `h3` and a plus icon, and every `details` shares the name `home-faq`, so the
- * browser closes the open answer when another opens. The first answer is open in the prerendered
- * page. The plus icon turns 45 degrees on the open question (`group-open`), without transition
- * under `prefers-reduced-motion: reduce`.
+ * The questions of the home FAQ on the design system's accordion (`cw-accordion`): each question is
+ * the trigger button inside the `h3` the brick renders, named `home-faq-question-<id>`, and its
+ * answer is the region below, holding `home-faq-answer-<id>`; each item is the anchor
+ * `home-faq-<id>`. The brick animates the opening and the caret, without transition under
+ * `prefers-reduced-motion: reduce`, and moves between questions with ↑ ↓ Home End.
  *
- * Every answer is in the prerendered HTML: crawlers and readers without JavaScript get its text,
- * a click on a question opens it before and without hydration, and the browser's find-in-page
- * opens the question that holds a match. The component holds no behavior and is meant to hydrate
- * never, so hydration never resets what the visitor opened.
+ * The prerendered page holds every answer open, so a visitor or a crawler without JavaScript reads
+ * them all, and the browser's find-in-page or a text fragment (`#:~:text=`) reaches any of them.
+ * Without JavaScript nothing could open a closed answer, and a browser without
+ * `hidden="until-found"` keeps a closed answer `inert`, out of search's reach, hence this order.
+ * Once the component runs in the browser (it hydrates with the home page), it
+ * closes every answer except the first one, as the mockup shows, and except the answers the
+ * visitor may be reading: an answer whose item the address's fragment names (`#home-faq-<id>`, or
+ * its question or answer id), and an answer that is not entirely below the viewport. It waits for
+ * the scroll position to settle first, since the page scrolls smoothly to an anchor or a text
+ * fragment: a text fragment's match is then in view and stays open, and only answers below the
+ * viewport close, which moves nothing on screen. A visitor who opens or closes a question before
+ * that moment keeps the state they chose.
+ *
+ * From then on one question is open at a time: opening a question closes the others, and a second
+ * click closes it. The brick keeps a closed answer `hidden="until-found"` where the browser
+ * supports it, so find-in-page and a text fragment still reach it: the brick opens it on
+ * `beforematch`, and the component then leaves the other answers as they are, since closing one
+ * above the match would move it. The brick runs in `multiple` mode so the page can start with
+ * every answer open;
+ * the component applies the one-at-a-time rule itself.
  *
  * The answers read the plan names, the free plan's member and storage limits and the Pro prices
  * from `PLAN_CATALOG`, formatted for the locale of the build; the months the yearly price saves are
@@ -31,8 +75,8 @@ import { HOME_FAQ_ENTRIES, type HomeFaqEntryId } from './faq-accordion.constants
  */
 @Component({
   selector: 'cw-home-faq-accordion',
-  imports: [NgIcon],
-  providers: [provideIcons({ phosphorPlusBold })],
+  imports: [CwAccordion, CwAccordionContent, CwAccordionItem, CwAccordionTrigger],
+  providers: [BrowserTimers],
   templateUrl: './faq-accordion.component.html',
 })
 export class HomeFaqAccordion {
@@ -58,6 +102,87 @@ export class HomeFaqAccordion {
    * @readonly
    */
   protected readonly entries: readonly HomeFaqEntryId[] = HOME_FAQ_ENTRIES;
+
+  /**
+   * Property browser
+   *
+   * @description
+   * Browser access, to read the address's fragment and the viewport height.
+   *
+   * @type {BrowserEnvironment}
+   * @readonly
+   */
+  private readonly browser: BrowserEnvironment = inject(BrowserEnvironment);
+
+  /**
+   * Property timers
+   *
+   * @description
+   * Timers of the component, which read the scroll position until it settles.
+   *
+   * @type {BrowserTimers}
+   * @readonly
+   */
+  private readonly timers: BrowserTimers = inject(BrowserTimers);
+
+  /**
+   * Property host
+   *
+   * @description
+   * The component's element, to measure where each answer lies.
+   *
+   * @type {ElementRef<HTMLElement>}
+   * @readonly
+   */
+  private readonly host: ElementRef<HTMLElement> = inject<ElementRef<HTMLElement>>(ElementRef);
+
+  /**
+   * Property searchReveal
+   *
+   * @description
+   * Whether the change the accordion is about to emit comes from the browser's find-in-page or a
+   * text fragment revealing a closed answer (`beforematch`), rather than from a click or a key.
+   *
+   * @type {boolean}
+   */
+  private searchReveal: boolean = false;
+
+  /**
+   * Property chosen
+   *
+   * @description
+   * Whether the visitor has opened or closed a question, after which the first collapse no longer
+   * applies.
+   *
+   * @type {boolean}
+   */
+  private chosen: boolean = false;
+
+  /**
+   * Property openEntries
+   *
+   * @description
+   * The open questions: all of them in the prerendered page, then at most the ones the visitor may
+   * be reading, then the single question the visitor opened.
+   *
+   * @type {WritableSignal<string[]>}
+   * @readonly
+   */
+  protected readonly openEntries: WritableSignal<string[]> = signal<string[]>([
+    ...HOME_FAQ_ENTRIES,
+  ]);
+
+  /**
+   * Property accordion
+   *
+   * @description
+   * The accordion brick, whose value the component sets back after each change so that the next
+   * one, such as a click Angular replays right after hydration, starts from the component's state.
+   *
+   * @type {Signal<CwAccordion>}
+   * @readonly
+   */
+  private readonly accordion: Signal<CwAccordion> = viewChild.required(CwAccordion);
 
   /**
    * Property freePlanName
@@ -147,7 +272,134 @@ export class HomeFaqAccordion {
   protected readonly freeMonths: number = this.monthsSaved();
   // #endregion
 
+  // #region Constructor
+  /**
+   * Constructor
+   *
+   * @description
+   * Closes the answers the visitor is not reading once the scroll position settles after the
+   * first render in the browser; the server render keeps them all open.
+   *
+   * @constructor
+   */
+  public constructor() {
+    const destroyRef: DestroyRef = inject(DestroyRef);
+    afterNextRender(() => {
+      const element: HTMLElement = this.host.nativeElement;
+      const flagSearchReveal: () => void = (): void => {
+        this.searchReveal = true;
+      };
+      element.addEventListener('beforematch', flagSearchReveal, { capture: true });
+      destroyRef.onDestroy(() => {
+        element.removeEventListener('beforematch', flagSearchReveal, { capture: true });
+      });
+      this.collapseOnceSettled(null);
+    });
+  }
+  // #endregion
+
   // #region Methods
+  /**
+   * Method choose
+   *
+   * @description
+   * Applies a change the accordion emits to the component's state, question by question. The
+   * brick reports the open questions it computed from its own value; the questions that differ from
+   * the component's state are the ones the visitor toggled. Closing a question closes only that
+   * one; opening a question closes the others, one question open at a time. An answer the
+   * browser's search or a text fragment reveals opens without closing the others: the browser has
+   * already scrolled to the match, and closing an answer above it would move the match out of
+   * place. The resulting state goes back to the brick at once, so clicks Angular replays one after
+   * the other after hydration each start from the previous result, before the template binding
+   * runs again. Any change counts as the visitor's choice, so the first collapse no longer applies.
+   *
+   * @param {CwAccordionValue} value - The open questions the brick computed.
+   */
+  protected choose(value: CwAccordionValue): void {
+    const next: readonly string[] =
+      value === null ? [] : typeof value === 'string' ? [value] : value;
+    const current: readonly string[] = this.openEntries();
+    const toggled: string[] = [
+      ...current.filter((entry: string) => !next.includes(entry)),
+      ...next.filter((entry: string) => !current.includes(entry)),
+    ];
+    if (toggled.length === 0) return;
+    this.chosen = true;
+    const revealed: boolean = this.searchReveal;
+    this.searchReveal = false;
+    const state: string[] = toggled.reduce(
+      (open: string[], entry: string): string[] =>
+        open.includes(entry)
+          ? open.filter((each: string) => each !== entry)
+          : revealed
+            ? [...open, entry]
+            : [entry],
+      [...current],
+    );
+    this.openEntries.set(state);
+    this.accordion().value.set([...state]);
+  }
+
+  /**
+   * Method collapseOnceSettled
+   *
+   * @description
+   * Reads the scroll position every `SCROLL_SETTLE_MS` and closes the answers once it has not
+   * moved since the previous reading. Stops after a choice of the visitor or outside a browser.
+   *
+   * @param {number | null} previous - The previous reading, `null` before the first one.
+   */
+  private collapseOnceSettled(previous: number | null): void {
+    const window: Window | null = this.browser.window;
+    if (this.chosen || window === null) return;
+    if (window.scrollY === previous) {
+      this.collapse();
+      return;
+    }
+    const current: number = window.scrollY;
+    this.timers.timeout(() => {
+      this.collapseOnceSettled(current);
+    }, SCROLL_SETTLE_MS);
+  }
+
+  /**
+   * Method collapse
+   *
+   * @description
+   * Closes, once, every answer but the first, the one the address's fragment names and those not
+   * entirely below the viewport. Does nothing after a choice of the visitor or outside a browser.
+   */
+  private collapse(): void {
+    const window: Window | null = this.browser.window;
+    if (this.chosen || window === null) return;
+    const named: string | undefined = /^#home-faq-(?:question-|answer-)?([a-z-]+)$/u.exec(
+      window.location.hash,
+    )?.[1];
+    this.openEntries.set(
+      HOME_FAQ_ENTRIES.filter(
+        (entry: HomeFaqEntryId, index: number) =>
+          index === 0 || entry === named || !this.isBelowViewport(entry, window.innerHeight),
+      ),
+    );
+  }
+
+  /**
+   * Method isBelowViewport
+   *
+   * @description
+   * Whether the answer of a question starts below the bottom of the viewport.
+   *
+   * @param {HomeFaqEntryId} entry - The question.
+   * @param {number} viewportHeight - Height of the viewport, in CSS pixels.
+   * @returns {boolean} True when the whole answer is below the viewport.
+   */
+  private isBelowViewport(entry: HomeFaqEntryId, viewportHeight: number): boolean {
+    const answer: Element | null = this.host.nativeElement.querySelector(
+      `#home-faq-${entry} cw-accordion-content`,
+    );
+    return answer !== null && answer.getBoundingClientRect().top >= viewportHeight;
+  }
+
   /**
    * Method euros
    *

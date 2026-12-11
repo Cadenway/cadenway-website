@@ -64,10 +64,10 @@ describe('HomeClosing', () => {
     expect(cta?.textContent.trim()).toBe('Create a free workspace');
   });
 
-  it('links to the plan comparison of the home page', async () => {
+  it('links to the comparison with Linear and ClickUp of the home page', async () => {
     const closing: HTMLElement = await closingIn();
     const link: HTMLAnchorElement | null = closing.querySelector('a[href="/#compare"]');
 
-    expect(link?.textContent.trim()).toBe('Compare plans');
+    expect(link?.textContent.trim()).toBe('Compare with Linear and ClickUp');
   });
 });

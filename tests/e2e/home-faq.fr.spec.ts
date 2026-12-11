@@ -3,6 +3,8 @@ import { resolve } from 'node:path';
 
 import { expect, test } from '@playwright/test';
 
+import { expectClickBeforeScriptsReplayed } from './hydration';
+
 // The French wording is read from the catalog that holds it, so no French text lives in the specs.
 const catalog = JSON.parse(
   readFileSync(resolve(__dirname, '../../src/locale/messages.fr.json'), 'utf8'),
@@ -27,7 +29,7 @@ test.describe('without JavaScript', () => {
     const linkText = /\{\$START_LINK\}(.*)\{\$CLOSE_LINK\}/u.exec(lede)?.[1] ?? lede;
     await expect(faq.getByRole('link', { name: linkText })).toHaveAttribute('href', '/fr/help');
 
-    await expect(faq.locator('details > summary')).toHaveText([
+    await expect(faq.locator('cw-accordion-item h3 > button')).toHaveText([
       fr('home.faq.free-plan.question').replace('{$INTERPOLATION}', 'Free'),
       fr('home.faq.seats.question'),
       fr('home.faq.import.question'),
@@ -35,7 +37,7 @@ test.describe('without JavaScript', () => {
       fr('home.faq.billing-interval.question'),
       fr('home.faq.cancel.question'),
     ]);
-    const answers = faq.locator('details > div');
+    const answers = faq.locator('[id^="home-faq-answer-"]');
     await expect(answers.nth(0)).toHaveText(
       fr('home.faq.free-plan.answer')
         .replace('{$INTERPOLATION}', '10')
@@ -43,7 +45,7 @@ test.describe('without JavaScript', () => {
     );
     await expect(answers.nth(2)).toHaveText(fr('home.faq.import.answer'));
     await expect(answers.nth(3)).toHaveText(fr('home.faq.limits.answer'));
-    await expect(answers.nth(3)).toBeHidden();
+    for (const index of [0, 1, 2, 3, 4, 5]) await expect(answers.nth(index)).toBeVisible();
   });
 
   test('the French final call reads the free member limit and links within /fr/', async ({
@@ -60,7 +62,7 @@ test.describe('without JavaScript', () => {
       closing.getByRole('link', { name: fr('home.closing.create-workspace') }),
     ).toHaveAttribute('href', `${webappOrigin}/fr/signup`);
     await expect(
-      closing.getByRole('link', { name: fr('home.closing.compare-plans') }),
+      closing.getByRole('link', { name: fr('home.closing.compare-tools') }),
     ).toHaveAttribute('href', '/fr/#compare');
   });
 });
@@ -68,10 +70,31 @@ test.describe('without JavaScript', () => {
 test('a French question opens its answer and closes the open one', async ({ page }) => {
   await page.goto('./');
   const faq = page.locator('section#faq');
+  await expect(faq.locator('#home-faq-cancel h3 > button')).toHaveAttribute(
+    'aria-expanded',
+    'false',
+  );
+  const seats = faq.getByRole('button', { name: fr('home.faq.seats.question') });
 
-  await faq.locator('summary', { hasText: fr('home.faq.seats.question') }).click();
-  await expect(faq.locator('details#home-faq-seats > div')).toHaveText(
+  await seats.click();
+  await expect(seats).toHaveAttribute('aria-expanded', 'true');
+  await expect(faq.locator('#home-faq-answer-seats')).toHaveText(
     fr('home.faq.seats.answer').replace('{$INTERPOLATION}', 'Pro'),
   );
-  await expect(faq.locator('details#home-faq-free-plan > div')).toBeHidden();
+  await expect(faq.locator('#home-faq-free-plan cw-accordion-content')).toHaveAttribute(
+    'hidden',
+    'until-found',
+  );
+  await expect(faq.locator('#home-faq-free-plan cw-accordion-content')).not.toHaveAttribute(
+    'inert',
+  );
+});
+
+test('a click on a French question before the scripts run is replayed once', async ({ page }) => {
+  await expectClickBeforeScriptsReplayed(page, {
+    path: './',
+    control: '#home-faq-seats h3 > button',
+    attribute: 'aria-expanded',
+    value: 'false',
+  });
 });
