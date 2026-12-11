@@ -425,16 +425,19 @@ export class HomePricingPlans {
    * Method prerenderedSeats
    *
    * @description
-   * Reads the seat count in the prerendered field of this page: a whole number, clamped like the
-   * calculator. Falls back to the default on the server, after a client-side navigation (no field
-   * yet) and when the field holds anything else.
+   * Reads the seat count in the prerendered field of this page and clamps it like the calculator:
+   * an emptied field counts as one member, as `setSeats` does after hydration. Falls back to the
+   * default on the server, after a client-side navigation (no field yet) and when the field holds
+   * anything but a whole number.
    *
    * @returns {number} The seat count to start from.
    */
   private prerenderedSeats(): number {
     const field: Element | null =
       this.browser.window?.document.querySelector('input#home-pricing-seats') ?? null;
-    const typed: string = field instanceof HTMLInputElement ? field.value.trim() : '';
+    if (!(field instanceof HTMLInputElement)) return DEFAULT_SEATS;
+    const typed: string = field.value.trim();
+    if (typed === '') return clampSeats(null);
     return /^\d+$/u.test(typed) ? clampSeats(Number(typed)) : DEFAULT_SEATS;
   }
 
