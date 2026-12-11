@@ -60,12 +60,12 @@
               Status
             </dt>
             <dd class="flex min-h-10 flex-wrap items-center gap-x-2.5 gap-y-1.5 py-0.75">
-              <span
-                class="inline-flex h-8 items-center gap-2.25 rounded-xl border border-line-strong pr-2.75 pl-2.25 font-medium"
-                aria-live="polite"
-              >
-                <cw-status-icon [status]="status()" [from]="previousStatus()" size="5" />
-                <span>{{ current().label }}</span>
+              <span aria-live="polite">
+                <cw-status-badge
+                  [status]="status()"
+                  [from]="previousStatus()"
+                  [label]="current().label"
+                />
               </span>
               <span class="text-[13px] text-muted-foreground">{{ current().hint }}</span>
             </dd>
@@ -77,14 +77,17 @@
               Priority
             </dt>
             <dd class="flex min-h-10 flex-wrap items-center gap-x-2.5 gap-y-1.5 py-0.75">
-              <div class="flex flex-wrap gap-1.5">
+              <cw-toggle-group
+                class="flex-wrap"
+                variant="outline"
+                size="sm"
+                spacing="1"
+                [ariaLabel]="priorityLabel"
+                [value]="priority()"
+                (valueChange)="pickPriority($event)"
+              >
                 @for (item of priorities; track item.key) {
-                  <button
-                    type="button"
-                    class="inline-flex h-8 cursor-pointer items-center gap-1.75 rounded-xl border border-line bg-transparent px-2.5 text-[13px] text-muted-foreground transition-colors hover:border-line-strong hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-pressed:border-foreground aria-pressed:bg-selected aria-pressed:text-foreground forced-colors:aria-pressed:border-[Highlight] motion-reduce:transition-none"
-                    [attr.aria-pressed]="item.key === priority()"
-                    (click)="pickPriority(item.key)"
-                  >
+                  <button cwToggleGroupItem [value]="item.key">
                     @if (item.key === priority()) {
                       <cw-priority-icon
                         [priority]="item.key"
@@ -97,7 +100,7 @@
                     <span>{{ item.label }}</span>
                   </button>
                 }
-              </div>
+              </cw-toggle-group>
             </dd>
 
             <dt
@@ -148,30 +151,29 @@
 
         <div class="site-reveal flex flex-col">
           @for (category of categories; track category.id) {
-            <div
-              class="border-t border-line py-5 last-of-type:border-b"
-              role="group"
-              [attr.aria-labelledby]="'home-statuses-' + category.id"
-            >
+            <div class="border-t border-line py-5 last-of-type:border-b">
               <div class="mb-3 flex items-baseline gap-2.5">
                 <h3 [id]="'home-statuses-' + category.id" class="text-[15px] font-semibold">
                   {{ category.label }}
                 </h3>
                 <p class="text-[13px] text-muted-foreground">{{ category.description }}</p>
               </div>
-              <div class="flex flex-wrap gap-1.5">
+              <cw-toggle-group
+                class="flex-wrap"
+                variant="outline"
+                size="sm"
+                spacing="1"
+                [ariaLabel]="category.label"
+                [value]="statusIn(category)"
+                (valueChange)="pickStatus($event)"
+              >
                 @for (item of category.statuses; track item.key) {
-                  <button
-                    type="button"
-                    class="inline-flex h-8.5 cursor-pointer items-center gap-2 rounded-xl border border-line bg-background pr-2.75 pl-2.25 text-sm text-muted-foreground transition-colors hover:border-line-strong hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-pressed:border-foreground aria-pressed:text-foreground forced-colors:aria-pressed:border-[Highlight] motion-reduce:transition-none"
-                    [attr.aria-pressed]="item.key === status()"
-                    (click)="pickStatus(item.key)"
-                  >
+                  <button cwToggleGroupItem [value]="item.key">
                     <cw-status-icon [status]="item.key" size="4" />
                     <span>{{ item.label }}</span>
                   </button>
                 }
-              </div>
+              </cw-toggle-group>
             </div>
           }
           <p class="mt-5 text-sm text-muted-foreground" i18n="@@home.statuses.note">

@@ -21,17 +21,16 @@ test.describe('without JavaScript', () => {
     await expect(section.getByText('CAD-479')).toBeVisible();
     await expect(section.getByText('Someone is working on it')).toBeVisible();
     await expect(
-      section.getByRole('group', { name: 'Not started' }).getByRole('button'),
+      section.getByRole('radiogroup', { name: 'Not started' }).getByRole('radio'),
     ).toHaveText(['Triage', 'Backlog', 'To do']);
     await expect(
-      section.getByRole('group', { name: 'In progress' }).getByRole('button'),
+      section.getByRole('radiogroup', { name: 'In progress' }).getByRole('radio'),
     ).toHaveText(['In progress', 'In review', 'In testing', 'Waiting', 'Blocked']);
-    await expect(section.getByRole('group', { name: 'Closed' }).getByRole('button')).toHaveText([
-      'Done',
-      'Canceled',
-    ]);
-    await expect(section.getByRole('button', { name: 'Urgent' })).toHaveAttribute(
-      'aria-pressed',
+    await expect(section.getByRole('radiogroup', { name: 'Closed' }).getByRole('radio')).toHaveText(
+      ['Done', 'Canceled'],
+    );
+    await expect(section.getByRole('radio', { name: 'Urgent' })).toHaveAttribute(
+      'aria-checked',
       'true',
     );
     await expect(section.getByText('Pick a status: the task changes beside it.')).toBeVisible();
@@ -51,7 +50,7 @@ test('a status pressed before hydration is applied once the pickers hydrate', as
   await page.waitForLoadState('networkidle');
 
   const section = page.locator('section#statuses');
-  const done = section.getByRole('button', { name: 'Done', exact: true });
+  const done = section.getByRole('radio', { name: 'Done', exact: true });
   await done.evaluate((button: Element) => {
     (window as unknown as { prerenderedDone?: Element }).prerenderedDone = button;
   });
@@ -66,9 +65,9 @@ test('a status pressed before hydration is applied once the pickers hydrate', as
   scripts.release();
 
   await expect(section.locator('[aria-live="polite"]')).toHaveText('Done');
-  await expect(done).toHaveAttribute('aria-pressed', 'true');
-  await expect(section.getByRole('button', { name: 'In progress', exact: true })).toHaveAttribute(
-    'aria-pressed',
+  await expect(done).toHaveAttribute('aria-checked', 'true');
+  await expect(section.getByRole('radio', { name: 'In progress', exact: true })).toHaveAttribute(
+    'aria-checked',
     'false',
   );
   await expect(section.getByText('Delivered and approved')).toBeVisible();
@@ -88,18 +87,15 @@ test('the priority and status pickers work from the keyboard after hydration', a
   await page.waitForLoadState('networkidle');
   const section = page.locator('section#statuses');
 
-  await section.getByRole('button', { name: 'Low' }).focus();
+  await section.getByRole('radio', { name: 'Low' }).focus();
   await page.keyboard.press('Enter');
-  await expect(section.getByRole('button', { name: 'Low' })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  );
-  await expect(section.getByRole('button', { name: 'Urgent' })).toHaveAttribute(
-    'aria-pressed',
+  await expect(section.getByRole('radio', { name: 'Low' })).toHaveAttribute('aria-checked', 'true');
+  await expect(section.getByRole('radio', { name: 'Urgent' })).toHaveAttribute(
+    'aria-checked',
     'false',
   );
 
-  await section.getByRole('button', { name: 'Waiting' }).focus();
+  await section.getByRole('radio', { name: 'Waiting' }).focus();
   await page.keyboard.press('Space');
   await expect(section.locator('[aria-live="polite"]')).toHaveText('Waiting');
   await expect(section.getByText('Waiting for an outside answer')).toBeVisible();
@@ -108,18 +104,16 @@ test('the priority and status pickers work from the keyboard after hydration', a
 test('the chosen priority stands apart by its border, not only by its fill', async ({ page }) => {
   await page.goto('./');
   const section = page.locator('section#statuses');
-  const pressed = section.locator('button[aria-pressed="true"]').filter({ hasText: 'Urgent' });
-  const other = section.getByRole('button', { name: 'Low' });
+  const pressed = section.locator('button[aria-checked="true"]').filter({ hasText: 'Urgent' });
+  const other = section.getByRole('radio', { name: 'Low' });
 
-  const color = (button: typeof pressed): Promise<{ border: string; text: string }> =>
-    button.evaluate((element: Element) => {
-      const style = getComputedStyle(element);
-      return { border: style.borderTopColor, text: style.color };
-    });
-  const chosen = await color(pressed);
+  const border = (button: typeof pressed): Promise<string> =>
+    button.evaluate((element: Element) => getComputedStyle(element).borderTopColor);
+  const resting = await border(other);
+  const chosen = await border(pressed);
   await other.hover();
-  const hovered = await color(other);
+  const hovered = await border(other);
 
-  expect(chosen.border).toBe(chosen.text);
-  expect(hovered.border).not.toBe(chosen.border);
+  expect(chosen).not.toBe(resting);
+  expect(chosen).not.toBe(hovered);
 });

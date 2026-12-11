@@ -2,6 +2,11 @@ import { Component, computed, signal, type Signal, type WritableSignal } from '@
 import { CwAvatar } from '@cadenway/ui/components/avatar';
 import { CwBadge } from '@cadenway/ui/components/badge';
 import { CwStatusIcon } from '@cadenway/ui/components/status-icon';
+import {
+  CwToggleGroup,
+  CwToggleGroupItem,
+  type CwToggleGroupValue,
+} from '@cadenway/ui/components/toggle-group';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import {
   phosphorArrowRightBold,
@@ -35,7 +40,7 @@ import {
  */
 @Component({
   selector: 'cw-home-import',
-  imports: [CwAvatar, CwBadge, CwStatusIcon, NgIcon],
+  imports: [CwAvatar, CwBadge, CwStatusIcon, CwToggleGroup, CwToggleGroupItem, NgIcon],
   providers: [
     provideIcons({
       phosphorArrowRightBold,
@@ -59,6 +64,17 @@ export class HomeImport {
    * @readonly
    */
   protected readonly sources: readonly HomeImportSource[] = HOME_IMPORT_SOURCES;
+
+  /**
+   * Property sourcesLabel
+   *
+   * @description
+   * Accessible name of the source group.
+   *
+   * @type {string}
+   * @readonly
+   */
+  protected readonly sourcesLabel: string = $localize`:@@home.import.sources-label:Source tool`;
 
   /**
    * Property selected
@@ -94,12 +110,17 @@ export class HomeImport {
    * Method select
    *
    * @description
-   * Shows the analysis of a source.
+   * Shows the analysis of the source the toggle group chose; any other value is ignored.
    *
-   * @param {HomeImportSourceKey} key - Source to show.
+   * @param {CwToggleGroupValue} value - Value emitted by the source group.
    */
-  protected select(key: HomeImportSourceKey): void {
-    this.selected.set(key);
+  protected select(value: CwToggleGroupValue): void {
+    const source: HomeImportSource | undefined = this.sources.find(
+      (candidate: HomeImportSource): boolean => candidate.key === value,
+    );
+    if (source !== undefined) {
+      this.selected.set(source.key);
+    }
   }
   // #endregion
 }

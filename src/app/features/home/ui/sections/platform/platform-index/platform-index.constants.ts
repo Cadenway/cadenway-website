@@ -1,3 +1,4 @@
+import type { CwChartDatum, CwChartSeries } from '@cadenway/ui/components/chart';
 import type { CwMeterTone } from '@cadenway/ui/components/meter';
 
 /**
@@ -175,60 +176,6 @@ export interface HomePlatformGoalTone {
 }
 
 /**
- * Interface HomePlatformSprint
- *
- * @description
- * A bar of the "points delivered per sprint" chart.
- */
-export interface HomePlatformSprint {
-  // #region Properties
-  /**
-   * Property name
-   *
-   * @description
-   * Short sprint name, such as `S14`, the same in every language.
-   *
-   * @type {string}
-   * @readonly
-   */
-  readonly name: string;
-
-  /**
-   * Property points
-   *
-   * @description
-   * Translated delivered points, such as `44 pts`.
-   *
-   * @type {string}
-   * @readonly
-   */
-  readonly points: string;
-
-  /**
-   * Property width
-   *
-   * @description
-   * Width of the bar in percent of the row: the best sprint fills 80 %, as in the mockup.
-   *
-   * @type {number}
-   * @readonly
-   */
-  readonly width: number;
-
-  /**
-   * Property current
-   *
-   * @description
-   * Whether the bar is the latest sprint, drawn in the full chart color.
-   *
-   * @type {boolean}
-   * @readonly
-   */
-  readonly current: boolean;
-  // #endregion
-}
-
-/**
  * Constant HOME_PLATFORM_MENU_ITEMS
  *
  * @description
@@ -320,7 +267,7 @@ export const HOME_PLATFORM_GOAL_TONES: Readonly<
  * @param {number} value - Points delivered in the sprint.
  * @returns {string} The translated amount, such as `44 pts`.
  */
-function deliveredPoints(value: number): string {
+export function deliveredPoints(value: number): string {
   return $localize`:@@home.platform.dashboards.points:${value}:points: pts`;
 }
 
@@ -341,30 +288,40 @@ const VELOCITY: readonly (readonly [string, number])[] = [
 ];
 
 /**
- * Constant BEST_SPRINT
+ * Constant HOME_PLATFORM_CURRENT_SPRINT
  *
  * @description
- * Highest number of points of `VELOCITY`, which sets the scale of the bars.
+ * The sprint in progress, the latest of `VELOCITY`, drawn in the primary chart color.
  *
- * @type {number}
+ * @type {string}
  */
-const BEST_SPRINT: number = Math.max(
-  ...VELOCITY.map((sprint: readonly [string, number]): number => sprint[1]),
-);
+export const HOME_PLATFORM_CURRENT_SPRINT: string = VELOCITY[VELOCITY.length - 1][0];
 
 /**
  * Constant HOME_PLATFORM_VELOCITY
  *
  * @description
- * Bars of the "points delivered per sprint" chart, oldest first; the latest is the current one.
+ * Entries of the "points delivered per sprint" chart, oldest first: the sprint name under `sprint`
+ * and its points under `points`.
  *
- * @type {readonly HomePlatformSprint[]}
+ * @type {readonly CwChartDatum[]}
  */
-export const HOME_PLATFORM_VELOCITY: readonly HomePlatformSprint[] = VELOCITY.map(
-  (sprint: readonly [string, number], index: number): HomePlatformSprint => ({
-    name: sprint[0],
-    points: deliveredPoints(sprint[1]),
-    width: Math.round((sprint[1] / BEST_SPRINT) * 80),
-    current: index === VELOCITY.length - 1,
-  }),
+export const HOME_PLATFORM_VELOCITY: readonly CwChartDatum[] = VELOCITY.map(
+  (sprint: readonly [string, number]): CwChartDatum => ({ sprint: sprint[0], points: sprint[1] }),
 );
+
+/**
+ * Constant HOME_PLATFORM_VELOCITY_SERIES
+ *
+ * @description
+ * The one series of the velocity chart; past sprints use its color, the current one `chart-1`.
+ *
+ * @type {readonly CwChartSeries[]}
+ */
+export const HOME_PLATFORM_VELOCITY_SERIES: readonly CwChartSeries[] = [
+  {
+    key: 'points',
+    label: $localize`:@@home.platform.dashboards.series:Points delivered`,
+    color: 'chart-2',
+  },
+];

@@ -35,10 +35,10 @@ test.describe('without JavaScript', () => {
           .replace('{$TEAM_PLAN}', 'Pro'),
       ),
     ).toBeVisible();
-    const billing = section.getByRole('group', { name: fr('home.pricing.billing') });
+    const billing = section.getByRole('radiogroup', { name: fr('home.pricing.billing') });
     await expect(
-      billing.getByRole('button', { name: fr('home.pricing.billing.monthly') }),
-    ).toHaveAttribute('aria-pressed', 'false');
+      billing.getByRole('radio', { name: fr('home.pricing.billing.monthly') }),
+    ).toHaveAttribute('aria-checked', 'false');
 
     const team = section.locator('article[aria-labelledby="home-pricing-plan-team"]');
     await expect(team.locator('b')).toHaveText(euros('5'));
@@ -83,7 +83,7 @@ test('the French seat calculator writes its total in French', async ({ page }) =
   const section = page.locator('section#pricing');
   const team = section.locator('article[aria-labelledby="home-pricing-plan-team"]');
 
-  await section.getByRole('button', { name: fr('home.pricing.billing.monthly') }).click();
+  await section.getByRole('radio', { name: fr('home.pricing.billing.monthly') }).click();
   await team.getByRole('button', { name: fr('home.pricing.seats.add') }).click();
   await expect(team.locator('#home-pricing-seats-total')).toHaveText(
     fr('home.pricing.seats.total-monthly')
@@ -97,8 +97,8 @@ test('a click on the French Monthly button before the plans hydrate is replayed 
 }) => {
   await expectClickReplayedOnHydration(page, {
     path: './#pricing',
-    control: '#pricing [role="group"] button:first-child',
-    attribute: 'aria-pressed',
+    control: '#pricing [role="radiogroup"] button:first-child',
+    attribute: 'aria-checked',
     value: 'true',
   });
 });

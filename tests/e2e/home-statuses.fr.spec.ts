@@ -27,15 +27,17 @@ test.describe('without JavaScript', () => {
     await expect(section.getByText(fr('home.statuses.hint.progress'))).toBeVisible();
     await expect(
       section
-        .getByRole('group', { name: fr('home.statuses.category.not-started') })
-        .getByRole('button'),
+        .getByRole('radiogroup', { name: fr('home.statuses.category.not-started') })
+        .getByRole('radio'),
     ).toHaveText(['triage', 'backlog', 'todo'].map((key) => fr(`home.statuses.status.${key}`)));
     await expect(
-      section.getByRole('group', { name: fr('home.statuses.category.closed') }).getByRole('button'),
+      section
+        .getByRole('radiogroup', { name: fr('home.statuses.category.closed') })
+        .getByRole('radio'),
     ).toHaveText(['done', 'cancelled'].map((key) => fr(`home.statuses.status.${key}`)));
     await expect(
-      section.getByRole('button', { name: fr('home.statuses.priority.urgent') }),
-    ).toHaveAttribute('aria-pressed', 'true');
+      section.getByRole('radio', { name: fr('home.statuses.priority.urgent') }),
+    ).toHaveAttribute('aria-checked', 'true');
     await expect(section.getByText(fr('home.statuses.note'))).toBeVisible();
     await expect(
       page.getByRole('contentinfo').getByRole('link', { name: fr('site.footer.statuses') }),
@@ -55,7 +57,7 @@ test('a French status pressed before hydration is applied once the pickers hydra
   await page.waitForLoadState('networkidle');
 
   const section = page.locator('section#statuses');
-  const blocked = section.getByRole('button', {
+  const blocked = section.getByRole('radio', {
     name: fr('home.statuses.status.blocked'),
     exact: true,
   });
@@ -72,7 +74,7 @@ test('a French status pressed before hydration is applied once the pickers hydra
   await expect(section.locator('[aria-live="polite"]')).toHaveText(
     fr('home.statuses.status.blocked'),
   );
-  await expect(blocked).toHaveAttribute('aria-pressed', 'true');
+  await expect(blocked).toHaveAttribute('aria-checked', 'true');
   await expect(section.getByText(fr('home.statuses.hint.blocked'))).toBeVisible();
   expect(
     await blocked.evaluate(
