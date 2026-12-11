@@ -6,7 +6,7 @@
 
 ## Public-site boundaries
 
-The public site is intended to prerender its routes and link visitors to the webapp for private workflows. It does not own sessions or private API routes. [The mockup copy](maquette/README.md) is read-only. Pricing is unresolved: the site and app show different free-plan limits. Resolve the discrepancy before shipping pricing. The vitrine also advertises a 20% yearly discount, but €5 instead of €6 per member per month is a 16.7% reduction. Confirm the intended prices and discount together. The sections below are mockup-derived targets.
+The public site is intended to prerender its routes and link visitors to the webapp for private workflows. It does not own sessions or private API routes. [The mockup copy](maquette/README.md) is read-only. Plan limits come from the billing catalog in cadenway-api-contracts (`components/billing-plans.yaml`): Starter (catalog key `free`) is free up to 10 members and 5 GB. Billing reads prices from the active Stripe prices; the site shows the mockup's amounts (Team €6 per member per month, or €60 per member per year, two months free), which also appear in the catalog's example. Before a release shows them, check that they match the active Billing offers of the target environment: interval, amount, currency and tax behavior. Check the Starter allowance the same way: the ten-member, 5 GB allowance applies only once that environment's billing-service runs with `BILLING_NEW_FREE_LIMITS_ENABLED` and has migrated the organizations still on five members and 2 GB (cadenway-ops `docs/service-environment.md`). The sections below are mockup-derived targets.
 
 ## Seo Basics
 
@@ -21,21 +21,19 @@ Source: `cw-seo-basics` ([Claude](../.claude/skills/cw-seo-basics/SKILL.md), [Co
 
 Source: `cw-website-sections` ([Claude](../.claude/skills/cw-website-sections/SKILL.md), [Codex](../.codex/skills/cw-website-sections/SKILL.md)).
 
-| #   | Section      | Behavior                                                                                                                                                              |
-| --- | ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1   | Header       | Anchor navigation with scroll-spy, mobile menu, Se connecter, Démarrer                                                                                                |
-| 2   | Hero         | Animated app demo in sequence                                                                                                                                         |
-| 3   | Logos        | Continuous marquee                                                                                                                                                    |
-| 4   | Features     | 7 features                                                                                                                                                            |
-| 5   | Key figures  | Counters                                                                                                                                                              |
-| 6   | Integrations | Orbit of logos                                                                                                                                                        |
-| 7   | Migration    | Tabs Trello, Jira, CSV with a typing terminal (dark)                                                                                                                  |
-| 8   | Comparison   | Table                                                                                                                                                                 |
-| 9   | Pricing      | Monthly or yearly (−20 %), 6 or 5 € per member per month, members 1 to 5 000 (±5 buttons, arrows ±1), plans Gratuit, Équipe (highlighted), Entreprise (contact toast) |
-| 10  | Testimonials | Cards                                                                                                                                                                 |
-| 11  | FAQ          | Accordion                                                                                                                                                             |
-| 12  | Final call   | Buttons                                                                                                                                                               |
-| 13  | Footer       | Newsletter, 3 link columns                                                                                                                                            |
+| #   | Section (anchor)                | Behavior                                                                                                 |
+| --- | ------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| 1   | Header                          | Anchor navigation with scroll-spy, theme toggle, mobile menu, Sign in, Create a workspace                |
+| 2   | Hero (`top`)                    | Live app window replaying status changes, with a pause button                                            |
+| 3   | Views (`views`)                 | Tabs List, Board, Calendar, Gantt, Workload, Sheet                                                       |
+| 4   | Statuses (`statuses`)           | Ten statuses in three categories update a task card                                                      |
+| 5   | Keyboard (`keyboard`)           | Command palette and shortcuts                                                                            |
+| 6   | Platform (`platform`)           | Index of six capabilities with snippets                                                                  |
+| 7   | Import (`import`)               | Trello, Jira, CSV mapping preview                                                                        |
+| 8   | Pricing (`pricing`, `security`) | Monthly or yearly, Starter, Team, Enterprise from the billing catalog, seat calculator, comparison table |
+| 9   | FAQ (`faq`)                     | Accordion                                                                                                |
+| 10  | Final call                      | Buttons                                                                                                  |
+| 11  | Footer                          | Newsletter, Product, Resources and Legal columns                                                         |
 
 ## References
 
