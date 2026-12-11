@@ -1,5 +1,7 @@
 import { expect, test, type Locator } from '@playwright/test';
 
+import { holdScripts } from './hydration';
+
 /**
  * Function shortcutRows
  *
@@ -52,18 +54,21 @@ test('the palette caret blinks only while motion is allowed', async ({ page }) =
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('./');
   await expect(caret).toHaveCSS('animation-name', 'caret-blink');
+  await expect(caret).toHaveCSS('animation-iteration-count', '4');
 
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await expect(caret).toHaveCSS('animation-name', 'none');
 });
 
 test('the keyboard section keeps its prerendered DOM after hydration', async ({ page }) => {
+  const scripts = await holdScripts(page);
   await page.goto('./', { waitUntil: 'commit' });
   const heading = page.locator('#home-keyboard-heading');
   await heading.waitFor({ state: 'attached' });
   await heading.evaluate((element: Element) => {
     (window as unknown as { prerenderedKeyboard?: Element }).prerenderedKeyboard = element;
   });
+  scripts.release();
   await page.waitForLoadState('networkidle');
 
   expect(

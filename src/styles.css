@@ -81,11 +81,12 @@ body {
 
 /*
  * The text caret of a static input preview (the command palette of the keyboard section): a hard
- * on and off blink, used behind `motion-safe:` so a visitor who asked to reduce motion sees a
- * steady caret.
+ * on and off blink that stops after four seconds with the caret shown, so the decoration never
+ * needs a pause control (WCAG 2.2.2). It is used behind `motion-safe:`, so a visitor who asked to
+ * reduce motion sees a steady caret.
  */
 @theme {
-  --animate-caret-blink: caret-blink 1s steps(1) infinite;
+  --animate-caret-blink: caret-blink 1s steps(1) 4;
 
   @keyframes caret-blink {
     50% {
