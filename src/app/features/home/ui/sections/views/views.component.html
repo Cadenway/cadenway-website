@@ -124,7 +124,10 @@
             }
             @case ('board') {
               <div
-                class="grid h-full grid-cols-[repeat(4,minmax(220px,1fr))] gap-3.5 overflow-x-auto bg-muted p-4"
+                class="grid h-full grid-cols-[repeat(4,minmax(220px,1fr))] gap-3.5 overflow-x-auto bg-muted p-4 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset"
+                role="region"
+                tabindex="0"
+                [attr.aria-labelledby]="selectedTabId()"
                 [class.motion-safe:animate-fade-in]="switched()"
               >
                 @for (column of boardColumns; track column.status) {
@@ -324,7 +327,13 @@
               </div>
             }
             @case ('sheet') {
-              <div class="h-full overflow-x-auto" [class.motion-safe:animate-fade-in]="switched()">
+              <div
+                class="h-full overflow-x-auto focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset"
+                role="region"
+                tabindex="0"
+                [attr.aria-labelledby]="selectedTabId()"
+                [class.motion-safe:animate-fade-in]="switched()"
+              >
                 <div
                   class="min-w-220 text-[13px]"
                   role="table"
