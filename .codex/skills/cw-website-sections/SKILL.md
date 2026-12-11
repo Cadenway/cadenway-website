@@ -5,21 +5,34 @@ description: "The sections of the Vitrine artboard in order, with their behavior
 
 # Website sections
 
-| # | Section | Behavior |
-| --- | --- | --- |
-| 1 | Header | Anchor navigation with scroll-spy, mobile menu, Se connecter, Démarrer |
-| 2 | Hero | Animated app demo in sequence |
-| 3 | Logos | Continuous marquee |
-| 4 | Features | 7 features |
-| 5 | Key figures | Counters |
-| 6 | Integrations | Orbit of logos |
-| 7 | Migration | Tabs Trello, Jira, CSV with a typing terminal (dark) |
-| 8 | Comparison | Table |
-| 9 | Pricing | Monthly or yearly (−20 %), 6 or 5 € per member per month, members 1 to 5 000 (±5 buttons, arrows ±1), plans Gratuit, Équipe (highlighted), Entreprise (contact toast) |
-| 10 | Testimonials | Cards |
-| 11 | FAQ | Accordion |
-| 12 | Final call | Buttons |
-| 13 | Footer | Newsletter, 3 link columns |
+The home page follows `docs/maquette/source/Vitrine.dc.html` (and `VitrineMobile.dc.html` at
+390 px), in this order. Anchor ids are English; the header groups several sections under one link.
 
-The mockup shows €6 monthly, €5 on the yearly plan and a 20% discount. The two prices imply a
-16.7% reduction. Confirm the intended prices and discount before shipping pricing.
+| # | Section (anchor) | Behavior |
+| --- | --- | --- |
+| 1 | Header | Sticky, blurred canvas. Links Product (`views`, `statuses`, `keyboard`), Platform, Import, Pricing, FAQ with scroll-spy; theme toggle; Sign in; Create a workspace; menu button below 1 024 px |
+| 2 | Hero (`top`) | Heading, lede, Create a free workspace and See the product, fine print with the free limit and the Team price. A live app window replays three status changes made by teammates (cursor, then the change, then the activity feed entry) every 2.2 s while visible, with a pause button; the window is decorative (`aria-hidden`) with a text caption; final state under reduced motion |
+| 3 | Views (`views`) | Tabs List, Board, Calendar, Gantt, Workload, Sheet over the same seven sprint tasks; arrow keys move between tabs |
+| 4 | Statuses (`statuses`) | A task card beside the ten statuses in three categories; choosing a status or a priority updates the card |
+| 5 | Keyboard (`keyboard`) | A static command palette (`inert`) beside the list of shortcuts |
+| 6 | Platform (`platform`) | An index of six rows (Documents, Goals, Inbox, Automations, Dashboards, GitHub and GitLab), each with a static snippet |
+| 7 | Import (`import`) | Trello, Jira and CSV buttons switch the mapping preview |
+| 8 | Pricing (`pricing`, comparison `security`) | Monthly or yearly (2 months free), plans Starter, Team (highlighted) and Enterprise, a seat calculator on Team, then the plan comparison table |
+| 9 | FAQ (`faq`) | Accordion, the first answer open |
+| 10 | Final call | Create a free workspace, Compare plans |
+| 11 | Footer | Logo and newsletter form (email check, confirmation message), columns Product, Resources, Legal |
+
+There are no logos, testimonials, key figures or other social proof: do not add any.
+
+## Pricing rules
+
+- Prices and limits come from the billing catalog of cadenway-api-contracts
+  (`components/billing-plans.yaml`), never from the mockup alone. The catalog keys are `free`,
+  `team` and `enterprise`; the displayed names (Starter, Team, Enterprise) live in one source of the
+  pricing feature.
+- Free (Starter): 10 members, 5 GB of storage, 10,000 API calls a month, without time limit or card.
+- Team: €6 per member per month billed monthly, or €60 per member per year (€5 a month, two months
+  free); seats on demand, free guests; 100 GB; 500,000 API calls a month.
+- Enterprise: on quote, annual contract.
+- Seat calculator: 1 to 5,000 members, buttons and arrow keys ±1, totals in whole euros excluding
+  tax.
