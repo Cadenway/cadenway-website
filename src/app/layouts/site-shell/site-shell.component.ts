@@ -33,9 +33,9 @@ import { SiteHeader } from './components/site-header/site-header.component';
  * A capture listener of `index.html` follows the skip link in place, before hydration too: it
  * focuses `main` and only replaces the fragment of the current address, so a query string survives
  * and the document does not reload; the link has no Angular handler, so event replay leaves it. After a link
- * leads to another page of the shell (not a fragment of the same page, nor a history step), `main`
- * takes the focus, so the keyboard and screen readers continue in the new content rather than from
- * the link that stays in the header or footer; a link to the page already shown does the same.
+ * to an address without a fragment (another page, or the page shown), `main` takes the focus, so
+ * the keyboard and screen readers continue in the content the router scrolled to rather than from
+ * the link that stays in the header or footer. History steps and links to a fragment keep theirs.
  */
 @Component({
   selector: 'cw-site-shell',
@@ -86,17 +86,16 @@ export class SiteShell {
    * Constructor
    *
    * @description
-   * Follows the router to move the focus to `main` after a link changes the page. The home page and
-   * the legal pages each mount their own shell, so a shell created by a navigation (the router has
-   * already completed one) treats its first page as a change too.
+   * Follows the router to move the focus to `main` after a link to an address without a fragment.
+   * Only the first page load is left alone: the home page and the legal pages each mount their own
+   * shell, so a shell created by a later navigation still moves the focus.
    *
    * @constructor
    */
   public constructor() {
     const router: Router = inject(Router);
     const injector: Injector = inject(Injector);
-    let path: string | null = null;
-    let arrivedByLink: boolean = router.navigated;
+    let initial: boolean = !router.navigated;
     let fromHistory: boolean = router.currentNavigation()?.trigger === 'popstate';
     const navigation: Subscription = router.events.subscribe((event: RouterEvent) => {
       if (event instanceof NavigationStart) {
@@ -104,19 +103,17 @@ export class SiteShell {
         return;
       }
       if (event instanceof NavigationSkipped) {
-        if (!fromHistory && router.parseUrl(event.url).fragment === null) {
+        const trigger: string | undefined = router.currentNavigation()?.trigger;
+        if (trigger !== 'popstate' && router.parseUrl(event.url).fragment === null) {
           this.document.getElementById('main')?.focus({ preventScroll: true });
         }
         return;
       }
       if (!(event instanceof NavigationEnd)) return;
-      const next: string = event.urlAfterRedirects.split(/[?#]/u)[0] ?? '';
-      const changed: boolean = path === null ? arrivedByLink : next !== path;
-      arrivedByLink = false;
-      path = next;
-      if (!changed || fromHistory || router.parseUrl(event.urlAfterRedirects).fragment !== null) {
+      const first: boolean = initial;
+      initial = false;
+      if (first || fromHistory || router.parseUrl(event.urlAfterRedirects).fragment !== null)
         return;
-      }
       afterNextRender(
         () => {
           this.document.getElementById('main')?.focus({ preventScroll: true });

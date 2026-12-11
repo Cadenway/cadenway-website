@@ -103,8 +103,7 @@
     "site.header.create-workspace": "Créer un espace",
     "site.header.theme-to-light": "Passer au thème clair",
     "site.header.theme-to-dark": "Passer au thème sombre",
-    "site.header.open-menu": "Ouvrir le menu",
-    "site.header.close-menu": "Fermer le menu",
+    "site.header.menu": "Menu",
     "site.nav.product": "Produit",
     "site.footer.views": "Vues",
     "site.shell.skip-to-content": "Aller au contenu"

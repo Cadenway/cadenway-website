@@ -59,7 +59,7 @@ test('the French header names its controls in French', async ({ page }) => {
 
   await expect(banner.getByRole('button', { name: fr('site.header.theme-to-dark') })).toBeVisible();
   const summary = banner.locator('summary');
-  await expect(summary).toHaveAttribute('aria-label', fr('site.header.open-menu'));
+  await expect(summary).toHaveAttribute('aria-label', fr('site.header.menu'));
   await summary.click();
-  await expect(summary).toHaveAttribute('aria-label', fr('site.header.close-menu'));
+  await expect(banner.locator('details')).toHaveAttribute('open', '');
 });
