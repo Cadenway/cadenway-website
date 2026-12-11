@@ -333,11 +333,18 @@ test('a workload day opens on the tasks behind its hours', async ({ page }) => {
 test('a view whose chunk fails to load says so and reloads the page on demand', async ({
   page,
 }) => {
+  const pending = new Set<string>();
+  page.on('request', (request) => {
+    if (request.resourceType() === 'script') pending.add(request.url());
+  });
+  page.on('requestfinished', (request) => pending.delete(request.url()));
+  page.on('requestfailed', (request) => pending.delete(request.url()));
   await page.goto('./');
   await page.waitForLoadState('networkidle');
   const list = page.getByRole('tab', { name: 'List' });
-  await list.click();
-  await page.waitForLoadState('networkidle');
+  await page.getByRole('tab', { name: 'Sheet' }).click();
+  await expect(page.getByRole('tabpanel', { name: 'Sheet' })).toBeVisible();
+  await expect.poll(() => pending.size, 'the hydrated section has every script it needs').toBe(0);
   await page.route('**/*.js', (route) => route.abort('internetdisconnected'));
 
   await page.getByRole('tab', { name: 'Board' }).click();
