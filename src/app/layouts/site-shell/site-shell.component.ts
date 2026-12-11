@@ -104,13 +104,14 @@ export class SiteShell {
         return;
       }
       if (event instanceof NavigationSkipped) {
-        if (!fromHistory && router.parseUrl(event.url).fragment === null) {
+        const trigger: string | undefined = router.currentNavigation()?.trigger;
+        if (trigger !== 'popstate' && router.parseUrl(event.url).fragment === null) {
           this.document.getElementById('main')?.focus({ preventScroll: true });
         }
         return;
       }
       if (!(event instanceof NavigationEnd)) return;
-      const next: string = event.urlAfterRedirects.split(/[?#]/u)[0] ?? '';
+      const next: string = event.urlAfterRedirects.split('#')[0] ?? '';
       const changed: boolean = path === null ? arrivedByLink : next !== path;
       arrivedByLink = false;
       path = next;

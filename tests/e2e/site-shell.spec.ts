@@ -88,6 +88,31 @@ test('before the scripts run, the skip link stays in the page with its query', a
   release();
 });
 
+test('after a step back, a link to the page shown still moves the focus', async ({ page }) => {
+  await page.goto('./help');
+  await page.waitForLoadState('networkidle');
+  await page.getByRole('contentinfo').getByRole('link', { name: 'Privacy' }).click();
+  await expect(page).toHaveURL(/\/privacy$/u);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/help$/u);
+
+  await page.getByRole('contentinfo').getByRole('link', { name: 'Help' }).focus();
+  await page.keyboard.press('Enter');
+
+  await expect(page.getByRole('main')).toBeFocused();
+});
+
+test('a link that drops the query of the page shown moves the focus', async ({ page }) => {
+  await page.goto('./help?ref=newsletter');
+  await page.waitForLoadState('networkidle');
+
+  await page.getByRole('contentinfo').getByRole('link', { name: 'Help' }).focus();
+  await page.keyboard.press('Enter');
+
+  await expect(page).toHaveURL(/\/help$/u);
+  await expect(page.getByRole('main')).toBeFocused();
+});
+
 test('a link to the page already shown moves the focus to its content', async ({ page }) => {
   await page.goto('./help');
   await page.waitForLoadState('networkidle');
