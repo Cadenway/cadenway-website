@@ -45,6 +45,7 @@ active Stripe prices by Billing; the catalog's amounts are examples.
 
 - `src/app/features/home/`: the public home page, its sections and newsletter form.
 - `src/app/features/legal/`: privacy, terms, help and the contact form.
+- `src/app/features/not-found/`: the page shown for an address the site does not serve.
 - `src/app/core/`: application-wide infrastructure. `layouts/` composes shells and `shared/`
   contains generic non-visual primitives. Create folders when they have an implementation.
 - Features own their routes, presentation, data access and documented public entries. `core` never

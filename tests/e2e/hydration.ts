@@ -45,13 +45,21 @@ interface Prerendered {
  * not on whatever link matches later, must reach the other page without loading a new document. Development builds also report
  * each hydration on the console, with the number of components that skipped it, which must be zero;
  * a production build (`E2E_BASE_URL`) stays silent, so that report is checked only in development.
- * Any console error, `NG0xxx` message or uncaught error fails the check.
+ * Any console error, `NG0xxx` message or uncaught error fails the check, except, for paths the
+ * server answers with the not-found page (`notFound`), the browser's report of that document's own
+ * 404 status.
  *
  * @param {Page} page - The Playwright page, already pointed at a locale build.
  * @param {readonly string[]} paths - Paths below the locale base, such as `./help`.
+ * @param {{ readonly notFound?: boolean }} options - `notFound: true` when the paths are unknown
+ *   addresses, which a site serving the image's nginx configuration answers with the 404 status.
  * @returns {Promise<void>} Resolves once every path is checked.
  */
-export async function expectPagesToHydrate(page: Page, paths: readonly string[]): Promise<void> {
+export async function expectPagesToHydrate(
+  page: Page,
+  paths: readonly string[],
+  options: { readonly notFound?: boolean } = {},
+): Promise<void> {
   const errors: string[] = [];
   const skipped: number[] = [];
   page.on('console', (message) => {
@@ -59,6 +67,11 @@ export async function expectPagesToHydrate(page: Page, paths: readonly string[])
       message.text(),
     );
     if (report !== null) skipped.push(Number(report[1]));
+    const documentNotFound =
+      options.notFound === true &&
+      message.location().url === page.url() &&
+      /status of 404\b/u.test(message.text());
+    if (documentNotFound) return;
     if (message.type() === 'error' || /NG0\d{3}/u.test(message.text())) errors.push(message.text());
   });
   page.on('pageerror', (error) => errors.push(error.message));

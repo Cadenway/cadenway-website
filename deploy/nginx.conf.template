@@ -1,3 +1,10 @@
+# The prerendered not-found page of the locale an address belongs to: French below /fr/, English
+# everywhere else. $uri is the normalized path of the request that failed.
+map $uri $not_found_page {
+  ~^/fr/ /fr/404/index.html;
+  default /404/index.html;
+}
+
 server {
   listen 8080;
   server_name _;
@@ -10,6 +17,18 @@ server {
   # and swaps that origin in every HTML page, so the prerendered HTML is right without JavaScript.
   sub_filter 'http://app.cadenway.localhost' '${WEBAPP_ORIGIN}';
   sub_filter_once off;
+
+  # An unknown address answers the 404 status with the prerendered not-found page of its locale, sent
+  # through the sub_filter above like every page. error_page keeps the 404 status and serves the page
+  # through the internal location below.
+  error_page 404 $not_found_page;
+
+  # The not-found pages (/404, /fr/404 and their files) exist only as error pages: a direct request is
+  # a 404 too, so the page never answers 200. add_header needs `always` on a 404 response.
+  location ~ ^/(?:fr/)?404(?:/|/index\.html)?$ {
+    internal;
+    add_header Cache-Control 'no-cache' always;
+  }
 
   # Probed by the container healthcheck.
   location = /health/ready {
