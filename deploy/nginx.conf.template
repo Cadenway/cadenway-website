@@ -122,10 +122,14 @@ server {
   # English used to be served at the root: its former addresses (/help, /privacy, /terms, and any
   # other path without a locale segment) move for good below /en/, query kept, so links from other
   # sites and the web application's legal links keep working. The help page used to live at /aide.
+  # Browsers keep a 301 without an expiry for good; a day bounds it, so a rollback to an image that
+  # serves English at the root again is reached by everyone within a day.
   location ~ ^/aide/?$ {
+    add_header Cache-Control 'max-age=86400' always;
     return 301 /en/help$is_args$args;
   }
   location / {
+    add_header Cache-Control 'max-age=86400' always;
     return 301 /en$request_uri;
   }
 }

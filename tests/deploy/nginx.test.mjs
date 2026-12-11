@@ -26,6 +26,13 @@ test('nginx permanently redirects the former root and /aide addresses below /en/
     /return 301 \/en\$request_uri;/,
     'every other address without a segment moves below /en/, query kept',
   );
+  for (const block of [aide, legacy]) {
+    assert.match(
+      block,
+      /add_header Cache-Control 'max-age=86400' always;/,
+      'a rollback is reached within a day',
+    );
+  }
   assert.match(config, /^ {2}absolute_redirect off;$/mu, 'redirects stay relative behind Traefik');
   for (const segment of ['en', 'fr']) {
     const block = new RegExp(`location = /${segment} \\{([^}]*)\\}`).exec(config)?.[1] ?? '';
