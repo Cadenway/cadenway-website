@@ -1,8 +1,9 @@
+import { DOCUMENT } from '@angular/common';
 import { Component, computed, inject, type Signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { CwLogo } from '@cadenway/ui/components/logo';
 
-import { DEFAULT_SITE_LOCALE, PageMetadata, SITE_LOCALES } from '@core/seo';
+import { DEFAULT_SITE_LOCALE, localeCookie, PageMetadata, SITE_LOCALES } from '@core/seo';
 import {
   SITE_FOOTER_LINKS,
   type SiteFooterLink,
@@ -15,10 +16,11 @@ import {
  * Footer of every public page: the logo back to the home page, then three link columns: Product
  * and Resources list home anchors from `SITE_FOOTER_LINKS` (Product is hidden while it has none),
  * Resources ends with the help page, and Legal holds the privacy policy at `/privacy` and the terms
- * at `/terms`, the paths the web application links to. The bottom line carries the copyright and a
+ * at `/terms`. The bottom line carries the copyright and a
  * language link to the same page in the other locale. The language link names the other language in that language,
  * taken from the platform (`Intl.DisplayNames`), so no catalog carries it (`lang` and `hreflang`
- * carry its code), and is a plain link, since each locale is a separate build.
+ * carry its code), and is a plain link, since each locale is a separate build. Following it remembers
+ * the choice in the `cw_locale` cookie, which the bare root address reads.
  */
 @Component({
   selector: 'cw-site-footer',
@@ -37,6 +39,17 @@ export class SiteFooter {
    * @readonly
    */
   private readonly metadata: PageMetadata = inject(PageMetadata);
+
+  /**
+   * Property document
+   *
+   * @description
+   * Document of the page, whose cookie remembers the language choice.
+   *
+   * @type {Document}
+   * @readonly
+   */
+  private readonly document: Document = inject(DOCUMENT);
 
   /**
    * Property productLinks
@@ -131,5 +144,17 @@ export class SiteFooter {
   protected readonly otherLocaleHref: Signal<string> = computed(() =>
     this.metadata.pathIn(this.otherLocale, this.metadata.path()),
   );
+  // #endregion
+
+  // #region Methods
+  /**
+   * Method rememberLocale
+   *
+   * @description
+   * Remembers the other locale as the visitor's choice, before the link opens it.
+   */
+  protected rememberLocale(): void {
+    this.document.cookie = localeCookie(this.otherLocale, this.document.location.protocol);
+  }
   // #endregion
 }

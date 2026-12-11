@@ -43,15 +43,15 @@ describe('PageMetadata', () => {
       });
   });
 
-  it('serves the source locale at the root of the site', () => {
+  it('serves the source locale below its own segment', () => {
     applyIn('en-US', '/help');
 
     expect(TestBed.inject(Title).getTitle()).toBe('Title');
-    expect(head('link[rel="canonical"]')).toEqual(['https://cadenway.com/help']);
+    expect(head('link[rel="canonical"]')).toEqual(['https://cadenway.com/en/help']);
     expect(head('link[rel="alternate"][hreflang]')).toEqual([
-      'https://cadenway.com/help',
+      'https://cadenway.com/en/help',
       'https://cadenway.com/fr/help',
-      'https://cadenway.com/help',
+      'https://cadenway.com/en/help',
     ]);
   });
 
@@ -65,9 +65,9 @@ describe('PageMetadata', () => {
           `${link.getAttribute('hreflang') ?? ''} ${link.getAttribute('href') ?? ''}`,
       ),
     ).toEqual([
-      'en https://cadenway.com/privacy',
+      'en https://cadenway.com/en/privacy',
       'fr https://cadenway.com/fr/privacy',
-      'x-default https://cadenway.com/privacy',
+      'x-default https://cadenway.com/en/privacy',
     ]);
   });
 

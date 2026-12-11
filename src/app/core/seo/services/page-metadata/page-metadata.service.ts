@@ -135,15 +135,15 @@ export class PageMetadata {
    * Method pathIn
    *
    * @description
-   * Public path of a page in a locale: the source locale at the root of the site, every other
-   * locale below its segment (`/fr/help`, and `/fr/` for the home page).
+   * Public path of a page in a locale: every locale is served below its own segment (`/en/help`,
+   * `/fr/help`, and `/fr/` for the home page). The bare root only redirects to one of them.
    *
    * @param {string} locale - Site locale of the path.
    * @param {string} path - Path of the page without a locale segment.
    * @returns {string} The absolute path on the site.
    */
   public pathIn(locale: string, path: string): string {
-    return locale === DEFAULT_SITE_LOCALE ? path : `/${locale}${path}`;
+    return `/${locale}${path}`;
   }
 
   /**
@@ -164,8 +164,7 @@ export class PageMetadata {
    * Method addressOf
    *
    * @description
-   * Builds the public address of a page in a locale: the source locale at the root of the site,
-   * every other locale below its segment.
+   * Builds the public address of a page in a locale, below the locale's segment.
    *
    * @param {string} locale - Site locale of the address.
    * @param {string} path - Path of the page without a locale segment.
@@ -180,7 +179,8 @@ export class PageMetadata {
    *
    * @description
    * Replaces the `hreflang` alternates of the document head with one link per site locale and an
-   * `x-default` link to the source locale, so that navigation never leaves stale alternates.
+   * `x-default` link to the source locale (English, the default of the root redirect), so that
+   * navigation never leaves stale alternates.
    *
    * @param {string} path - Path of the page without a locale segment.
    */

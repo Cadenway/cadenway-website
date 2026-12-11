@@ -57,7 +57,7 @@ describe('NotFoundPage', () => {
       'noindex',
     );
     expect(document.head.querySelector('link[rel="canonical"]')?.getAttribute('href')).toBe(
-      'https://cadenway.com/404',
+      'https://cadenway.com/en/404',
     );
   });
 });

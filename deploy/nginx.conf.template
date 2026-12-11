@@ -1,8 +1,18 @@
+# Each locale is a separate prerendered build below its own segment: /en/ (English, the source copy)
+# and /fr/, as in the web application. The bare root chooses one like the web application does:
+# deploy/locale-redirect.mjs, the same njs module, loaded by deploy/nginx-main.conf, picks the `lang`
+# query parameter, else the cw_locale cookie the language link writes, else the best
+# Accept-Language, else en.
+js_import locale_redirect from /etc/nginx/njs/locale-redirect.mjs;
+js_set $cw_locale_target locale_redirect.target;
+# The cw_locale cookie of a redirect whose locale came from ?lang=, empty (no header) otherwise.
+js_set $cw_locale_cookie locale_redirect.cookie;
+
 # The prerendered not-found page of the locale an address belongs to: French below /fr/, English
 # everywhere else. $uri is the normalized path of the request that failed.
 map $uri $not_found_page {
   ~^/fr/ /fr/404/index.html;
-  default /404/index.html;
+  default /en/404/index.html;
 }
 
 server {
@@ -36,9 +46,9 @@ server {
     return 301 $alias_route$alias_query;
   }
 
-  # The not-found pages (/404, /fr/404 and their files) exist only as error pages: a direct request is
-  # a 404 too, so the page never answers 200. add_header needs `always` on a 404 response.
-  location ~ ^/(?:fr/)?404(?:/|/index\.html)?$ {
+  # The not-found pages (/en/404, /fr/404 and their files) exist only as error pages: a direct request
+  # is a 404 too, so the page never answers 200. add_header needs `always` on a 404 response.
+  location ~ ^/(?:en|fr)/404(?:/|/index\.html)?$ {
     internal;
     add_header Cache-Control 'no-cache' always;
   }
@@ -50,42 +60,58 @@ server {
     return 200 'ok';
   }
 
-  # The help page used to live at /aide. The redirect is relative: behind Traefik the container port
-  # 8080 must not leak into the Location header.
-  location = /aide {
-    absolute_redirect off;
-    return 301 /help;
+  # Served at the root for crawlers; the image moves the English build's copies there.
+  location = /robots.txt {
+    add_header Cache-Control 'no-cache';
   }
-  location = /aide/ {
-    absolute_redirect off;
-    return 301 /help;
+  location = /sitemap.xml {
+    add_header Cache-Control 'no-cache';
   }
 
-  # English is the source locale and is served at the root of the site; French is a second build below
-  # /fr/. Both are prerendered files, so no address is redirected to a locale and the English paths the
-  # web application links to (/help, /privacy, /terms) answer directly.
+  location = /en {
+    return 301 /en/$is_args$args;
+  }
   location = /fr {
-    absolute_redirect off;
-    return 301 /fr/;
+    return 301 /fr/$is_args$args;
   }
 
   # A French file keeps its name when only the translation catalog changes (the name hashes the
   # untranslated build), so a year-long immutable cache would serve stale text: the French build is
-  # revalidated by ETag. This block must stay before the generic one, the first matching regex wins.
+  # revalidated by ETag. This block must stay before the English one, the first matching regex wins.
   location ~* ^/fr/.+\.(?:js|css)$ {
     add_header Cache-Control 'no-cache';
     try_files $uri =404;
   }
 
-  # Build files of the English root build carry a content hash in their name and never change.
-  location ~* \.(?:js|css)$ {
+  # Build files of the English source build carry a content hash in their name and never change.
+  location ~* ^/en/.+\.(?:js|css)$ {
     add_header Cache-Control 'public, max-age=31536000, immutable';
     try_files $uri =404;
   }
 
   # Every page is a prerendered file of one locale build: an unknown path is a 404, never the home page.
-  location / {
+  location ~ ^/(?:en|fr)/ {
     add_header Cache-Control 'no-cache';
     try_files $uri $uri/index.html =404;
+  }
+
+  # The bare root opens below the chosen locale, the query kept without `lang`; the browser keeps the
+  # fragment (/#pricing). The answer depends on the cookie and the browser language, so it is never
+  # cached; a `?lang=` choice is remembered in the cw_locale cookie.
+  location = / {
+    add_header Vary 'Accept-Language, Cookie' always;
+    add_header Cache-Control 'no-store' always;
+    add_header Set-Cookie $cw_locale_cookie always;
+    return 302 $cw_locale_target;
+  }
+
+  # English used to be served at the root: its former addresses (/help, /privacy, /terms, and any
+  # other path without a locale segment) move for good below /en/, query kept, so links from other
+  # sites and the web application's legal links keep working. The help page used to live at /aide.
+  location ~ ^/aide/?$ {
+    return 301 /en/help$is_args$args;
+  }
+  location / {
+    return 301 /en$request_uri;
   }
 }

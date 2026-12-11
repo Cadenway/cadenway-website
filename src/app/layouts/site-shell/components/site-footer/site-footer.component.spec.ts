@@ -27,8 +27,8 @@ describe('SiteFooter language link', () => {
   it.each([
     ['en-US', '/', 'fr', '/fr/'],
     ['en-US', '/help', 'fr', '/fr/help'],
-    ['fr', '/', 'en', '/'],
-    ['fr', '/privacy', 'en', '/privacy'],
+    ['fr', '/', 'en', '/en/'],
+    ['fr', '/privacy', 'en', '/en/privacy'],
   ])(
     'in %s on %s leads to the %s page %s with its language attributes',
     async (localeId, path, language, href) => {
@@ -81,5 +81,24 @@ describe('SiteFooter links', () => {
     expect((fixture.nativeElement as HTMLElement).textContent).toContain(
       `© ${String(new Date().getFullYear())} Cadenway`,
     );
+  });
+
+  it('remembers the chosen language in the cw_locale cookie the root address reads', async () => {
+    TestBed.configureTestingModule({
+      providers: [provideRouter([]), { provide: LOCALE_ID, useValue: 'fr' }],
+    });
+    const fixture: ComponentFixture<SiteFooter> = TestBed.createComponent(SiteFooter);
+    await fixture.whenStable();
+    const link: HTMLAnchorElement | null = (
+      fixture.nativeElement as HTMLElement
+    ).querySelector<HTMLAnchorElement>('a[hreflang="en"]');
+    link?.addEventListener('click', (event: Event) => {
+      event.preventDefault();
+    });
+
+    link?.click();
+
+    expect(document.cookie).toContain('cw_locale=en');
+    document.cookie = 'cw_locale=; Path=/; Max-Age=0';
   });
 });
