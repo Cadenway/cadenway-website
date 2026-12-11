@@ -25,6 +25,7 @@
 @source '../node_modules/@cadenway/ui/fesm2022/cadenway-ui-components-logo.mjs';
 @source '../node_modules/@cadenway/ui/fesm2022/cadenway-ui-components-avatar.mjs';
 @source '../node_modules/@cadenway/ui/fesm2022/cadenway-ui-components-badge.mjs';
+@source '../node_modules/@cadenway/ui/fesm2022/cadenway-ui-components-kbd.mjs';
 @source '../node_modules/@cadenway/ui/fesm2022/cadenway-ui-components-priority-icon.mjs';
 @source '../node_modules/@cadenway/ui/fesm2022/cadenway-ui-components-status-icon.mjs';
 
@@ -72,6 +73,22 @@ body {
 
     .site-reveal-stagger > :nth-child(3n) {
       animation-range: entry 30% entry 100%;
+    }
+  }
+}
+
+/*
+ * The text caret of a static input preview (the command palette of the keyboard section): a hard
+ * on and off blink that stops after four seconds with the caret shown, so the decoration never
+ * needs a pause control (WCAG 2.2.2). It is used behind `motion-safe:`, so a visitor who asked to
+ * reduce motion sees a steady caret.
+ */
+@theme {
+  --animate-caret-blink: caret-blink 1s steps(1) 4;
+
+  @keyframes caret-blink {
+    50% {
+      opacity: 0;
     }
   }
 }

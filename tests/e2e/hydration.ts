@@ -129,3 +129,37 @@ export async function expectPagesToHydrate(page: Page, paths: readonly string[])
   }
   expect(errors).toEqual([]);
 }
+
+/**
+ * Function holdScripts
+ *
+ * @description
+ * Holds every script request from now on until the returned release function is called, and
+ * counts the requests held, so a test can act on the prerendered DOM before a deferred chunk runs.
+ * Once released, later requests go through at once.
+ *
+ * @param {Page} page - The Playwright page.
+ * @returns {Promise<{ held: () => number; release: () => void }>} The count of held requests and
+ * the function that lets them through.
+ */
+export async function holdScripts(
+  page: Page,
+): Promise<{ held: () => number; release: () => void }> {
+  let count = 0;
+  let open: () => void = () => undefined;
+  const gate = new Promise<void>((resolve) => {
+    open = resolve;
+  });
+  const hold = async (route: Route): Promise<void> => {
+    if (route.request().resourceType() === 'script') {
+      count += 1;
+      await gate;
+    }
+    await route.continue();
+  };
+  await page.route('**/*', hold);
+  return {
+    held: () => count,
+    release: open,
+  };
+}

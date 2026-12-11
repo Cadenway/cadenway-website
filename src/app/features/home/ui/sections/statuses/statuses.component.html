@@ -1,0 +1,184 @@
+<section
+  id="statuses"
+  class="border-t border-border py-22 outline-none md:py-32"
+  tabindex="-1"
+  aria-labelledby="home-statuses-heading"
+>
+  <div class="mx-auto max-w-300 px-5 md:px-8">
+    @defer (hydrate never) {
+      <div class="site-reveal mb-9 max-w-180 md:mb-14">
+        <h2
+          id="home-statuses-heading"
+          class="text-[clamp(30px,3.5vw,46px)] leading-[1.08] font-semibold tracking-[-0.036em] text-balance"
+          i18n="@@home.statuses.title"
+        >
+          A status that says where the task really stands.
+        </h2>
+        <p
+          class="mt-4.5 max-w-[60ch] text-[17px] leading-[1.6] text-pretty text-muted-foreground"
+          i18n="@@home.statuses.lede"
+        >
+          “In review” is not “In testing”, and “Waiting” is not “Blocked”. Cadenway keeps these
+          nuances and sorts the ten statuses into three categories that counters, due dates and
+          dashboards know how to read.
+        </p>
+      </div>
+    }
+
+    @defer (hydrate on interaction) {
+      <div
+        class="grid grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] lg:gap-14"
+      >
+        <div
+          class="site-reveal rounded-[14px] border border-line-strong bg-background p-5.5 shadow-xs md:p-7.5"
+        >
+          <div class="flex items-center gap-2 text-[13px] text-muted-foreground">
+            <ng-icon
+              name="phosphorRocketBold"
+              size="1rem"
+              class="text-amethyste"
+              aria-hidden="true"
+            />
+            <span i18n="@@home.statuses.task.space">Product</span>
+            <span aria-hidden="true">/</span>
+            <span class="font-mono text-xs">CAD-479</span>
+          </div>
+          <p
+            class="mt-3.5 text-[23px] leading-[1.18] font-semibold tracking-[-0.03em] text-balance md:text-[28px]"
+            i18n="@@home.statuses.task.title"
+          >
+            Rate-limit API tokens
+          </p>
+
+          <dl
+            class="mt-6 grid grid-cols-[92px_minmax(0,1fr)] gap-x-4 md:grid-cols-[110px_minmax(0,1fr)] gap-y-0.5 text-sm"
+          >
+            <dt
+              class="flex min-h-10 items-center text-muted-foreground"
+              i18n="@@home.statuses.task.status"
+            >
+              Status
+            </dt>
+            <dd class="flex min-h-10 flex-wrap items-center gap-x-2.5 gap-y-1.5 py-0.75">
+              <span
+                class="inline-flex h-8 items-center gap-2.25 rounded-xl border border-line-strong pr-2.75 pl-2.25 font-medium"
+                aria-live="polite"
+              >
+                <cw-status-icon [status]="status()" [from]="previousStatus()" size="5" />
+                <span>{{ current().label }}</span>
+              </span>
+              <span class="text-[13px] text-muted-foreground">{{ current().hint }}</span>
+            </dd>
+
+            <dt
+              class="flex min-h-10 items-center text-muted-foreground"
+              i18n="@@home.statuses.task.priority"
+            >
+              Priority
+            </dt>
+            <dd class="flex min-h-10 flex-wrap items-center gap-x-2.5 gap-y-1.5 py-0.75">
+              <div class="flex flex-wrap gap-1.5">
+                @for (item of priorities; track item.key) {
+                  <button
+                    type="button"
+                    class="inline-flex h-8 cursor-pointer items-center gap-1.75 rounded-xl border border-line bg-transparent px-2.5 text-[13px] text-muted-foreground transition-colors hover:border-line-strong hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-pressed:border-foreground aria-pressed:bg-selected aria-pressed:text-foreground forced-colors:aria-pressed:border-[Highlight] motion-reduce:transition-none"
+                    [attr.aria-pressed]="item.key === priority()"
+                    (click)="pickPriority(item.key)"
+                  >
+                    @if (item.key === priority()) {
+                      <cw-priority-icon
+                        [priority]="item.key"
+                        [from]="previousPriority()"
+                        size="4"
+                      />
+                    } @else {
+                      <cw-priority-icon [priority]="item.key" size="4" />
+                    }
+                    <span>{{ item.label }}</span>
+                  </button>
+                }
+              </div>
+            </dd>
+
+            <dt
+              class="flex min-h-10 items-center text-muted-foreground"
+              i18n="@@home.statuses.task.assignee"
+            >
+              Assignee
+            </dt>
+            <dd class="flex min-h-10 flex-wrap items-center gap-x-2.5 gap-y-1.5 py-0.75">
+              <cw-avatar name="Hugo Dubois" size="xs" aria-hidden="true" />
+              <span>Hugo Dubois</span>
+            </dd>
+
+            <dt
+              class="flex min-h-10 items-center text-muted-foreground"
+              i18n="@@home.statuses.task.due"
+            >
+              Due date
+            </dt>
+            <dd
+              class="flex min-h-10 flex-wrap items-center gap-x-2.5 gap-y-1.5 py-0.75 font-medium text-primary"
+              i18n="@@home.statuses.task.today"
+            >
+              Today
+            </dd>
+          </dl>
+
+          <div
+            class="mt-5.5 flex flex-col gap-2.5 border-t border-line pt-5 text-[13px] text-muted-foreground"
+          >
+            <p class="flex items-center gap-2">
+              <ng-icon name="phosphorClockCounterClockwiseBold" size="1rem" aria-hidden="true" />
+              <span i18n="@@home.statuses.activity.moved"
+                ><b class="font-medium text-foreground">You</b> moved the task to
+                <b class="font-medium text-foreground">{{ current().label }}</b
+                >, just now</span
+              >
+            </p>
+            <p class="flex items-center gap-2">
+              <ng-icon name="phosphorChatCircleBold" size="1rem" aria-hidden="true" />
+              <span i18n="@@home.statuses.activity.comment"
+                ><b class="font-medium text-foreground">Inès Roux</b>: “I’ll review it as soon as
+                the PR is ready.”</span
+              >
+            </p>
+          </div>
+        </div>
+
+        <div class="site-reveal flex flex-col">
+          @for (category of categories; track category.id) {
+            <div
+              class="border-t border-line py-5 last-of-type:border-b"
+              role="group"
+              [attr.aria-labelledby]="'home-statuses-' + category.id"
+            >
+              <div class="mb-3 flex items-baseline gap-2.5">
+                <h3 [id]="'home-statuses-' + category.id" class="text-[15px] font-semibold">
+                  {{ category.label }}
+                </h3>
+                <p class="text-[13px] text-muted-foreground">{{ category.description }}</p>
+              </div>
+              <div class="flex flex-wrap gap-1.5">
+                @for (item of category.statuses; track item.key) {
+                  <button
+                    type="button"
+                    class="inline-flex h-8.5 cursor-pointer items-center gap-2 rounded-xl border border-line bg-background pr-2.75 pl-2.25 text-sm text-muted-foreground transition-colors hover:border-line-strong hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-pressed:border-foreground aria-pressed:text-foreground forced-colors:aria-pressed:border-[Highlight] motion-reduce:transition-none"
+                    [attr.aria-pressed]="item.key === status()"
+                    (click)="pickStatus(item.key)"
+                  >
+                    <cw-status-icon [status]="item.key" size="4" />
+                    <span>{{ item.label }}</span>
+                  </button>
+                }
+              </div>
+            </div>
+          }
+          <p class="mt-5 text-sm text-muted-foreground" i18n="@@home.statuses.note">
+            Pick a status: the task changes beside it.
+          </p>
+        </div>
+      </div>
+    }
+  </div>
+</section>

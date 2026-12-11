@@ -115,4 +115,9 @@ export const SITE_NAV_LINKS: readonly SiteNavLink[] = [
  */
 export const SITE_FOOTER_LINKS: readonly SiteFooterLink[] = [
   { anchor: 'views', label: $localize`:@@site.footer.views:Views`, column: 'product' },
+  {
+    anchor: 'statuses',
+    label: $localize`:@@site.footer.statuses:Statuses`,
+    column: 'product',
+  },
 ];

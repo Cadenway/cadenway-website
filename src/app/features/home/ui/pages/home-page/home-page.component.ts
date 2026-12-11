@@ -2,6 +2,8 @@ import { Component, inject } from '@angular/core';
 
 import { PageMetadata } from '@core/seo';
 import { WebappLinks } from '@core/webapp';
+import { HomeKeyboard } from '../../sections/keyboard/keyboard.component';
+import { HomeStatuses } from '../../sections/statuses/statuses.component';
 
 import { HomeViews } from '../../sections/views/views.component';
 
@@ -14,7 +16,7 @@ import { HomeViews } from '../../sections/views/views.component';
  */
 @Component({
   selector: 'cw-home-page',
-  imports: [HomeViews],
+  imports: [HomeViews, HomeStatuses, HomeKeyboard],
   templateUrl: './home-page.component.html',
 })
 export class HomePage {
