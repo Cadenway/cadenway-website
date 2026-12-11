@@ -1,5 +1,8 @@
+import type { CwHeatGridRow } from '@cadenway/ui/components/heat-grid';
+import type { CwKanbanColumn } from '@cadenway/ui/components/kanban';
 import type { CwPriorityKey } from '@cadenway/ui/components/priority-icon';
 import type { CwStatusKey } from '@cadenway/ui/components/status-icon';
+import type { CwTimelineItem } from '@cadenway/ui/components/timeline';
 
 /**
  * Type HomeViewKey
@@ -33,7 +36,7 @@ export interface HomeViewTab {
    * Property key
    *
    * @description
-   * View the tab shows, also the suffix of the tab's element id.
+   * View the tab shows, also the value of its tab and panel in the tabs brick.
    *
    * @type {HomeViewKey}
    * @readonly
@@ -209,7 +212,7 @@ export interface HomeViewsTask {
  * Interface HomeViewsTaskGroup
  *
  * @description
- * The tasks of one status: a group of the list or a column of the board.
+ * The tasks of one status: a group of the list view.
  */
 export interface HomeViewsTaskGroup {
   // #region Properties
@@ -249,18 +252,29 @@ export interface HomeViewsTaskGroup {
 }
 
 /**
- * Interface HomeViewsCalendarChip
+ * Interface HomeViewsCalendarEntry
  *
  * @description
- * An entry of a calendar day.
+ * An entry of the demo calendar: a task on its due date, or the sprint demo.
  */
-export interface HomeViewsCalendarChip {
+export interface HomeViewsCalendarEntry {
   // #region Properties
+  /**
+   * Property id
+   *
+   * @description
+   * Stable key of the entry: the task key, or `sprint-demo`.
+   *
+   * @type {string}
+   * @readonly
+   */
+  readonly id: string;
+
   /**
    * Property label
    *
    * @description
-   * Translated text of the entry.
+   * Translated text of the entry: the task key and title, or the event's name.
    *
    * @type {string}
    * @readonly
@@ -268,334 +282,63 @@ export interface HomeViewsCalendarChip {
   readonly label: string;
 
   /**
-   * Property tone
+   * Property date
    *
    * @description
-   * CSS color of the entry's dot and tint, a token custom property.
+   * Day of the entry, at local midnight.
    *
-   * @type {string}
+   * @type {Date}
    * @readonly
    */
-  readonly tone: string;
-  // #endregion
-}
-
-/**
- * Interface HomeViewsCalendarDay
- *
- * @description
- * A cell of the six-week month grid.
- */
-export interface HomeViewsCalendarDay {
-  // #region Properties
-  /**
-   * Property key
-   *
-   * @description
-   * Stable ISO date of the cell, such as `2026-11-10`.
-   *
-   * @type {string}
-   * @readonly
-   */
-  readonly key: string;
-
-  /**
-   * Property day
-   *
-   * @description
-   * Day of the month.
-   *
-   * @type {number}
-   * @readonly
-   */
-  readonly day: number;
-
-  /**
-   * Property inMonth
-   *
-   * @description
-   * Whether the day belongs to November; other days are muted.
-   *
-   * @type {boolean}
-   * @readonly
-   */
-  readonly inMonth: boolean;
-
-  /**
-   * Property today
-   *
-   * @description
-   * Whether the day is the demo's today.
-   *
-   * @type {boolean}
-   * @readonly
-   */
-  readonly today: boolean;
-
-  /**
-   * Property chips
-   *
-   * @description
-   * Entries of the day.
-   *
-   * @type {readonly HomeViewsCalendarChip[]}
-   * @readonly
-   */
-  readonly chips: readonly HomeViewsCalendarChip[];
-  // #endregion
-}
-
-/**
- * Interface HomeViewsGanttDay
- *
- * @description
- * A column of the Gantt timeline.
- */
-export interface HomeViewsGanttDay {
-  // #region Properties
-  /**
-   * Property day
-   *
-   * @description
-   * Day of November.
-   *
-   * @type {number}
-   * @readonly
-   */
-  readonly day: number;
-
-  /**
-   * Property letter
-   *
-   * @description
-   * Translated initial of the weekday.
-   *
-   * @type {string}
-   * @readonly
-   */
-  readonly letter: string;
-
-  /**
-   * Property weekend
-   *
-   * @description
-   * Whether the day is a Saturday or a Sunday, which shades its column.
-   *
-   * @type {boolean}
-   * @readonly
-   */
-  readonly weekend: boolean;
-
-  /**
-   * Property today
-   *
-   * @description
-   * Whether the day is the demo's today.
-   *
-   * @type {boolean}
-   * @readonly
-   */
-  readonly today: boolean;
-  // #endregion
-}
-
-/**
- * Interface HomeViewsGanttRow
- *
- * @description
- * A row of the Gantt: a task bar or a milestone.
- */
-export interface HomeViewsGanttRow {
-  // #region Properties
-  /**
-   * Property key
-   *
-   * @description
-   * Stable key of the row: the task key, or `milestone` for the milestone.
-   *
-   * @type {string}
-   * @readonly
-   */
-  readonly key: string;
-
-  /**
-   * Property id
-   *
-   * @description
-   * Task key shown before the title, or null for the milestone.
-   *
-   * @type {string | null}
-   * @readonly
-   */
-  readonly id: string | null;
-
-  /**
-   * Property title
-   *
-   * @description
-   * Translated title of the task or of the milestone.
-   *
-   * @type {string}
-   * @readonly
-   */
-  readonly title: string;
+  readonly date: Date;
 
   /**
    * Property status
    *
    * @description
-   * Status drawn before the title.
+   * Status drawn before the label, or null for an event that is not a task.
    *
-   * @type {HomeViewsStatus}
+   * @type {HomeViewsStatus | null}
    * @readonly
    */
-  readonly status: HomeViewsStatus;
-
-  /**
-   * Property firstDay
-   *
-   * @description
-   * Day of November 2026 the bar starts on, or the milestone's day.
-   *
-   * @type {number}
-   * @readonly
-   */
-  readonly firstDay: number;
-
-  /**
-   * Property lastDay
-   *
-   * @description
-   * Day of November 2026 the bar ends on, or the milestone's day.
-   *
-   * @type {number}
-   * @readonly
-   */
-  readonly lastDay: number;
-
-  /**
-   * Property columns
-   *
-   * @description
-   * CSS `grid-column` of the bar or milestone on the 14-day timeline, such as `3 / span 9`.
-   *
-   * @type {string}
-   * @readonly
-   */
-  readonly columns: string;
-
-  /**
-   * Property tone
-   *
-   * @description
-   * CSS color of the bar, or null for the milestone.
-   *
-   * @type {string | null}
-   * @readonly
-   */
-  readonly tone: string | null;
+  readonly status: HomeViewsStatus | null;
   // #endregion
 }
 
 /**
- * Interface HomeViewsWorkloadCell
+ * Interface HomeViewsWorkloadItem
  *
  * @description
- * The planned hours of a person on one day.
+ * A task in a day of the workload, with the hours planned on it that day.
  */
-export interface HomeViewsWorkloadCell {
+export interface HomeViewsWorkloadItem {
   // #region Properties
   /**
-   * Property day
+   * Property task
    *
    * @description
-   * Day of November, the cell's stable key.
+   * The task.
    *
-   * @type {number}
+   * @type {HomeViewsTask}
    * @readonly
    */
-  readonly day: number;
+  readonly task: HomeViewsTask;
 
   /**
    * Property hours
    *
    * @description
-   * Translated number of hours.
+   * Hours planned on the task that day.
    *
-   * @type {string}
+   * @type {number}
    * @readonly
    */
-  readonly hours: string;
-
-  /**
-   * Property fill
-   *
-   * @description
-   * Height of the bar, a CSS percentage (10 % per hour, capped at 100 %).
-   *
-   * @type {string}
-   * @readonly
-   */
-  readonly fill: string;
-
-  /**
-   * Property over
-   *
-   * @description
-   * Whether the day exceeds 8 hours, drawn in grenat.
-   *
-   * @type {boolean}
-   * @readonly
-   */
-  readonly over: boolean;
+  readonly hours: number;
   // #endregion
 }
 
 /**
- * Interface HomeViewsWorkloadRow
- *
- * @description
- * The week of one person in the workload view.
- */
-export interface HomeViewsWorkloadRow {
-  // #region Properties
-  /**
-   * Property person
-   *
-   * @description
-   * The person.
-   *
-   * @type {HomeViewsPerson}
-   * @readonly
-   */
-  readonly person: HomeViewsPerson;
-
-  /**
-   * Property cells
-   *
-   * @description
-   * Monday to Friday.
-   *
-   * @type {readonly HomeViewsWorkloadCell[]}
-   * @readonly
-   */
-  readonly cells: readonly HomeViewsWorkloadCell[];
-
-  /**
-   * Property total
-   *
-   * @description
-   * Translated total of the week.
-   *
-   * @type {string}
-   * @readonly
-   */
-  readonly total: string;
-  // #endregion
-}
-
-/**
- * Function hours
+ * Function homeViewsHours
  *
  * @description
  * Writes a number of hours.
@@ -603,7 +346,7 @@ export interface HomeViewsWorkloadRow {
  * @param {number} value - Number of hours.
  * @returns {string} The translated duration, such as `6 h`.
  */
-function hours(value: number): string {
+export function homeViewsHours(value: number): string {
   return $localize`:@@home.views.hours:${value}:hours: h`;
 }
 
@@ -682,21 +425,6 @@ export const HOME_VIEWS_PRIORITY_LABELS: Readonly<Record<CwPriorityKey, string>>
   haute: $localize`:@@home.views.priority.high:High`,
   moyenne: $localize`:@@home.views.priority.medium:Medium`,
   basse: $localize`:@@home.views.priority.low:Low`,
-};
-
-/**
- * Constant STATUS_TONES
- *
- * @description
- * Color of each status on the calendar and the Gantt, as in the mockup.
- *
- * @type {Readonly<Record<HomeViewsStatus, string>>}
- */
-const STATUS_TONES: Readonly<Record<HomeViewsStatus, string>> = {
-  todo: 'var(--ink-muted)',
-  progress: 'var(--balise)',
-  review: 'var(--cornaline)',
-  done: 'var(--jade)',
 };
 
 /**
@@ -869,244 +597,240 @@ export const HOME_VIEWS_LIST_GROUPS: readonly HomeViewsTaskGroup[] = groupsOf([
  * Constant HOME_VIEWS_BOARD_COLUMNS
  *
  * @description
- * The columns of the board, To do to Done.
+ * The columns of the board, To do to Done; each column's id is the status its cards share.
  *
- * @type {readonly HomeViewsTaskGroup[]}
+ * @type {readonly CwKanbanColumn[]}
  */
-export const HOME_VIEWS_BOARD_COLUMNS: readonly HomeViewsTaskGroup[] = groupsOf([
-  'todo',
-  'progress',
-  'review',
-  'done',
-]);
+export const HOME_VIEWS_BOARD_COLUMNS: readonly CwKanbanColumn[] = (
+  ['todo', 'progress', 'review', 'done'] as const
+).map((status: HomeViewsStatus): CwKanbanColumn => ({
+  id: status,
+  label: HOME_VIEWS_STATUS_LABELS[status],
+  status,
+}));
 
 /**
- * Constant HOME_VIEWS_LIFTED_CARD
+ * Constant DEMO_YEAR
  *
  * @description
- * Key of the board card drawn as being dragged.
- *
- * @type {string}
- */
-export const HOME_VIEWS_LIFTED_CARD: string = 'CAD-475';
-
-/**
- * Constant HOME_VIEWS_WEEKDAYS
- *
- * @description
- * Translated short weekday names, Monday first.
- *
- * @type {readonly string[]}
- */
-export const HOME_VIEWS_WEEKDAYS: readonly string[] = [
-  $localize`:@@home.views.weekday.mon:Mon`,
-  $localize`:@@home.views.weekday.tue:Tue`,
-  $localize`:@@home.views.weekday.wed:Wed`,
-  $localize`:@@home.views.weekday.thu:Thu`,
-  $localize`:@@home.views.weekday.fri:Fri`,
-  $localize`:@@home.views.weekday.sat:Sat`,
-  $localize`:@@home.views.weekday.sun:Sun`,
-];
-
-/**
- * Constant WEEKDAY_LETTERS
- *
- * @description
- * Translated weekday initials, Monday first, for the Gantt timeline.
- *
- * @type {readonly string[]}
- */
-const WEEKDAY_LETTERS: readonly string[] = [
-  $localize`:@@home.views.weekday-letter.mon:M`,
-  $localize`:@@home.views.weekday-letter.tue:T`,
-  $localize`:@@home.views.weekday-letter.wed:W`,
-  $localize`:@@home.views.weekday-letter.thu:T`,
-  $localize`:@@home.views.weekday-letter.fri:F`,
-  $localize`:@@home.views.weekday-letter.sat:S`,
-  $localize`:@@home.views.weekday-letter.sun:S`,
-];
-
-/**
- * Constant TODAY
- *
- * @description
- * The demo's today: Tuesday, November 10, 2026. The demo never follows the real date.
+ * Year of the demo sprint, which runs in November 2026.
  *
  * @type {number}
  */
-const TODAY: number = 10;
+const DEMO_YEAR: number = 2026;
 
 /**
- * Function chipOf
+ * Constant DEMO_MONTH
  *
  * @description
- * Draws a task on the calendar: its key and title, in the color of its status.
+ * Zero-based month of the demo sprint: November.
  *
- * @param {string} id - Task key.
- * @returns {HomeViewsCalendarChip} The calendar entry.
+ * @type {number}
  */
-function chipOf(id: string): HomeViewsCalendarChip {
-  const item: HomeViewsTask = task(id);
-  return { label: `${item.id} ${item.title}`, tone: STATUS_TONES[item.status] };
+const DEMO_MONTH: number = 10;
+
+/**
+ * Constant HOME_VIEWS_TODAY_DAY
+ *
+ * @description
+ * Day of November 2026 that is the demo's today, a Tuesday. The demo never follows the real date.
+ *
+ * @type {number}
+ */
+export const HOME_VIEWS_TODAY_DAY: number = 10;
+
+/**
+ * Function demoDay
+ *
+ * @description
+ * Builds a day of the demo month at local midnight, the form the calendar and timeline bricks
+ * compare days in.
+ *
+ * @param {number} day - Day of November 2026; days past the month roll into December.
+ * @returns {Date} A new date, safe for the caller to keep.
+ */
+export function demoDay(day: number): Date {
+  return new Date(DEMO_YEAR, DEMO_MONTH, day);
 }
 
 /**
- * Constant CALENDAR_ENTRIES
+ * Function calendarEntryOf
  *
  * @description
- * Entries of the November calendar by day: the tasks due that day, then the sprint demo.
+ * Puts a task on the calendar on its due date, with its key and title.
  *
- * @type {ReadonlyMap<number, readonly HomeViewsCalendarChip[]>}
+ * @param {string} id - Task key.
+ * @param {number} day - Day of November 2026 the task is due.
+ * @returns {HomeViewsCalendarEntry} The calendar entry.
  */
-const CALENDAR_ENTRIES: ReadonlyMap<number, readonly HomeViewsCalendarChip[]> = new Map<
-  number,
-  readonly HomeViewsCalendarChip[]
->([
-  [6, [chipOf('CAD-471')]],
-  [10, [chipOf('CAD-479')]],
-  [12, [chipOf('CAD-482')]],
-  [13, [chipOf('CAD-484')]],
-  [14, [chipOf('CAD-475')]],
-  [18, [chipOf('CAD-488')]],
-  [
-    20,
-    [
-      chipOf('CAD-490'),
-      {
-        label: $localize`:@@home.views.calendar.sprint-demo:Sprint 14 demo`,
-        tone: 'var(--amethyste)',
-      },
-    ],
-  ],
-]);
+function calendarEntryOf(id: string, day: number): HomeViewsCalendarEntry {
+  const item: HomeViewsTask = task(id);
+  return {
+    id: item.id,
+    label: `${item.id} ${item.title}`,
+    date: demoDay(day),
+    status: item.status,
+  };
+}
 
 /**
- * Constant HOME_VIEWS_CALENDAR_DAYS
+ * Constant HOME_VIEWS_CALENDAR_ENTRIES
  *
  * @description
- * The six weeks that show November 2026 whole, Monday October 26 to Sunday December 6: 42 cells,
- * the days outside November muted.
+ * Entries of the November calendar: the tasks on their due dates, then the sprint demo on Friday
+ * November 20.
  *
- * @type {readonly HomeViewsCalendarDay[]}
+ * @type {readonly HomeViewsCalendarEntry[]}
  */
-export const HOME_VIEWS_CALENDAR_DAYS: readonly HomeViewsCalendarDay[] = Array.from(
-  { length: 42 },
-  (_: unknown, index: number): HomeViewsCalendarDay => {
-    const date: Date = new Date(Date.UTC(2026, 9, 26 + index));
-    const day: number = date.getUTCDate();
-    const inMonth: boolean = date.getUTCMonth() === 10;
-    return {
-      key: date.toISOString().slice(0, 10),
-      day,
-      inMonth,
-      today: inMonth && day === TODAY,
-      chips: inMonth ? (CALENDAR_ENTRIES.get(day) ?? []) : [],
-    };
+export const HOME_VIEWS_CALENDAR_ENTRIES: readonly HomeViewsCalendarEntry[] = [
+  calendarEntryOf('CAD-471', 6),
+  calendarEntryOf('CAD-479', 10),
+  calendarEntryOf('CAD-482', 12),
+  calendarEntryOf('CAD-484', 13),
+  calendarEntryOf('CAD-475', 14),
+  calendarEntryOf('CAD-488', 18),
+  calendarEntryOf('CAD-490', 20),
+  {
+    id: 'sprint-demo',
+    label: $localize`:@@home.views.calendar.sprint-demo:Sprint 14 demo`,
+    date: demoDay(20),
+    status: null,
   },
-);
-
-/**
- * Constant HOME_VIEWS_GANTT_DAYS
- *
- * @description
- * The Gantt timeline: Monday November 2 to Sunday November 15, today in the ninth column.
- *
- * @type {readonly HomeViewsGanttDay[]}
- */
-export const HOME_VIEWS_GANTT_DAYS: readonly HomeViewsGanttDay[] = Array.from(
-  { length: 14 },
-  (_: unknown, index: number): HomeViewsGanttDay => ({
-    day: index + 2,
-    letter: WEEKDAY_LETTERS[index % 7] ?? '',
-    weekend: index % 7 >= 5,
-    today: index + 2 === TODAY,
-  }),
-);
+];
 
 /**
  * Function barOf
  *
  * @description
- * Draws a task on the Gantt.
+ * Draws a task on the Gantt, from its first to its last day, both included. The demo has no late
+ * task: the timeline would otherwise mark a finished bar that ended before today.
  *
  * @param {string} id - Task key.
- * @param {number} column - Timeline column the bar starts in, 1 for Monday November 2.
- * @param {number} span - Number of days the bar covers.
- * @returns {HomeViewsGanttRow} The Gantt row.
+ * @param {number} firstDay - Day of November 2026 the bar starts on.
+ * @param {number} lastDay - Day of November 2026 the bar ends on.
+ * @returns {CwTimelineItem} The timeline item.
  */
-function barOf(id: string, column: number, span: number): HomeViewsGanttRow {
+function barOf(id: string, firstDay: number, lastDay: number): CwTimelineItem {
   const item: HomeViewsTask = task(id);
   return {
-    key: item.id,
     id: item.id,
-    title: item.title,
+    name: item.title,
+    start: demoDay(firstDay),
+    end: demoDay(lastDay),
     status: item.status,
-    firstDay: column + 1,
-    lastDay: column + span,
-    columns: `${String(column)} / span ${String(span)}`,
-    tone: STATUS_TONES[item.status],
+    late: false,
   };
 }
 
 /**
- * Constant HOME_VIEWS_GANTT_ROWS
+ * Constant HOME_VIEWS_GANTT_ITEMS
  *
  * @description
  * The bars of the Gantt, then the feature-freeze milestone on Friday November 13.
  *
- * @type {readonly HomeViewsGanttRow[]}
+ * @type {readonly CwTimelineItem[]}
  */
-export const HOME_VIEWS_GANTT_ROWS: readonly HomeViewsGanttRow[] = [
-  barOf('CAD-471', 1, 5),
-  barOf('CAD-482', 3, 9),
-  barOf('CAD-479', 8, 2),
-  barOf('CAD-475', 5, 9),
-  barOf('CAD-484', 8, 5),
-  barOf('CAD-488', 10, 5),
+export const HOME_VIEWS_GANTT_ITEMS: readonly CwTimelineItem[] = [
+  barOf('CAD-471', 2, 6),
+  barOf('CAD-482', 4, 12),
+  barOf('CAD-479', 9, 10),
+  barOf('CAD-475', 6, 14),
+  barOf('CAD-484', 9, 13),
+  barOf('CAD-488', 11, 15),
   {
-    key: 'milestone',
-    id: null,
-    title: $localize`:@@home.views.gantt.feature-freeze:Feature freeze`,
-    status: 'todo',
-    firstDay: 13,
-    lastDay: 13,
-    columns: '12 / span 1',
-    tone: null,
+    id: 'milestone',
+    name: $localize`:@@home.views.gantt.feature-freeze:Feature freeze`,
+    start: demoDay(13),
+    end: demoDay(13),
+    milestone: true,
   },
 ];
+
+/**
+ * Constant HOME_VIEWS_GANTT_FIRST_DAY
+ *
+ * @description
+ * First day of the Gantt window, Monday November 2; the window runs two weeks, to Sunday the 15th.
+ *
+ * @type {number}
+ */
+export const HOME_VIEWS_GANTT_FIRST_DAY: number = 2;
+
+/**
+ * Constant HOME_VIEWS_GANTT_LAST_DAY
+ *
+ * @description
+ * Last day of the Gantt window, Sunday November 15.
+ *
+ * @type {number}
+ */
+export const HOME_VIEWS_GANTT_LAST_DAY: number = 15;
 
 /**
  * Constant HOME_VIEWS_WORKLOAD_DAYS
  *
  * @description
- * Translated headings of the workload columns, Monday November 9 to Friday November 13.
+ * The days of the workload columns, Monday November 9 to Friday November 13.
  *
- * @type {readonly string[]}
+ * @type {readonly number[]}
  */
-export const HOME_VIEWS_WORKLOAD_DAYS: readonly string[] = HOME_VIEWS_WEEKDAYS.slice(0, 5).map(
-  (weekday: string, index: number): string => `${weekday} ${String(index + 9)}`,
-);
+export const HOME_VIEWS_WORKLOAD_DAYS: readonly number[] = [9, 10, 11, 12, 13];
+
+/**
+ * Constant HOME_VIEWS_DAY_CAPACITY
+ *
+ * @description
+ * Hours a person can take a day; above it the day is overloaded.
+ *
+ * @type {number}
+ */
+export const HOME_VIEWS_DAY_CAPACITY: number = 8;
+
+/**
+ * Type HomeViewsPlannedDay
+ *
+ * @description
+ * The work a person plans on one day: pairs of a task key and the hours given to it.
+ *
+ * @type {readonly (readonly [string, number])[]}
+ */
+type HomeViewsPlannedDay = readonly (readonly [string, number])[];
 
 /**
  * Function workloadOf
  *
  * @description
- * Builds the week of a person from their planned hours.
+ * Builds the week of a person from the tasks they plan each day, keyed by day of the month: each
+ * cell holds those tasks with their hours and sums them, and the row carries the week's capacity
+ * for its total.
  *
  * @param {HomeViewsPerson} person - The person.
- * @param {readonly number[]} planned - Hours planned Monday to Friday.
- * @returns {HomeViewsWorkloadRow} The workload row.
+ * @param {readonly HomeViewsPlannedDay[]} planned - The work planned Monday to Friday.
+ * @returns {CwHeatGridRow<HomeViewsWorkloadItem>} The workload row.
  */
-function workloadOf(person: HomeViewsPerson, planned: readonly number[]): HomeViewsWorkloadRow {
+function workloadOf(
+  person: HomeViewsPerson,
+  planned: readonly HomeViewsPlannedDay[],
+): CwHeatGridRow<HomeViewsWorkloadItem> {
   return {
-    person,
-    cells: planned.map((value: number, index: number): HomeViewsWorkloadCell => ({
-      day: index + 9,
-      hours: hours(value),
-      fill: `${String(Math.min(100, value * 10))}%`,
-      over: value > 8,
-    })),
-    total: hours(planned.reduce((sum: number, value: number): number => sum + value, 0)),
+    key: person.name,
+    label: person.name,
+    cells: Object.fromEntries(
+      HOME_VIEWS_WORKLOAD_DAYS.map((day: number, index: number) => {
+        const items: HomeViewsWorkloadItem[] = (planned[index] ?? []).map(
+          ([id, hours]: readonly [string, number]): HomeViewsWorkloadItem => ({
+            task: task(id),
+            hours,
+          }),
+        );
+        const value: number = items.reduce(
+          (sum: number, item: HomeViewsWorkloadItem): number => sum + item.hours,
+          0,
+        );
+        return [String(day), { value, items }];
+      }),
+    ),
+    capacity: HOME_VIEWS_DAY_CAPACITY * HOME_VIEWS_WORKLOAD_DAYS.length,
   };
 }
 
@@ -1114,23 +838,59 @@ function workloadOf(person: HomeViewsPerson, planned: readonly number[]): HomeVi
  * Constant HOME_VIEWS_WORKLOAD_ROWS
  *
  * @description
- * The planned hours of the team for the week of November 9; above 8 hours a day is overload.
+ * The planned work of the team for the week of November 9, each person on the tasks assigned to
+ * them; above 8 hours a day is overload (Camille on Thursday, Hugo on Wednesday).
  *
- * @type {readonly HomeViewsWorkloadRow[]}
+ * @type {readonly CwHeatGridRow<HomeViewsWorkloadItem>[]}
  */
-export const HOME_VIEWS_WORKLOAD_ROWS: readonly HomeViewsWorkloadRow[] = [
-  workloadOf(PEOPLE.cm, [6, 8, 7, 9, 5]),
-  workloadOf(PEOPLE.ir, [4, 6, 8, 6, 3]),
-  workloadOf(PEOPLE.hd, [8, 8, 10, 7, 6]),
-  workloadOf(PEOPLE.lp, [3, 5, 4, 6, 2]),
+export const HOME_VIEWS_WORKLOAD_ROWS: readonly CwHeatGridRow<HomeViewsWorkloadItem>[] = [
+  workloadOf(PEOPLE.cm, [
+    [
+      ['CAD-482', 4],
+      ['CAD-484', 2],
+    ],
+    [
+      ['CAD-482', 5],
+      ['CAD-484', 3],
+    ],
+    [
+      ['CAD-482', 4],
+      ['CAD-488', 3],
+    ],
+    [
+      ['CAD-482', 5],
+      ['CAD-488', 4],
+    ],
+    [['CAD-488', 5]],
+  ]),
+  workloadOf(PEOPLE.ir, [
+    [['CAD-482', 4]],
+    [['CAD-482', 6]],
+    [['CAD-482', 8]],
+    [['CAD-482', 6]],
+    [['CAD-482', 3]],
+  ]),
+  workloadOf(PEOPLE.hd, [
+    [['CAD-479', 8]],
+    [
+      ['CAD-479', 6],
+      ['CAD-490', 2],
+    ],
+    [['CAD-490', 10]],
+    [['CAD-490', 7]],
+    [['CAD-490', 6]],
+  ]),
+  workloadOf(PEOPLE.lp, [
+    [['CAD-475', 3]],
+    [
+      ['CAD-475', 3],
+      ['CAD-484', 2],
+    ],
+    [['CAD-484', 4]],
+    [
+      ['CAD-475', 4],
+      ['CAD-484', 2],
+    ],
+    [['CAD-475', 2]],
+  ]),
 ];
-
-/**
- * Constant HOME_VIEWS_EDITED_ROW
- *
- * @description
- * Key of the sheet row whose estimate is drawn as being edited.
- *
- * @type {string}
- */
-export const HOME_VIEWS_EDITED_ROW: string = 'CAD-475';

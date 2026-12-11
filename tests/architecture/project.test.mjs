@@ -41,6 +41,74 @@ const ROOT = fileURLToPath(new URL('../..', import.meta.url));
 const UI_ENTRY = /['"]@cadenway\/ui\/components\/([a-z-]+)['"]/g;
 
 /**
+ * Constant STYLES
+ *
+ * @description
+ * The initial stylesheet.
+ *
+ * @type {string}
+ */
+const STYLES = join(ROOT, 'src', 'styles.css');
+
+/**
+ * Constant LAZY_STYLES
+ *
+ * @description
+ * The stylesheet the views demo loads when a heavy view first opens.
+ *
+ * @type {string}
+ */
+const LAZY_STYLES = join(ROOT, 'src', 'views-bricks.css');
+
+/**
+ * Constant LAZY_VIEWS
+ *
+ * @description
+ * Folders of the views demo's lazily loaded views, the only code that may draw an entry the
+ * initial stylesheet leaves to the lazy one.
+ *
+ * @type {string[]}
+ */
+const LAZY_VIEWS = ['board', 'calendar', 'gantt', 'workload'].map((view) =>
+  join(ROOT, 'src', 'app', 'features', 'home', 'ui', 'sections', 'views', `views-${view}`),
+);
+
+/**
+ * Constant SOURCE_ENTRY
+ *
+ * @description
+ * An `@source` line of a `@cadenway/ui` component entry; the first group is the entry's name.
+ *
+ * @type {RegExp}
+ */
+const SOURCE_ENTRY = /^@source '[^']*\/cadenway-ui-components-([a-z-]+)\.mjs';$/gm;
+
+/**
+ * Constant TYPE_IMPORT
+ *
+ * @description
+ * A type-only import statement: it draws nothing, so it never needs an entry's styles.
+ *
+ * @type {RegExp}
+ */
+const TYPE_IMPORT = /import\s+type\s+\{[^}]*\}\s+from\s+['"][^'"]+['"];?/g;
+
+/**
+ * Function sourcedIn
+ *
+ * @description
+ * Names of the `@cadenway/ui` component entries a stylesheet scans.
+ *
+ * @param {string} file - Path of the stylesheet.
+ * @returns {Set<string>} Entry names, such as `toggle-group`.
+ */
+function sourcedIn(file) {
+  return new Set(
+    Array.from(readFileSync(file, 'utf8').matchAll(SOURCE_ENTRY), (match) => match[1]),
+  );
+}
+
+/**
  * Function sourceFiles
  *
  * @description
@@ -89,9 +157,32 @@ test('Tailwind scans every @cadenway/ui entry the site draws, with the entries t
     );
     pending.push(...entriesIn(readFileSync(bundle, 'utf8')));
   }
-  const styles = readFileSync(join(ROOT, 'src', 'styles.css'), 'utf8');
-  const missing = [...used]
-    .filter((entry) => !styles.includes(`/cadenway-ui-components-${entry}.mjs'`))
-    .sort();
-  assert.deepEqual(missing, [], `src/styles.css has no @source line for: ${missing.join(', ')}`);
+  const scanned = new Set([...sourcedIn(STYLES), ...sourcedIn(LAZY_STYLES)]);
+  const missing = [...used].filter((entry) => !scanned.has(entry)).sort();
+  assert.deepEqual(
+    missing,
+    [],
+    `neither src/styles.css nor src/views-bricks.css has an @source line for: ${missing.join(', ')}`,
+  );
+});
+
+test('the lazy views stylesheet repeats the initial entries and adds only lazily drawn ones', () => {
+  const initial = sourcedIn(STYLES);
+  const lazy = sourcedIn(LAZY_STYLES);
+  const dropped = [...initial].filter((entry) => !lazy.has(entry)).sort();
+  assert.deepEqual(
+    dropped,
+    [],
+    `src/views-bricks.css must repeat the @source lines of: ${dropped}`,
+  );
+  const lazyOnly = [...lazy].filter((entry) => !initial.has(entry));
+  const eager = sourceFiles(join(ROOT, 'src', 'app'))
+    .filter((file) => !file.endsWith('.spec.ts'))
+    .filter((file) => !LAZY_VIEWS.some((folder) => file.startsWith(folder)))
+    .flatMap((file) =>
+      entriesIn(readFileSync(file, 'utf8').replaceAll(TYPE_IMPORT, ''))
+        .filter((entry) => lazyOnly.includes(entry))
+        .map((entry) => `${entry} in ${file}`),
+    );
+  assert.deepEqual(eager, [], `a lazy entry is drawn outside the lazy views: ${eager.join(', ')}`);
 });
