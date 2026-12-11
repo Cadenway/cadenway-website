@@ -199,6 +199,18 @@ test('the focus follows a link between the home page and a legal page', async ({
   await expect(page.getByRole('main')).toBeFocused();
 });
 
+test('without a stored choice, the theme follows the system preference', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.goto('./help');
+  await page.waitForLoadState('networkidle');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+
+  await page.emulateMedia({ colorScheme: 'dark' });
+
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await expect(page.getByRole('button', { name: 'Switch to light theme' })).toBeVisible();
+});
+
 test('the theme follows a change made in another tab', async ({ context }) => {
   const first = await context.newPage();
   const second = await context.newPage();
@@ -303,6 +315,15 @@ test.describe('on a phone', () => {
     await expect(menu).toHaveAttribute('open', '');
     await expect(menu.getByRole('link', { name: 'Sign in' })).toBeVisible();
     await expect(page.locator('html')).toHaveCSS('overflow', 'hidden');
+  });
+
+  test('with a larger default font, the header still fits and keeps the menu', async ({ page }) => {
+    await page.goto('./help');
+    await page.addStyleTag({ content: 'html { font-size: 20px; }' });
+    const summary = page.getByRole('banner').locator('summary');
+
+    const box = await summary.boundingBox();
+    expect((box?.x ?? Infinity) + (box?.width ?? 0)).toBeLessThanOrEqual(390);
   });
 
   test('the open menu scrolls inside a short viewport', async ({ page }) => {
