@@ -2,6 +2,8 @@ import {
   Component,
   computed,
   ElementRef,
+  inject,
+  LOCALE_ID,
   signal,
   type Signal,
   viewChildren,
@@ -47,6 +49,35 @@ import {
   type HomeViewsWorkloadRow,
   type HomeViewTab,
 } from './views.constants';
+
+/**
+ * Function ganttSchedulesIn
+ *
+ * @description
+ * Writes the dates of each Gantt row in the page's locale, such as "from Monday, November 2 to
+ * Friday, November 6", or the day alone for the milestone.
+ *
+ * @param {string} locale - The locale of the page.
+ * @returns {ReadonlyMap<string, string>} The dates of each row, keyed by row.
+ */
+function ganttSchedulesIn(locale: string): ReadonlyMap<string, string> {
+  const format: Intl.DateTimeFormat = new Intl.DateTimeFormat(locale, {
+    weekday: 'long',
+    month: 'long',
+    day: 'numeric',
+    timeZone: 'UTC',
+  });
+  const dateOf: (day: number) => string = (day: number): string =>
+    format.format(new Date(Date.UTC(2026, 10, day)));
+  return new Map<string, string>(
+    HOME_VIEWS_GANTT_ROWS.map((row: HomeViewsGanttRow): [string, string] => [
+      row.key,
+      row.firstDay === row.lastDay
+        ? dateOf(row.firstDay)
+        : $localize`:@@home.views.gantt.schedule:from ${dateOf(row.firstDay)}:start: to ${dateOf(row.lastDay)}:end:`,
+    ]),
+  );
+}
 
 /**
  * Component HomeViews
@@ -169,6 +200,20 @@ export class HomeViews {
    * @readonly
    */
   protected readonly ganttRows: readonly HomeViewsGanttRow[] = HOME_VIEWS_GANTT_ROWS;
+
+  /**
+   * Property ganttSchedules
+   *
+   * @description
+   * The dates of each Gantt row in words, keyed by row: the dates a bar covers or the milestone's
+   * day, read by assistive technology beside the task name since the timeline only places them.
+   *
+   * @type {ReadonlyMap<string, string>}
+   * @readonly
+   */
+  protected readonly ganttSchedules: ReadonlyMap<string, string> = ganttSchedulesIn(
+    inject(LOCALE_ID),
+  );
 
   /**
    * Property workloadDays

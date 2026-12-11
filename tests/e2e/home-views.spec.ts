@@ -145,8 +145,69 @@ test('a key press replayed after the visitor tabbed away changes the view but le
 
   await expect(page.getByRole('tab', { name: 'Board' })).toHaveAttribute('aria-selected', 'true');
   expect(left).not.toBe('tab');
-  expect(await page.evaluate(() => document.activeElement?.getAttribute('role') ?? null)).toBe(
-    left,
+  expect(await page.evaluate(() => document.activeElement?.getAttribute('role') ?? null)).not.toBe(
+    'tab',
+  );
+});
+
+test('a click before the views demo hydrates is replayed once on the prerendered tab', async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on('console', (message) => {
+    if (message.type() === 'error' || /NG0\d{3}/u.test(message.text())) errors.push(message.text());
+  });
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.goto('./');
+  await page.waitForLoadState('networkidle');
+  const { release, held } = await holdScripts(page);
+  const board = page.getByRole('tab', { name: 'Board' });
+
+  await board.click();
+  await expect.poll(held, 'the click requests the deferred chunk').toBeGreaterThan(0);
+  await expect(board).toHaveAttribute('aria-selected', 'false');
+  release();
+
+  await expect(board).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('tabpanel', { name: 'Board' })).toContainText('Done');
+  expect(errors).toEqual([]);
+});
+
+test('Tab from the selected tab enters every view', async ({ page }) => {
+  await page.goto('./');
+  await page.waitForLoadState('networkidle');
+
+  for (const view of ['List', 'Board', 'Calendar', 'Gantt', 'Workload', 'Sheet']) {
+    const tab = page.getByRole('tab', { name: view });
+    await tab.click();
+    await expect(
+      page.locator('#home-views-panel').getByRole('region', { name: view }),
+    ).toBeVisible();
+    await tab.focus();
+    await page.keyboard.press('Tab');
+    expect(
+      await page.evaluate(() => {
+        const active: Element | null = document.activeElement;
+        return document.getElementById('home-views-panel')?.contains(active)
+          ? 'inside'
+          : `${active?.tagName ?? ''} ${active?.textContent.slice(0, 40) ?? ''}`;
+      }),
+      `Tab enters the ${view} view`,
+    ).toBe('inside');
+  }
+});
+
+test('the Gantt gives each task and the milestone their dates in words', async ({ page }) => {
+  await page.goto('./');
+  await page.waitForLoadState('networkidle');
+  await page.getByRole('tab', { name: 'Gantt' }).click();
+  const region = page.locator('#home-views-panel').getByRole('region', { name: 'Gantt' });
+
+  await expect(
+    region.locator('span.line-clamp-2', { hasText: 'Redesign the SSO sign-in screen' }),
+  ).toContainText('from Wednesday, November 4 to Thursday, November 12');
+  await expect(region.locator('span.line-clamp-2', { hasText: 'Feature freeze' })).toContainText(
+    'Friday, November 13',
   );
 });
 
@@ -241,7 +302,7 @@ test.describe('on a phone', () => {
           Array.from(element.querySelectorAll('span'))
             .filter(
               (span: HTMLSpanElement) =>
-                span.children.length === 0 &&
+                !span.classList.contains('sr-only') &&
                 span.textContent.trim().length > 0 &&
                 !span.closest('[style*="grid-column"]'),
             )

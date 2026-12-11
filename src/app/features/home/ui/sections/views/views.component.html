@@ -70,7 +70,13 @@
         >
           @switch (selected()) {
             @case ('list') {
-              <div class="h-full" [class.motion-safe:animate-fade-in]="switched()">
+              <div
+                class="h-full overflow-y-auto focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset"
+                role="region"
+                tabindex="0"
+                [attr.aria-labelledby]="selectedTabId()"
+                [class.motion-safe:animate-fade-in]="switched()"
+              >
                 @for (group of listGroups; track group.status) {
                   <div>
                     <div
@@ -83,13 +89,13 @@
                     </div>
                     @for (task of group.tasks; track task.id) {
                       <div
-                        class="grid h-11 grid-cols-[16px_64px_minmax(0,1fr)_auto_56px_84px_16px] items-center gap-3.5 border-b border-line px-4.5 max-[760px]:grid-cols-[16px_minmax(0,1fr)_16px] max-[760px]:gap-2.5"
+                        class="grid min-h-11 grid-cols-[16px_64px_minmax(0,1fr)_auto_56px_84px_16px] items-center gap-3.5 border-b border-line px-4.5 max-[760px]:grid-cols-[16px_minmax(0,1fr)_16px] max-[760px]:gap-2.5 max-[760px]:py-2"
                       >
                         <cw-status-icon [status]="task.status" />
                         <span class="font-mono text-xs text-muted-foreground max-[760px]:hidden">{{
                           task.id
                         }}</span>
-                        <span class="truncate">{{ task.title }}</span>
+                        <span class="truncate max-[760px]:whitespace-normal">{{ task.title }}</span>
                         <span class="flex gap-1.5 max-[760px]:hidden">
                           @for (tag of task.tags; track tag) {
                             <span
@@ -226,7 +232,7 @@
                 [class.motion-safe:animate-fade-in]="switched()"
               >
                 <div class="grid h-full min-w-240 grid-cols-[230px_minmax(0,1fr)]">
-                  <div class="border-r border-line">
+                  <div class="sticky left-0 z-10 border-r border-line bg-background">
                     <div
                       class="flex h-10 items-center border-b border-line px-4 text-xs text-muted-foreground"
                       i18n="@@home.views.gantt.task"
@@ -243,12 +249,15 @@
                             row.id
                           }}</span>
                         }
-                        <span class="line-clamp-2">{{ row.title }}</span>
+                        <span class="line-clamp-2"
+                          >{{ row.title
+                          }}<span class="sr-only">, {{ ganttSchedules.get(row.key) }}</span></span
+                        >
                       </div>
                     }
                   </div>
-                  <div class="relative">
-                    <div class="absolute inset-0 grid grid-cols-14" aria-hidden="true">
+                  <div class="relative" aria-hidden="true">
+                    <div class="absolute inset-0 grid grid-cols-14">
                       @for (day of ganttDays; track day.day) {
                         <span class="border-r border-line" [class.bg-muted]="day.weekend"></span>
                       }
@@ -294,7 +303,10 @@
             }
             @case ('workload') {
               <div
-                class="grid h-full grid-cols-[220px_repeat(5,minmax(0,1fr))_90px] content-start max-[760px]:grid-cols-[110px_repeat(5,minmax(0,1fr))] *:flex *:h-19 *:items-center *:border-b *:border-line *:px-3.5 max-[760px]:*:px-1.5"
+                class="grid h-full grid-cols-[220px_repeat(5,minmax(0,1fr))_90px] content-start overflow-y-auto focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset max-[760px]:grid-cols-[110px_repeat(5,minmax(0,1fr))] *:flex *:h-19 *:items-center *:border-b *:border-line *:px-3.5 max-[760px]:*:px-1.5"
+                role="region"
+                tabindex="0"
+                [attr.aria-labelledby]="selectedTabId()"
                 [class.motion-safe:animate-fade-in]="switched()"
               >
                 <div
