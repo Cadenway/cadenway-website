@@ -1,15 +1,18 @@
 import { Component, inject } from '@angular/core';
 
 import { PageMetadata } from '@core/seo';
+import { LegalLayout } from '../../components/legal-layout/legal-layout.component';
 
 /**
  * Component HelpPage
  *
  * @description
- * Makes organization support guidance available without an application session.
+ * Makes organization support guidance available without an application session, inside the
+ * legal frame.
  */
 @Component({
   selector: 'cw-help-page',
+  imports: [LegalLayout],
   templateUrl: './help-page.component.html',
 })
 export class HelpPage {

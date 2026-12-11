@@ -5,8 +5,10 @@
 ## Status
 
 The Angular build prerenders the home, help, privacy and terms routes in English (served at the root of the
-site) and in French (below `/fr/`). Privacy and terms are provisional pages until their text is
-approved; the public forms are still pending.
+site) and in French (below `/fr/`). Privacy and terms carry the full text of the mockup's
+`Legal.dc.html`, with bracketed placeholders (company name, data protection officer, retention
+periods, hosting provider, processors, governing law and the like) that approved values replace
+before launch; the public forms are still pending.
 
 ## Locales
 
