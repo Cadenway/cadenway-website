@@ -154,15 +154,22 @@ test('a question opens its answer, closes the open one, and closes on a second c
     faq.getByRole('region', { name: 'Can I import my existing projects?' }),
   ).toContainText('up to 5,000 tasks per import');
   await expect(first).toHaveAttribute('aria-expanded', 'false');
+  // Once the closing animation settles, a closed answer is hidden until found, not inert, so
+  // find-in-page and text fragments still reach it.
   await expect(faq.locator('#home-faq-free-plan cw-accordion-content')).toHaveAttribute(
+    'hidden',
+    'until-found',
+  );
+  await expect(faq.locator('#home-faq-free-plan cw-accordion-content')).not.toHaveAttribute(
     'inert',
-    '',
   );
   await expect(imports.locator('ng-icon')).toHaveClass(/\brotate-180\b/u);
 
   await imports.click();
   await expect(imports).toHaveAttribute('aria-expanded', 'false');
-  await expect(answer).toHaveAttribute('inert', '');
+  await expect(answer).toHaveAttribute('data-state', 'closed');
+  await expect(answer).toHaveAttribute('hidden', 'until-found');
+  await expect(answer).not.toHaveAttribute('inert');
 });
 
 test('the arrow keys move between questions and Enter opens one', async ({ page }) => {
@@ -196,6 +203,7 @@ test('a text fragment lands on its answer, which stays open once the FAQ hydrate
   );
   await expect(page.locator('#home-faq-answer-limits')).toBeInViewport();
   await expect(page.locator('#home-faq-limits cw-accordion-content')).not.toHaveAttribute('inert');
+  await expect(page.locator('#home-faq-limits cw-accordion-content')).not.toHaveAttribute('hidden');
 });
 
 test('after hydration, a text fragment finds a closed answer, opens it and leaves the others', async ({

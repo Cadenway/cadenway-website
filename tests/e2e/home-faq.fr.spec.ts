@@ -82,8 +82,11 @@ test('a French question opens its answer and closes the open one', async ({ page
     fr('home.faq.seats.answer').replace('{$INTERPOLATION}', 'Pro'),
   );
   await expect(faq.locator('#home-faq-free-plan cw-accordion-content')).toHaveAttribute(
+    'hidden',
+    'until-found',
+  );
+  await expect(faq.locator('#home-faq-free-plan cw-accordion-content')).not.toHaveAttribute(
     'inert',
-    '',
   );
 });
 
