@@ -50,7 +50,7 @@ const SCROLL_SETTLE_MS: number = 150;
  * them all, and the browser's find-in-page or a text fragment (`#:~:text=`) reaches any of them.
  * Without JavaScript nothing could open a closed answer, and a browser without
  * `hidden="until-found"` keeps a closed answer `inert`, out of search's reach, hence this order.
- * Once the component runs in the browser (the section hydrates it when the browser is idle), it
+ * Once the component runs in the browser (it hydrates with the home page), it
  * closes every answer except the first one, as the mockup shows, and except the answers the
  * visitor may be reading: an answer whose item the address's fragment names (`#home-faq-<id>`, or
  * its question or answer id), and an answer that is not entirely below the viewport. It waits for

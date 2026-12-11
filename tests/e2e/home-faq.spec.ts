@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
-import { expectClickBeforeScriptsReplayed } from './hydration';
+import { expectClickBeforeScriptsReplayed, holdComponentChunk } from './hydration';
 
 // The web application origin of the site under test: a local stack by default, the environment's
 // value (WEBAPP_ORIGIN of the container) when E2E_BASE_URL points at one.
@@ -76,7 +76,7 @@ test('the header links to the FAQ', async ({ page }) => {
  * Function faqCollapsed
  *
  * @description
- * Waits until the FAQ has hydrated on idle and closed the answers below the viewport, as it does
+ * Waits until the FAQ has hydrated with the page and closed the answers below the viewport, as it does
  * when the page opens at the top.
  *
  * @param {Page} page - The Playwright page, at the top of the home page.
@@ -242,6 +242,24 @@ test('a click on a question before the scripts run is replayed once', async ({ p
     attribute: 'aria-expanded',
     value: 'false',
   });
+});
+
+test('a click on a question while the FAQ code downloads is applied once it runs', async ({
+  page,
+}) => {
+  const chunk = await holdComponentChunk(page, 'cw-home-faq-accordion');
+  await page.goto('./', { waitUntil: 'commit' });
+  await chunk.requested;
+  const limits = page.locator('#home-faq-limits h3 > button');
+  await limits.scrollIntoViewIfNeeded();
+  await expect(limits).toHaveAttribute('aria-expanded', 'true');
+
+  await limits.click();
+  chunk.release();
+
+  await expect(limits).toHaveAttribute('aria-expanded', 'false');
+  await page.waitForTimeout(500);
+  await expect(limits).toHaveAttribute('aria-expanded', 'false');
 });
 
 test.describe('with reduced motion', () => {

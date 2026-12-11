@@ -89,7 +89,7 @@ describe('HomePricingComparison', () => {
     ).toEqual([
       ['Entry paid plan, per member per month, billed yearly', 'Pro: €5', 'Basic: $10', 'Core: $9'],
       ['Members on the free plan', 'Up to 10', 'Unlimited', 'Unlimited'],
-      ['Storage on the free plan', '5 GB', '10 MB per file', '60 MB'],
+      ['Storage on the free plan', '5 GB', 'No total published (file uploads: 10 MB)', '60 MB'],
       [
         'Gantt and workload views on the free plan',
         'Included',

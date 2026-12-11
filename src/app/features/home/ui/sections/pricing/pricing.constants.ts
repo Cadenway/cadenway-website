@@ -332,7 +332,7 @@ export const COMPETITOR_COMPARISON: readonly ComparisonRow[] = [
       cadenway: { kind: 'storage', bytes: PLAN_CATALOG.free.limits.storageByteLimit ?? 0 },
       linear: {
         kind: 'text',
-        text: $localize`:@@home.pricing.compare.free-storage.linear:10 MB per file`,
+        text: $localize`:@@home.pricing.compare.free-storage.linear:No total published (file uploads: 10 MB)`,
       },
       clickup: {
         kind: 'text',

@@ -642,7 +642,7 @@
     "home.pricing.compare.entry-price": "Premier plan payant, par membre et par mois, facturé à l’année",
     "home.pricing.compare.free-members": "Membres sur le plan gratuit",
     "home.pricing.compare.free-storage": "Stockage sur le plan gratuit",
-    "home.pricing.compare.free-storage.linear": "10 Mo par fichier",
+    "home.pricing.compare.free-storage.linear": "Aucun total publié (envoi de fichiers : 10 Mo)",
     "home.pricing.compare.free-storage.clickup": "60 Mo",
     "home.pricing.compare.free-views": "Vues Gantt et Charge sur le plan gratuit",
     "home.pricing.compare.free-views.linear": "Timeline seulement, sans vue de charge",

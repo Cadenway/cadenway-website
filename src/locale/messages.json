@@ -217,7 +217,7 @@
     "home.pricing.compare.entry-price": "Entry paid plan, per member per month, billed yearly",
     "home.pricing.compare.free-members": "Members on the free plan",
     "home.pricing.compare.free-storage": "Storage on the free plan",
-    "home.pricing.compare.free-storage.linear": "10 MB per file",
+    "home.pricing.compare.free-storage.linear": "No total published (file uploads: 10 MB)",
     "home.pricing.compare.free-storage.clickup": "60 MB",
     "home.pricing.compare.free-views": "Gantt and workload views on the free plan",
     "home.pricing.compare.included": "Included",
