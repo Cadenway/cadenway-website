@@ -98,8 +98,16 @@ describe('ContactSubmissions', () => {
     expect(retry.key).toBe(first.key);
   });
 
-  it.each([400, 409, 503, 0])('reports a %s answer as not sent', async (status) => {
+  it.each([400, 409, 503])('reports a %s answer as not sent', async (status) => {
     expect((await answer(MESSAGE, status)).outcome).toBe('failed');
+  });
+
+  it('reports a dropped connection as unconfirmed, the key kept for the retry', async () => {
+    const first: { outcome: ContactOutcome; key: string | null } = await answer(MESSAGE, 0);
+    const retry: { outcome: ContactOutcome; key: string | null } = await answer(MESSAGE, 202);
+
+    expect(first.outcome).toBe('unconfirmed');
+    expect(retry.key).toBe(first.key);
   });
 
   it('takes a new key for a changed message, after a success and after a reused key', async () => {
@@ -150,7 +158,7 @@ describe('ContactSubmissions', () => {
       const stalled: TestRequest = http.expectOne('/v1/contact-submissions');
       await vi.advanceTimersByTimeAsync(SEND_DEADLINE_MS);
 
-      expect(await outcome).toBe('failed');
+      expect(await outcome).toBe('unconfirmed');
       expect(stalled.cancelled).toBe(true);
       const retry: Promise<ContactOutcome> = service.send(MESSAGE);
       const again: TestRequest = http.expectOne('/v1/contact-submissions');

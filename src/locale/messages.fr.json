@@ -410,6 +410,8 @@
     "legal.contact.message.hint": "N'indiquez jamais votre mot de passe ni vos codes de secours.",
     "legal.contact.rate-limited.title": "Trop de messages en peu de temps",
     "legal.contact.rate-limited.text": "Patientez une minute, puis renvoyez votre message.",
+    "legal.contact.unconfirmed.title": "Le message n'est peut-être pas parti",
+    "legal.contact.unconfirmed.text": "Renvoyez-le depuis cette page : s'il était déjà arrivé, il n'arrivera pas deux fois.",
     "legal.contact.failed.title": "Le message n'est pas parti",
     "legal.contact.failed.text": "Vérifiez votre connexion, puis renvoyez-le.",
     "legal.contact.sending": "Envoi…",
