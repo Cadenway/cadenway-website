@@ -68,7 +68,7 @@ port other than 80 (empty in staging and production); the image defaults to the 
 
 cadenway-website is the public site: the Vitrine artboard (marketing, pricing, FAQ) and the Legal pages (privacy, terms, help with a contact form). Angular 22 with static prerendering of every route, served as a Docker image of static files behind Traefik on the domain itself (`cadenway.com`), with `www.` redirecting there. Created after the first version of the app.
 
-The published prices and limits are those of the billing catalog in cadenway-api-contracts (`components/billing-plans.yaml`): the free plan holds 10 members and 5 GB.
+The published limits are those of the billing catalog in cadenway-api-contracts (`components/billing-plans.yaml`): the free plan holds 10 members and 5 GB. Billing reads prices from the active Stripe prices and the catalog's amounts are examples, so a release that shows prices first checks them against the target environment's active Billing offers.
 
 ## Architectural ownership
 
