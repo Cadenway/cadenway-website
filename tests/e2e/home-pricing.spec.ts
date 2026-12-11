@@ -178,7 +178,7 @@ test('an arrow key on the billing switch before the plans hydrate selects Monthl
     if (message.type() === 'error') errors.push(message.text());
   });
   page.on('pageerror', (error) => errors.push(error.message));
-  await page.goto('./#pricing');
+  await page.goto('./');
   await page.waitForLoadState('networkidle');
   const section = page.locator('section#pricing');
   const team = section.locator('article[aria-labelledby="home-pricing-plan-team"]');
@@ -211,7 +211,7 @@ test('an arrow key on the billing switch before the page boots selects Monthly a
   });
   page.on('pageerror', (error) => errors.push(error.message));
   const scripts = await holdScripts(page);
-  await page.goto('./#pricing', { waitUntil: 'commit' });
+  await page.goto('./', { waitUntil: 'commit' });
   const section = page.locator('section#pricing');
   const team = section.locator('article[aria-labelledby="home-pricing-plan-team"]');
   const monthly = section.getByRole('radio', { name: 'Monthly' });
@@ -230,6 +230,37 @@ test('an arrow key on the billing switch before the page boots selects Monthly a
   await expect(monthly).toBeFocused();
   await expect(team.locator('b')).toHaveText('€6');
   await expect(team.locator('#home-pricing-seats-total')).toHaveText('12 members: €72 per month.');
+  expect(errors).toEqual([]);
+});
+
+test('an arrow key pressed before the page boots reprices without taking the focus back from the members field', async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on('console', (message) => {
+    if (message.type() === 'error' || /NG0\d{3}/u.test(message.text())) errors.push(message.text());
+  });
+  page.on('pageerror', (error) => errors.push(error.message));
+  const scripts = await holdScripts(page);
+  await page.goto('./', { waitUntil: 'commit' });
+  const section = page.locator('section#pricing');
+  const team = section.locator('article[aria-labelledby="home-pricing-plan-team"]');
+  const monthly = section.getByRole('radio', { name: 'Monthly' });
+  const yearly = section.getByRole('radio', { name: /Yearly/u });
+  const members = team.getByRole('spinbutton', { name: 'Members' });
+  await expect(yearly).toBeVisible();
+
+  await yearly.focus();
+  await page.keyboard.press('ArrowLeft');
+  await members.focus();
+  expect(scripts.held(), 'the application has not booted yet').toBeGreaterThan(0);
+  scripts.release();
+  await page.waitForLoadState('networkidle');
+
+  await expect(monthly).toHaveAttribute('aria-checked', 'true');
+  await expect(team.locator('b')).toHaveText('€6');
+  await expect(team.locator('#home-pricing-seats-total')).toHaveText('12 members: €72 per month.');
+  await expect(members).toBeFocused();
   expect(errors).toEqual([]);
 });
 
