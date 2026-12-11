@@ -650,7 +650,7 @@
     "home.pricing.compare.two-step.linear": "Non proposée dans sa documentation",
     "home.pricing.compare.guests.cadenway": "Gratuits dès {$PLAN}",
     "home.pricing.compare.guests.linear": "Dès Business, facturés comme des membres",
-    "home.pricing.compare.guests.clickup": "Illimités sur Free Forever ; un quota de sièges invités par utilisateur payant sur les plans payants",
+    "home.pricing.compare.guests.clickup": "Illimités sur Free Forever ; sur les plans payants, invités en lecture seule illimités et un nombre de sièges invités qui dépend du plan",
     "home.pricing.compare.saml-sso": "Authentification unique SAML",
     "home.pricing.compare.source.linear-pricing": "Tarifs de Linear",
     "home.pricing.compare.source.linear-docs": "Documentation de Linear",

@@ -229,7 +229,7 @@
     "home.pricing.compare.guests": "Guests",
     "home.pricing.compare.guests.cadenway": "Free from {$PLAN}",
     "home.pricing.compare.guests.linear": "Business and up, billed as members",
-    "home.pricing.compare.guests.clickup": "Unlimited on Free Forever; a guest seat allowance per paid user on paid plans",
+    "home.pricing.compare.guests.clickup": "Unlimited on Free Forever; on paid plans, unlimited read-only guests plus a plan-dependent number of guest seats",
     "home.pricing.compare.saml-sso": "SAML single sign-on",
     "home.pricing.compare.audit-log": "Audit log",
     "home.pricing.compare.uptime": "Uptime commitment",

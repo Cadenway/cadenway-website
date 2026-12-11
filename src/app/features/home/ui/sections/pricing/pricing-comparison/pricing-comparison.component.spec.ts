@@ -106,7 +106,7 @@ describe('HomePricingComparison', () => {
         'Guests',
         'Free from Pro',
         'Business and up, billed as members',
-        'Unlimited on Free Forever; a guest seat allowance per paid user on paid plans',
+        'Unlimited on Free Forever; on paid plans, unlimited read-only guests plus a plan-dependent number of guest seats',
       ],
       ['SAML single sign-on', 'Business', 'Enterprise', 'Enterprise'],
       [
