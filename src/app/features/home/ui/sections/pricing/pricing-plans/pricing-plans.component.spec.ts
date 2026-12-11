@@ -302,7 +302,7 @@ describe('HomePricingPlans', () => {
       ],
       [
         'Everything in Team, plus:',
-        'SAML SSO and SCIM provisioning',
+        'SAML SSO',
         '1 TB of storage',
         'Unlimited audit log, SIEM export',
         '99.9% guaranteed uptime',

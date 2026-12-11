@@ -140,7 +140,7 @@ describe('HomePricingComparison', () => {
       'Single sign-on (SSO)',
       'Not included',
       'OpenID Connect, Entra ID',
-      'Plus SAML, with SCIM',
+      'Plus SAML',
     ]);
     expect(rowCells(host, 'Uptime commitment')).toEqual([
       'Uptime commitment',

@@ -86,8 +86,8 @@ export const PLAN_CARD_ITEMS: Readonly<Record<PlanKey, readonly PlanCardItem[]>>
     {
       kind: 'feature',
       id: 'sso',
-      label: $localize`:@@home.pricing.feature.saml-sso:SAML SSO and SCIM provisioning`,
-      features: ['saml-sso', 'scim-provisioning'],
+      label: $localize`:@@home.pricing.feature.saml-sso:SAML SSO`,
+      features: ['saml-sso'],
     },
     { kind: 'storage', id: 'storage' },
     {
@@ -353,7 +353,7 @@ export const PLAN_COMPARISON: readonly ComparisonGroup[] = [
           },
           enterprise: {
             kind: 'text',
-            text: $localize`:@@home.pricing.compare.sso.saml:Plus SAML, with SCIM`,
+            text: $localize`:@@home.pricing.compare.sso.saml:Plus SAML`,
           },
         },
       },
