@@ -10,9 +10,10 @@ import { HomeFaqAccordion } from './faq-accordion/faq-accordion.component';
  * The FAQ section of the home page (`#faq`, labelled by its `h2`): the heading and the invitation
  * to read the help page, beside the accordion of questions.
  *
- * Both hold no behavior and never hydrate (`@defer (hydrate never)`): the accordion is made of
- * native disclosures that the browser opens and closes. Both are prerendered in full, every answer
- * included.
+ * Both are prerendered in full, every answer included. The heading holds no behavior and never
+ * hydrates (`@defer (hydrate never)`); the accordion hydrates on interaction
+ * (`@defer (hydrate on interaction)`), so the first click or key press on a question wakes it and is
+ * replayed once its code has run.
  */
 @Component({
   selector: 'cw-home-faq',

@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { PLAN_CATALOG, type PlanPrice } from '../../constants/plan-catalog/plan-catalog.constants';
 import {
   clampSeats,
+  firstPlanWith,
   freeMonthsPerYear,
   planIncludes,
   quoteSeats,
@@ -119,5 +120,13 @@ describe('planIncludes', () => {
   it('leaves out the features of the larger plans', () => {
     expect(planIncludes('free', 'oidc-sso')).toBe(false);
     expect(planIncludes('team', 'saml-sso')).toBe(false);
+  });
+});
+
+describe('firstPlanWith', () => {
+  it('names the smallest plan that offers a feature', () => {
+    expect(firstPlanWith('all-views-and-documents')).toBe('free');
+    expect(firstPlanWith('enforceable-two-step-verification')).toBe('team');
+    expect(firstPlanWith('saml-sso')).toBe('enterprise');
   });
 });

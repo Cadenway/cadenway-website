@@ -51,36 +51,84 @@ test.describe('without JavaScript', () => {
     );
   });
 
-  test('the prerendered comparison is a table with named cells and the price note', async ({
+  test('the prerendered comparison sets Cadenway against Linear and ClickUp, with its sources', async ({
     page,
   }) => {
     await page.goto('./');
 
     const comparison = page.locator('#compare');
-    await expect(comparison.getByRole('heading', { level: 3 })).toHaveText('Compare plans');
+    const title = 'Cadenway compared with Linear and ClickUp';
+    await expect(comparison.getByRole('heading', { level: 3 })).toHaveText(title);
     await expect(
-      comparison.getByRole('region', { name: 'Compare plans' }),
+      comparison.getByRole('region', { name: title }),
       'the prerendered region stays keyboard-scrollable until the table brick measures it',
     ).toHaveAttribute('tabindex', '0');
-    const table = comparison.getByRole('table', { name: 'Plan comparison' });
+    const table = comparison.getByRole('table', {
+      name: 'Comparison of Cadenway, Linear and ClickUp',
+    });
     await expect(table.getByRole('columnheader')).toHaveText([
       'Feature',
-      'Free',
-      'Pro',
-      'Business',
+      'Cadenway',
+      'Linear',
+      'ClickUp',
     ]);
-    await expect(table.getByRole('row', { name: /^API calls per month/u })).toContainText(
-      '500,000',
-    );
+    await expect(table.getByRole('row')).toHaveCount(10);
+    await expect(table.locator('[scope="rowgroup"]')).toHaveCount(0);
+    await expect(table.locator('img, svg')).toHaveCount(0);
     await expect(
-      table.getByRole('row', { name: /^Migration assistance/u }).getByRole('cell'),
-    ).toHaveText([/Not included$/u, /Not included$/u, 'Included']);
+      table.getByRole('row', { name: /^Entry paid plan/u }).getByRole('cell'),
+    ).toHaveText(['Pro: €5', 'Basic: $10', 'Core: $9']);
+    await expect(table.getByRole('row', { name: /^Audit log/u }).getByRole('cell')).toHaveText([
+      'Every plan, 90 days; 2 years on Business',
+      'Enterprise, 90 days',
+      'Enterprise',
+    ]);
+    await expect(table).toHaveAccessibleDescription(
+      /^Public prices and plan pages of each vendor, read on December 11, 2026\./u,
+    );
+    await expect(comparison.getByRole('link', { name: 'Linear pricing' })).toHaveAttribute(
+      'href',
+      'https://linear.app/pricing',
+    );
+    await expect(comparison.getByRole('link', { name: 'ClickUp Enterprise plan' })).toHaveAttribute(
+      'href',
+      'https://clickup.com/plans/enterprise',
+    );
+    await expect(comparison.getByRole('link')).toHaveCount(4);
     await expect(
       page.getByText(
         'Prices exclude tax. Added seats are prorated; removed seats leave at the next renewal, without a credit. Guests, limited to the lists you share with them, do not count.',
       ),
     ).toBeVisible();
-    await expect(page.locator('section#pricing')).not.toContainText('$');
+  });
+
+  test('the plan cards list what sets each plan apart, with green check marks', async ({
+    page,
+  }) => {
+    await page.goto('./');
+
+    const free = page.locator('article[aria-labelledby="home-pricing-plan-free"]');
+    await expect(free.locator('li')).toHaveText([
+      '10 members',
+      '5 GB of storage',
+      'All views and documents',
+    ]);
+    const check = free.locator('li ng-icon').first();
+    const jade = await page.evaluate(() =>
+      getComputedStyle(document.documentElement).getPropertyValue('--jade').trim(),
+    );
+    expect(jade).not.toBe('');
+    await expect(check).toHaveClass(/\btext-jade\b/u);
+    const color = await check.evaluate((element: Element) => getComputedStyle(element).color);
+    const muted = await page.evaluate(() => {
+      const probe = document.createElement('span');
+      probe.style.color = 'var(--muted-foreground)';
+      document.body.append(probe);
+      const value = getComputedStyle(probe).color;
+      probe.remove();
+      return value;
+    });
+    expect(color).not.toBe(muted);
   });
 
   test('the header and footer lead to the pricing and comparison anchors', async ({ page }) => {
@@ -140,7 +188,9 @@ test('the comparison scrolls inside a region that becomes focusable on a narrow 
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('./#compare');
-  const region = page.locator('#compare').getByRole('region', { name: 'Compare plans' });
+  const region = page
+    .locator('#compare')
+    .getByRole('region', { name: 'Cadenway compared with Linear and ClickUp' });
 
   expect(
     await region.evaluate((element: Element) => element.scrollWidth > element.clientWidth),

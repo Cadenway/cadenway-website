@@ -4,65 +4,56 @@
     class="text-[21px] font-semibold tracking-[-0.02em]"
     i18n="@@home.pricing.compare.title"
   >
-    Compare plans
+    Cadenway compared with Linear and ClickUp
   </h3>
   <cw-table-container class="mt-5" role="region" aria-labelledby="home-pricing-compare-title">
     <table
       cwTable
       class="min-w-150 min-[760px]:min-w-180"
       i18n-aria-label="@@home.pricing.compare.table"
-      aria-label="Plan comparison"
+      aria-label="Comparison of Cadenway, Linear and ClickUp"
+      aria-describedby="home-pricing-compare-footnote"
     >
       <thead cwTableHeader>
         <tr cwTableRow>
           <th cwTableHead>
             <span class="sr-only" i18n="@@home.pricing.compare.feature">Feature</span>
           </th>
-          @for (plan of plans; track plan.plan) {
-            <th cwTableHead>{{ plan.name }}</th>
+          @for (column of products; track column.product) {
+            <th cwTableHead scope="col">{{ column.name }}</th>
           }
         </tr>
       </thead>
-      @for (group of groups; track group.id) {
-        <tbody cwTableBody>
+      <tbody cwTableBody>
+        @for (row of rows; track row.id) {
           <tr cwTableRow>
-            <th cwTableHead scope="rowgroup" [attr.colspan]="plans.length + 1">
-              {{ group.label }}
+            <th cwTableHead scope="row">
+              <span class="block max-w-64 py-2 whitespace-normal">{{ row.label }}</span>
             </th>
+            @for (cell of row.cells; track cell.product) {
+              <td cwTableCell [class.font-medium]="cell.product === 'cadenway'">
+                {{ cell.text }}
+              </td>
+            }
           </tr>
-          @for (row of group.rows; track row.id) {
-            <tr cwTableRow>
-              <th cwTableHead scope="row">{{ row.label }}</th>
-              @for (cell of row.cells; track cell.plan) {
-                <td cwTableCell>
-                  @switch (cell.kind) {
-                    @case ('included') {
-                      <ng-icon
-                        name="phosphorCheckBold"
-                        size="15px"
-                        class="text-foreground"
-                        aria-hidden="true"
-                      />
-                      <span class="sr-only" i18n="@@home.pricing.compare.included">Included</span>
-                    }
-                    @case ('excluded') {
-                      <span class="text-muted-foreground" aria-hidden="true">—</span>
-                      <span class="sr-only" i18n="@@home.pricing.compare.not-included"
-                        >Not included</span
-                      >
-                    }
-                    @default {
-                      {{ cell.text }}
-                    }
-                  }
-                </td>
-              }
-            </tr>
-          }
-        </tbody>
-      }
+        }
+      </tbody>
     </table>
   </cw-table-container>
+  <p id="home-pricing-compare-footnote" class="mt-4 text-[13px] text-muted-foreground">
+    {{ footnote }}
+  </p>
+  <p class="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-muted-foreground">
+    <span i18n="@@home.pricing.compare.sources">Sources:</span>
+    @for (source of sources; track source.id) {
+      <a
+        class="rounded-sm font-medium text-primary underline-offset-3 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+        rel="external noopener"
+        [href]="source.href"
+        >{{ source.label }}</a
+      >
+    }
+  </p>
 </div>
 <div class="mt-7 flex flex-col gap-1.5 text-sm text-muted-foreground">
   <p i18n="@@home.pricing.note">

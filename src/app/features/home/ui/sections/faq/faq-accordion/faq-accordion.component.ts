@@ -1,7 +1,12 @@
 import { CurrencyPipe, formatNumber } from '@angular/common';
-import { Component, inject, LOCALE_ID } from '@angular/core';
-import { NgIcon, provideIcons } from '@ng-icons/core';
-import { phosphorPlusBold } from '@ng-icons/phosphor-icons/bold';
+import { Component, inject, LOCALE_ID, signal, type WritableSignal } from '@angular/core';
+import {
+  CwAccordion,
+  CwAccordionContent,
+  CwAccordionItem,
+  CwAccordionTrigger,
+  type CwAccordionValue,
+} from '@cadenway/ui/components/accordion';
 
 import {
   PLAN_CATALOG,
@@ -13,17 +18,18 @@ import { HOME_FAQ_ENTRIES, type HomeFaqEntryId } from './faq-accordion.constants
  * Component HomeFaqAccordion
  *
  * @description
- * The questions of the home FAQ, one open at a time as in the mockup, built on native disclosures
- * so they work without the component's code: each question is a `details` element whose `summary`
- * holds the question's `h3` and a plus icon, and every `details` shares the name `home-faq`, so the
- * browser closes the open answer when another opens. The first answer is open in the prerendered
- * page. The plus icon turns 45 degrees on the open question (`group-open`), without transition
- * under `prefers-reduced-motion: reduce`.
+ * The questions of the home FAQ, one open at a time as in the mockup, on the design system's
+ * accordion (`cw-accordion`, single and collapsible): each question is the trigger button inside the
+ * `h3` the brick renders, named `home-faq-question-<id>`, and its answer is the region below,
+ * holding `home-faq-answer-<id>`; each item is the anchor `home-faq-<id>`. The first answer is open
+ * in the prerendered page. The brick animates the opening and the caret, without transition under
+ * `prefers-reduced-motion: reduce`, and moves between questions with ↑ ↓ Home End.
  *
- * Every answer is in the prerendered HTML: crawlers and readers without JavaScript get its text,
- * a click on a question opens it before and without hydration, and the browser's find-in-page
- * opens the question that holds a match. The component holds no behavior and is meant to hydrate
- * never, so hydration never resets what the visitor opened.
+ * Every answer is in the prerendered HTML, so crawlers read it: the brick keeps a closed answer in
+ * the DOM, collapsed to zero height, transparent and `inert`. Opening one needs the component's
+ * code, so the section hydrates it on interaction and the click that wakes it is replayed. Unlike
+ * the native disclosures it replaces, a closed answer is not reached by the browser's find-in-page
+ * or a text fragment, and a visitor without JavaScript reads only the first answer.
  *
  * The answers read the plan names, the free plan's member and storage limits and the Pro prices
  * from `PLAN_CATALOG`, formatted for the locale of the build; the months the yearly price saves are
@@ -31,8 +37,7 @@ import { HOME_FAQ_ENTRIES, type HomeFaqEntryId } from './faq-accordion.constants
  */
 @Component({
   selector: 'cw-home-faq-accordion',
-  imports: [NgIcon],
-  providers: [provideIcons({ phosphorPlusBold })],
+  imports: [CwAccordion, CwAccordionContent, CwAccordionItem, CwAccordionTrigger],
   templateUrl: './faq-accordion.component.html',
 })
 export class HomeFaqAccordion {
@@ -58,6 +63,19 @@ export class HomeFaqAccordion {
    * @readonly
    */
   protected readonly entries: readonly HomeFaqEntryId[] = HOME_FAQ_ENTRIES;
+
+  /**
+   * Property openEntry
+   *
+   * @description
+   * The open question, the first one until the visitor opens another or closes it (`null`).
+   *
+   * @type {WritableSignal<CwAccordionValue>}
+   * @readonly
+   */
+  protected readonly openEntry: WritableSignal<CwAccordionValue> = signal<CwAccordionValue>(
+    HOME_FAQ_ENTRIES[0],
+  );
 
   /**
    * Property freePlanName

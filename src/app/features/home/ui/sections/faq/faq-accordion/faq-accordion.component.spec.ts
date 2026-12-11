@@ -26,31 +26,48 @@ async function accordionIn(
 }
 
 /**
- * Function disclosures
+ * Function items
  *
  * @description
- * Lists the disclosures of the accordion, one per question, in page order.
+ * Lists the accordion items, one per question, in page order.
  *
  * @param {ComponentFixture<HomeFaqAccordion>} fixture - The accordion fixture.
- * @returns {HTMLDetailsElement[]} The `details` elements.
+ * @returns {HTMLElement[]} The `cw-accordion-item` elements.
  */
-function disclosures(fixture: ComponentFixture<HomeFaqAccordion>): HTMLDetailsElement[] {
+function items(fixture: ComponentFixture<HomeFaqAccordion>): HTMLElement[] {
   return Array.from(
-    (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLDetailsElement>('details'),
+    (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLElement>('cw-accordion-item'),
   );
+}
+
+/**
+ * Function trigger
+ *
+ * @description
+ * Returns the question button of an item.
+ *
+ * @param {HTMLElement} item - The item of a question.
+ * @returns {HTMLButtonElement} The trigger.
+ */
+function trigger(item: HTMLElement): HTMLButtonElement {
+  const button: HTMLButtonElement | null = item.querySelector('h3 > button');
+  if (button === null) throw new Error(`No trigger in ${item.id}.`);
+  return button;
 }
 
 /**
  * Function answerText
  *
  * @description
- * Reads the answer of a disclosure, with its whitespace collapsed.
+ * Reads the answer of an item, with its whitespace collapsed.
  *
- * @param {HTMLDetailsElement} disclosure - The disclosure of a question.
+ * @param {HTMLElement} item - The item of a question.
  * @returns {string} The answer text.
  */
-function answerText(disclosure: HTMLDetailsElement): string {
-  return (disclosure.querySelector(':scope > div')?.textContent ?? '').trim().replace(/\s+/gu, ' ');
+function answerText(item: HTMLElement): string {
+  return (item.querySelector('[id^="home-faq-answer-"]')?.textContent ?? '')
+    .trim()
+    .replace(/\s+/gu, ' ');
 }
 
 describe('HomeFaqAccordion', () => {
@@ -62,15 +79,11 @@ describe('HomeFaqAccordion', () => {
     TestBed.resetTestingModule();
   });
 
-  it('puts each question in the h3 of a summary, in disclosures that share one name', async () => {
+  it('puts each question in a trigger button inside an h3 of the accordion brick', async () => {
     const fixture: ComponentFixture<HomeFaqAccordion> = await accordionIn();
-    const items: HTMLDetailsElement[] = disclosures(fixture);
+    const questions: HTMLElement[] = items(fixture);
 
-    expect(
-      items.map((item: HTMLDetailsElement) =>
-        item.querySelector(':scope > summary > h3')?.textContent.trim(),
-      ),
-    ).toEqual([
+    expect(questions.map((item: HTMLElement) => trigger(item).textContent.trim())).toEqual([
       'Is the Free plan really free?',
       'How are members counted?',
       'Can I import my existing projects?',
@@ -78,31 +91,57 @@ describe('HomeFaqAccordion', () => {
       'Monthly or yearly, what’s the difference?',
       'Can I stop whenever I want?',
     ]);
-    expect(items).toHaveLength(HOME_FAQ_ENTRIES.length);
-    for (const item of items) {
-      expect(item.getAttribute('name')).toBe('home-faq');
-      expect(item.querySelector('summary ng-icon')?.getAttribute('aria-hidden')).toBe('true');
-      expect(item.querySelector('summary ng-icon')?.className).toContain('group-open:rotate-45');
-    }
+    expect(questions).toHaveLength(HOME_FAQ_ENTRIES.length);
+    questions.forEach((item: HTMLElement, index: number) => {
+      const entry: string = HOME_FAQ_ENTRIES[index] ?? '';
+      expect(item.id).toBe(`home-faq-${entry}`);
+      expect(item.querySelector(`#home-faq-question-${entry}`)?.closest('button')).toBe(
+        trigger(item),
+      );
+      expect(item.querySelector(`#home-faq-answer-${entry}`)?.closest('[role="region"]')).not.toBe(
+        null,
+      );
+    });
   });
 
-  it('opens the first answer and keeps the others in the page, closed', async () => {
+  it('opens the first answer and keeps the others in the page, closed and inert', async () => {
     const fixture: ComponentFixture<HomeFaqAccordion> = await accordionIn();
+    const questions: HTMLElement[] = items(fixture);
 
-    expect(disclosures(fixture).map((item: HTMLDetailsElement) => item.open)).toEqual([
-      true,
-      false,
-      false,
-      false,
-      false,
-      false,
-    ]);
+    expect(
+      questions.map((item: HTMLElement) => trigger(item).getAttribute('aria-expanded')),
+    ).toEqual(['true', 'false', 'false', 'false', 'false', 'false']);
+    expect(
+      questions.map((item: HTMLElement) =>
+        item.querySelector('cw-accordion-content')?.hasAttribute('inert'),
+      ),
+    ).toEqual([false, true, true, true, true, true]);
+    for (const item of questions) expect(answerText(item)).not.toBe('');
+  });
+
+  it('opens one answer at a time and closes it on a second click', async () => {
+    const fixture: ComponentFixture<HomeFaqAccordion> = await accordionIn();
+    const questions: HTMLElement[] = items(fixture);
+    const first: HTMLElement = questions[0] ?? document.body;
+    const third: HTMLElement = questions[2] ?? document.body;
+
+    trigger(third).click();
+    await fixture.whenStable();
+    expect(trigger(third).getAttribute('aria-expanded')).toBe('true');
+    expect(trigger(first).getAttribute('aria-expanded')).toBe('false');
+
+    trigger(third).click();
+    await fixture.whenStable();
+    expect(
+      items(fixture).every(
+        (item: HTMLElement) => trigger(item).getAttribute('aria-expanded') === 'false',
+      ),
+    ).toBe(true);
   });
 
   it('answers from the plan catalog and within what the contracts promise', async () => {
     const fixture: ComponentFixture<HomeFaqAccordion> = await accordionIn();
-    const answers: string[] = disclosures(fixture).map(answerText);
-
+    const answers: string[] = items(fixture).map(answerText);
     expect(answers).toEqual([
       'Yes, with no time limit and no credit card, up to 10 members and 5 GB of storage. All views and documents are included.',
       'Each active member takes a seat. Guests, limited to the lists you share with them, don’t count. On Pro, seats are added on demand and billed pro rata.',
@@ -115,7 +154,7 @@ describe('HomeFaqAccordion', () => {
 
   it('formats the Pro prices for the locale of the build', async () => {
     const fixture: ComponentFixture<HomeFaqAccordion> = await accordionIn('fr');
-    const answer: string = answerText(disclosures(fixture)[4]);
+    const answer: string = answerText(items(fixture)[4] ?? document.body);
 
     expect(answer).toContain('5 € per member per month instead of 6 €');
   });

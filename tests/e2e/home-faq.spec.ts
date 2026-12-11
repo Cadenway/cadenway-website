@@ -1,5 +1,7 @@
 import { expect, test } from '@playwright/test';
 
+import { expectClickReplayedOnHydration } from './hydration';
+
 // The web application origin of the site under test: a local stack by default, the environment's
 // value (WEBAPP_ORIGIN of the container) when E2E_BASE_URL points at one.
 const webappOrigin = process.env['E2E_WEBAPP_ORIGIN'] ?? 'http://app.cadenway.localhost';
@@ -18,7 +20,7 @@ test.describe('without JavaScript', () => {
       '/en/help',
     );
 
-    const questions = faq.locator('details > summary');
+    const questions = faq.locator('cw-accordion-item h3 > button');
     await expect(questions).toHaveText([
       'Is the Free plan really free?',
       'How are members counted?',
@@ -27,27 +29,24 @@ test.describe('without JavaScript', () => {
       'Monthly or yearly, what’s the difference?',
       'Can I stop whenever I want?',
     ]);
-    const answers = faq.locator('details > div');
-    await expect(answers).toHaveCount(6);
-    await expect(answers.nth(0)).toBeVisible();
-    await expect(answers.nth(0)).toContainText('up to 10 members and 5 GB of storage');
-    for (const index of [1, 2, 3, 4, 5]) await expect(answers.nth(index)).toBeHidden();
-    await expect(answers.nth(4)).toContainText(
+    await expect(questions.first()).toHaveAttribute('aria-expanded', 'true');
+    const contents = faq.locator('cw-accordion-content');
+    await expect(contents).toHaveCount(6);
+    await expect(contents.first()).not.toHaveAttribute('inert');
+    for (const index of [1, 2, 3, 4, 5]) {
+      await expect(questions.nth(index)).toHaveAttribute('aria-expanded', 'false');
+      await expect(contents.nth(index)).toHaveAttribute('inert', '');
+    }
+    await expect(faq.locator('#home-faq-answer-free-plan')).toBeVisible();
+    await expect(faq.locator('#home-faq-answer-free-plan')).toContainText(
+      'up to 10 members and 5 GB of storage',
+    );
+    await expect(faq.locator('#home-faq-answer-billing-interval')).toContainText(
       'Yearly billing comes to €5 per member per month instead of €6, that is two months free.',
     );
-    await expect(answers.nth(2)).toContainText('comments and checklists come along from Trello');
-  });
-
-  test('a visitor without JavaScript opens an answer and the open one closes', async ({ page }) => {
-    await page.goto('./');
-    const faq = page.locator('section#faq');
-
-    await faq.locator('summary', { hasText: 'Can I stop whenever I want?' }).click();
-    await expect(faq.locator('details#home-faq-cancel > div')).toContainText(
-      'your tasks remain exportable as CSV',
+    await expect(faq.locator('#home-faq-answer-import')).toContainText(
+      'comments and checklists come along from Trello',
     );
-    await expect(faq.locator('details#home-faq-cancel')).toHaveAttribute('open', '');
-    await expect(faq.locator('details#home-faq-free-plan')).not.toHaveAttribute('open');
   });
 
   test('the prerendered final call links to sign-up and to the plan comparison', async ({
@@ -84,33 +83,68 @@ test('a question opens its answer, closes the open one, and closes on a second c
 }) => {
   await page.goto('./');
   const faq = page.locator('section#faq');
-  const imports = faq.locator('summary', { hasText: 'Can I import my existing projects?' });
-  const answer = faq.locator('details#home-faq-import > div');
+  const imports = faq.getByRole('button', { name: 'Can I import my existing projects?' });
+  const first = faq.getByRole('button', { name: 'Is the Free plan really free?' });
+  const answer = faq.locator('#home-faq-import cw-accordion-content');
 
   await imports.click();
-  await expect(answer).toBeVisible();
-  await expect(answer).toContainText('up to 5,000 tasks per import');
-  await expect(faq.locator('details#home-faq-free-plan > div')).toBeHidden();
-  await expect(faq.locator('details#home-faq-import ng-icon')).toHaveCSS('rotate', '45deg');
+  await expect(imports).toHaveAttribute('aria-expanded', 'true');
+  await expect(answer).toHaveAttribute('data-state', 'open');
+  await expect(
+    faq.getByRole('region', { name: 'Can I import my existing projects?' }),
+  ).toContainText('up to 5,000 tasks per import');
+  await expect(first).toHaveAttribute('aria-expanded', 'false');
+  await expect(faq.locator('#home-faq-free-plan cw-accordion-content')).toHaveAttribute(
+    'inert',
+    '',
+  );
+  await expect(imports.locator('ng-icon')).toHaveClass(/\brotate-180\b/u);
 
   await imports.click();
-  await expect(answer).toBeHidden();
+  await expect(imports).toHaveAttribute('aria-expanded', 'false');
+  await expect(answer).toHaveAttribute('inert', '');
 });
 
-test('a text fragment opens the question that holds it', async ({ page }) => {
-  await page.goto('./#:~:text=only%20the%20action%20concerned');
+test('the arrow keys move between questions and Enter opens one', async ({ page }) => {
+  await page.goto('./');
+  const faq = page.locator('section#faq');
+  const first = faq.getByRole('button', { name: 'Is the Free plan really free?' });
+  const seats = faq.getByRole('button', { name: 'How are members counted?' });
 
-  await expect(page.locator('details#home-faq-limits > div')).toBeVisible();
-  await expect(page.locator('details#home-faq-limits')).toHaveAttribute('open', '');
+  await first.focus();
+  await page.keyboard.press('Enter');
+  await expect(first).toHaveAttribute('aria-expanded', 'false');
+  await page.keyboard.press('ArrowDown');
+  await expect(seats).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(seats).toHaveAttribute('aria-expanded', 'true');
+  await page.keyboard.press('End');
+  await expect(faq.getByRole('button', { name: 'Can I stop whenever I want?' })).toBeFocused();
+});
+
+test('a click on a question before the FAQ hydrates is replayed once', async ({ page }) => {
+  await expectClickReplayedOnHydration(page, {
+    path: './#faq',
+    control: '#home-faq-seats h3 > button',
+    attribute: 'aria-expanded',
+    value: 'true',
+  });
 });
 
 test.describe('with reduced motion', () => {
   test.use({ reducedMotion: 'reduce' });
 
-  test('the plus icon turns without transition', async ({ page }) => {
+  test('the answers and the caret change without transition', async ({ page }) => {
     await page.goto('./');
-    const icon = page.locator('section#faq summary ng-icon').first();
+    const faq = page.locator('section#faq');
 
-    await expect(icon).toHaveCSS('transition-property', 'none');
+    await expect(faq.locator('cw-accordion-content').first()).toHaveCSS(
+      'transition-property',
+      'none',
+    );
+    await expect(faq.locator('cw-accordion-item h3 > button ng-icon').first()).toHaveCSS(
+      'transition-property',
+      'none',
+    );
   });
 });
