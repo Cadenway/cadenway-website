@@ -1,0 +1,129 @@
+import { HttpErrorResponse } from '@angular/common/http';
+import { inject, Service } from '@angular/core';
+import { type PublicContactSubmissionSubject, SiteService } from '@cadenway/api-client';
+import { firstValueFrom } from 'rxjs';
+
+/**
+ * Interface ContactMessage
+ *
+ * @description
+ * A message to Cadenway support, as the public contact route takes it (`PublicContactSubmission`
+ * of `components/public-site.yaml` in cadenway-api-contracts).
+ */
+export interface ContactMessage {
+  // #region Properties
+  /**
+   * Property email
+   *
+   * @description
+   * Address the answer goes to, without surrounding whitespace.
+   *
+   * @type {string}
+   * @readonly
+   */
+  readonly email: string;
+
+  /**
+   * Property subject
+   *
+   * @description
+   * Topic chosen in the form.
+   *
+   * @type {PublicContactSubmissionSubject}
+   * @readonly
+   */
+  readonly subject: PublicContactSubmissionSubject;
+
+  /**
+   * Property message
+   *
+   * @description
+   * Plain text, 20 to 2,000 characters once trimmed.
+   *
+   * @type {string}
+   * @readonly
+   */
+  readonly message: string;
+  // #endregion
+}
+
+/**
+ * Type ContactOutcome
+ *
+ * @description
+ * What became of a message: recorded for delivery, refused for too many messages in a short time,
+ * or not sent (network, the service unavailable, a request the route refused).
+ *
+ * @type {'sent' | 'rate-limited' | 'failed'}
+ */
+export type ContactOutcome = 'sent' | 'rate-limited' | 'failed';
+
+/**
+ * Service ContactSubmissions
+ *
+ * @description
+ * Sends the help page's messages through the public contact route (`POST /v1/contact-submissions`,
+ * `submitContactForm` of `@cadenway/api-client`). Each message carries a random `Idempotency-Key`;
+ * sending the same message again (a retry after a failure) reuses it, so the gateway records it once,
+ * and any change of the message takes a new one.
+ */
+@Service()
+export class ContactSubmissions {
+  // #region Properties
+  /**
+   * Property site
+   *
+   * @description
+   * The generated client of the public site routes.
+   *
+   * @type {SiteService}
+   * @readonly
+   */
+  private readonly site: SiteService = inject(SiteService);
+
+  /**
+   * Property pending
+   *
+   * @description
+   * The last message tried and its key, kept until it is recorded.
+   *
+   * @type {{ payload: string; key: string } | null}
+   */
+  private pending: { payload: string; key: string } | null = null;
+  // #endregion
+
+  // #region Methods
+  /**
+   * Method send
+   *
+   * @description
+   * Sends a message and tells what became of it; never throws.
+   *
+   * @param {ContactMessage} message - The message, already validated by the form.
+   * @returns {Promise<ContactOutcome>} The outcome.
+   */
+  public async send(message: ContactMessage): Promise<ContactOutcome> {
+    const payload: string = JSON.stringify([message.email, message.subject, message.message]);
+    if (this.pending?.payload !== payload) {
+      this.pending = { payload, key: crypto.randomUUID() };
+    }
+    try {
+      await firstValueFrom(
+        this.site.submitContactForm(
+          { email: message.email, subject: message.subject, message: message.message },
+          { headers: { 'Idempotency-Key': this.pending.key } },
+        ),
+        { defaultValue: undefined },
+      );
+      this.pending = null;
+      return 'sent';
+    } catch (error: unknown) {
+      if (error instanceof HttpErrorResponse && error.status === 422) {
+        // The key was used for another message: the next try takes a new one.
+        this.pending = null;
+      }
+      return error instanceof HttpErrorResponse && error.status === 429 ? 'rate-limited' : 'failed';
+    }
+  }
+  // #endregion
+}

@@ -1,0 +1,155 @@
+<section
+  id="contact"
+  class="flex scroll-mt-24 flex-col gap-5 rounded-xl border border-border bg-card p-6"
+  aria-labelledby="contact-title"
+>
+  <div class="flex flex-col gap-1">
+    <h2 id="contact-title" class="text-lg font-semibold" i18n="@@legal.contact.title">
+      Contact support
+    </h2>
+    <p class="text-sm text-muted-foreground" i18n="@@legal.contact.lede">
+      Your message goes to the Cadenway support team. For an invitation, a role or the billing of an
+      organization, contact its administrators instead.
+    </p>
+  </div>
+
+  @if (sent(); as message) {
+    <cw-alert variant="success">
+      <cw-alert-title i18n="@@legal.contact.sent.title">Message sent</cw-alert-title>
+      <cw-alert-description i18n="@@legal.contact.sent.text">
+        Subject: {{ message.subject }}. The Cadenway support team will answer you at
+        <span class="font-medium text-foreground">{{ message.email }}</span
+        >.
+      </cw-alert-description>
+      <cw-alert-actions>
+        <button
+          cwButton
+          id="contact-again"
+          type="button"
+          variant="outline"
+          size="sm"
+          (click)="writeAgain()"
+          i18n="@@legal.contact.sent.again"
+        >
+          Write another message
+        </button>
+      </cw-alert-actions>
+    </cw-alert>
+  } @else {
+    <form class="flex flex-col gap-4" novalidate (submit)="submit($event)">
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <cw-field [invalid]="tried() && !emailValid()">
+          <label cwFieldLabel for="contact-email" i18n="@@legal.contact.email.label">
+            Your email address
+          </label>
+          <input
+            cwInput
+            id="contact-email"
+            type="text"
+            inputmode="email"
+            autocomplete="email"
+            spellcheck="false"
+            maxlength="254"
+            i18n-placeholder="@@legal.contact.email.placeholder"
+            placeholder="camille.martin@example.com"
+            (input)="typeEmail($event)"
+          />
+          @if (tried() && !emailValid()) {
+            <cw-field-error i18n="@@legal.contact.email.error">
+              Enter a valid address, for example camille.martin&#64;example.com.
+            </cw-field-error>
+          } @else {
+            <cw-field-description i18n="@@legal.contact.email.hint">
+              The answer will arrive at this address.
+            </cw-field-description>
+          }
+        </cw-field>
+
+        <cw-field [invalid]="tried() && subject() === null">
+          <label cwFieldLabel for="contact-subject" i18n="@@legal.contact.subject.label">
+            Subject
+          </label>
+          <cw-select
+            id="contact-subject"
+            i18n-placeholder="@@legal.contact.subject.placeholder"
+            placeholder="Choose a subject"
+            [invalid]="tried() && subject() === null"
+            [value]="subject()"
+            (valueChange)="subject.set($event)"
+          >
+            @for (option of subjects; track option.value) {
+              <cw-select-option [value]="option.value">{{ option.label }}</cw-select-option>
+            }
+          </cw-select>
+          @if (tried() && subject() === null) {
+            <cw-field-error i18n="@@legal.contact.subject.error">Choose a subject.</cw-field-error>
+          }
+        </cw-field>
+      </div>
+
+      <cw-field [invalid]="tried() && !messageValid()">
+        <label cwFieldLabel for="contact-message" i18n="@@legal.contact.message.label">
+          Message
+        </label>
+        <textarea
+          cwTextarea
+          id="contact-message"
+          rows="4"
+          class="max-h-60 min-h-24"
+          [attr.maxlength]="messageMax"
+          i18n-placeholder="@@legal.contact.message.placeholder"
+          placeholder="Describe what you were trying to do and what happened."
+          (input)="typeMessage($event)"
+        ></textarea>
+        <div class="flex justify-between gap-3 text-xs text-muted-foreground">
+          @if (tried() && !messageValid()) {
+            <cw-field-error i18n="@@legal.contact.message.error">
+              Describe your request in 20 characters at least.
+            </cw-field-error>
+          } @else {
+            <cw-field-description i18n="@@legal.contact.message.hint">
+              Never include your password or your backup codes.
+            </cw-field-description>
+          }
+          <span class="shrink-0 whitespace-nowrap tabular-nums" aria-hidden="true"
+            >{{ message().length | number }} / {{ messageMax | number }}</span
+          >
+        </div>
+      </cw-field>
+
+      @switch (problem()) {
+        @case ('rate-limited') {
+          <cw-alert variant="destructive">
+            <cw-alert-title i18n="@@legal.contact.rate-limited.title">
+              Too many messages in a short time
+            </cw-alert-title>
+            <cw-alert-description i18n="@@legal.contact.rate-limited.text">
+              Wait a minute, then send your message again.
+            </cw-alert-description>
+          </cw-alert>
+        }
+        @case ('failed') {
+          <cw-alert variant="destructive">
+            <cw-alert-title i18n="@@legal.contact.failed.title">
+              The message was not sent
+            </cw-alert-title>
+            <cw-alert-description i18n="@@legal.contact.failed.text">
+              Check your connection, then send it again.
+            </cw-alert-description>
+          </cw-alert>
+        }
+      }
+
+      <div class="flex flex-wrap items-center justify-end gap-2 border-t border-border pt-4">
+        <button cwButton type="submit" [loading]="sending()">
+          <ng-icon name="phosphorPaperPlaneTiltBold" size="1rem" aria-hidden="true" />
+          @if (sending()) {
+            <ng-container i18n="@@legal.contact.sending">Sending…</ng-container>
+          } @else {
+            <ng-container i18n="@@legal.contact.submit">Send the message</ng-container>
+          }
+        </button>
+      </div>
+    </form>
+  }
+</section>

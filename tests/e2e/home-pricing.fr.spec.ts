@@ -57,7 +57,7 @@ test.describe('without JavaScript', () => {
     );
     await expect(
       section.getByRole('link', { name: fr('home.pricing.enterprise.cta') }),
-    ).toHaveAttribute('href', '/fr/help');
+    ).toHaveAttribute('href', '/fr/help#contact');
 
     const table = page
       .locator('#compare')

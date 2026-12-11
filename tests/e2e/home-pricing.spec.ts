@@ -47,7 +47,7 @@ test.describe('without JavaScript', () => {
     );
     await expect(section.getByRole('link', { name: 'Contact the team' })).toHaveAttribute(
       'href',
-      '/help',
+      '/help#contact',
     );
   });
 

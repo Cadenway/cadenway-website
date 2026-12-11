@@ -20,6 +20,9 @@ services:
       # local stack on another Traefik port (TRAEFIK_HTTP_PORT, set by the local stack only) keeps it;
       # staging and production leave it empty.
       WEBAPP_ORIGIN: ${PUBLIC_SCHEME:-https}://app.${DOMAIN}${TRAEFIK_HTTP_PORT:+:${TRAEFIK_HTTP_PORT}}
+      # The API gateway of the same environment (api.<domain>), which the contact form posts to; its
+      # ALLOWED_ORIGINS must list the site's own origin (<domain>) for CORS.
+      API_ORIGIN: ${PUBLIC_SCHEME:-https}://api.${DOMAIN}${TRAEFIK_HTTP_PORT:+:${TRAEFIK_HTTP_PORT}}
     networks:
       - edge
     # The environment in the router, service and network names keeps two stacks apart on one shared

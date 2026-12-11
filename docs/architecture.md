@@ -8,7 +8,7 @@ The Angular build prerenders the home, help, privacy and terms routes in English
 site) and in French (below `/fr/`). Privacy and terms carry the full text of the mockup's
 `Legal.dc.html`, with bracketed placeholders (company name, data protection officer, retention
 periods, hosting provider, processors, governing law and the like) that approved values replace
-before launch; the public forms are still pending.
+before launch. The help page holds the contact form; the newsletter form is still pending.
 
 ## Locales
 
@@ -42,6 +42,18 @@ therefore correct without JavaScript, and hydration finds the same address. `dep
 sets `WEBAPP_ORIGIN` to `${PUBLIC_SCHEME:-https}://app.${DOMAIN}`, the host the webapp is served
 on in each environment, followed by `:${TRAEFIK_HTTP_PORT}` when a local stack runs Traefik on a
 port other than 80 (empty in staging and production); the image defaults to the local stack.
+
+## API gateway origin
+
+The contact form posts to the public contact route of the API gateway of the same environment
+(`api.<domain>`), on another origin than the site. The build carries the local gateway
+(`http://api.cadenway.localhost`, the `cw-api-origin` meta tag of `src/index.html`);
+`siteApiInterceptor` (`src/app/core/api`) sends the relative `/v1/` requests of
+`@cadenway/api-client` there, without credentials, and the image swaps the tag with `API_ORIGIN`
+like `WEBAPP_ORIGIN`. `deploy/compose.yaml` sets `API_ORIGIN` to
+`${PUBLIC_SCHEME:-https}://api.${DOMAIN}`, with the local Traefik port when one is set; the gateway's
+`ALLOWED_ORIGINS` must list the site's origin (`${PUBLIC_SCHEME:-https}://${DOMAIN}`), as the
+staging definition and the local stack of cadenway-ops already do.
 
 ## Deployment requirements
 

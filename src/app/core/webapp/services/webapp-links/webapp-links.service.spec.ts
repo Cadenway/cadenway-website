@@ -59,4 +59,13 @@ describe('WebappLinks', () => {
     signInIn(localeId, 'https://app.cadenway.com');
     expect(TestBed.inject(WebappLinks).signUpAddress()).toBe(expected);
   });
+
+  it('builds the password reset, email code and organizations addresses in the page language', () => {
+    TestBed.configureTestingModule({ providers: [{ provide: LOCALE_ID, useValue: 'fr' }] });
+    const links: WebappLinks = TestBed.inject(WebappLinks);
+
+    expect(links.passwordResetAddress()).toBe('http://app.cadenway.localhost/fr/forgot');
+    expect(links.emailCodeAddress()).toBe('http://app.cadenway.localhost/fr/login/code');
+    expect(links.organizationsAddress()).toBe('http://app.cadenway.localhost/fr/organizations');
+  });
 });
