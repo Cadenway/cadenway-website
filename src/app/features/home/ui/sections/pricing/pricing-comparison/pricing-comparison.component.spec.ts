@@ -94,7 +94,7 @@ describe('HomePricingComparison', () => {
         'Gantt and workload views on the free plan',
         'Included',
         'Timeline only, no workload view',
-        'Trial only',
+        'Trial with a limited number of uses',
       ],
       [
         'Two-step verification required for the whole workspace',

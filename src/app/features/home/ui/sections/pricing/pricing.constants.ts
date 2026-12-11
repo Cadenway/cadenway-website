@@ -354,7 +354,7 @@ export const COMPETITOR_COMPARISON: readonly ComparisonRow[] = [
       },
       clickup: {
         kind: 'text',
-        text: $localize`:@@home.pricing.compare.free-views.clickup:Trial only`,
+        text: $localize`:@@home.pricing.compare.free-views.clickup:Trial with a limited number of uses`,
       },
     },
   },

@@ -646,7 +646,7 @@
     "home.pricing.compare.free-storage.clickup": "60 Mo",
     "home.pricing.compare.free-views": "Vues Gantt et Charge sur le plan gratuit",
     "home.pricing.compare.free-views.linear": "Timeline seulement, sans vue de charge",
-    "home.pricing.compare.free-views.clickup": "En essai seulement",
+    "home.pricing.compare.free-views.clickup": "Essai avec un nombre d’utilisations limité",
     "home.pricing.compare.two-step.linear": "Non proposée dans sa documentation",
     "home.pricing.compare.guests.cadenway": "Gratuits dès {$PLAN}",
     "home.pricing.compare.guests.linear": "Dès Business, facturés comme des membres",

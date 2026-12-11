@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
-import { expectClickBeforeScriptsReplayed, holdComponentChunk } from './hydration';
+import { expectClickBeforeScriptsReplayed, holdComponentChunk, holdScripts } from './hydration';
 
 // The web application origin of the site under test: a local stack by default, the environment's
 // value (WEBAPP_ORIGIN of the container) when E2E_BASE_URL points at one.
@@ -243,6 +243,38 @@ test('a click on a question before the scripts run is replayed once', async ({ p
     value: 'false',
   });
 });
+
+// Clicks made before the scripts run, on question indexes, and the open answers they leave: the
+// prerendered page starts with every answer open.
+const QUEUED_CLICKS: readonly { clicks: readonly number[]; open: readonly boolean[] }[] = [
+  { clicks: [1], open: [true, false, true, true, true, true] },
+  { clicks: [1, 1], open: [false, true, false, false, false, false] },
+  { clicks: [1, 1, 1], open: [false, false, false, false, false, false] },
+  { clicks: [2, 4], open: [true, true, false, true, false, true] },
+];
+
+for (const { clicks, open } of QUEUED_CLICKS) {
+  test(`clicks queued before the scripts run are replayed in order (${clicks.join(', ')})`, async ({
+    page,
+  }) => {
+    const scripts = await holdScripts(page);
+    await page.goto('./', { waitUntil: 'commit' });
+    const questions = page.locator('section#faq cw-accordion-item h3 > button');
+    await expect(questions).toHaveCount(6);
+    await page.waitForFunction(
+      () => (window as unknown as { _ejsas?: Record<string, unknown> })._ejsas !== undefined,
+    );
+
+    for (const index of clicks) await questions.nth(index).click();
+    scripts.release();
+    await page.waitForLoadState('networkidle');
+    await page.waitForTimeout(500);
+
+    for (const [index, expected] of open.entries()) {
+      await expect(questions.nth(index)).toHaveAttribute('aria-expanded', String(expected));
+    }
+  });
+}
 
 test('a click on a question while the FAQ code downloads is applied once it runs', async ({
   page,

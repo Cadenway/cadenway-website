@@ -216,6 +216,26 @@ describe('HomeFaqAccordion', () => {
     expect(expanded(fixture)).toEqual([true, false, false, true, false, false]);
   });
 
+  it.each([
+    { clicks: [1], open: [true, false, true, true, true, true] },
+    { clicks: [1, 1], open: [false, true, false, false, false, false] },
+    { clicks: [1, 1, 1], open: [false, false, false, false, false, false] },
+    { clicks: [2, 4], open: [true, true, false, true, false, true] },
+  ])(
+    'applies clicks made in a row before the view updates, each on the previous result ($clicks)',
+    async ({ clicks, open }: { clicks: number[]; open: boolean[] }) => {
+      const fixture: ComponentFixture<HomeFaqAccordion> = await accordionIn();
+      const all: HTMLElement[] = items(fixture);
+
+      for (const index of clicks) trigger(all[index]).click();
+      await fixture.whenStable();
+
+      expect(expanded(fixture)).toEqual(open);
+      await settled(fixture);
+      expect(expanded(fixture)).toEqual(open);
+    },
+  );
+
   it('answers from the plan catalog and within what the contracts promise', async () => {
     const fixture: ComponentFixture<HomeFaqAccordion> = await accordionIn();
     const answers: string[] = items(fixture).map(answerText);

@@ -7,6 +7,8 @@ import {
   inject,
   LOCALE_ID,
   signal,
+  type Signal,
+  viewChild,
   type WritableSignal,
 } from '@angular/core';
 import {
@@ -171,6 +173,18 @@ export class HomeFaqAccordion {
   ]);
 
   /**
+   * Property accordion
+   *
+   * @description
+   * The accordion brick, whose value the component sets back after each change so that the next
+   * one, such as a click Angular replays right after hydration, starts from the component's state.
+   *
+   * @type {Signal<CwAccordion>}
+   * @readonly
+   */
+  private readonly accordion: Signal<CwAccordion> = viewChild.required(CwAccordion);
+
+  /**
    * Property freePlanName
    *
    * @description
@@ -289,22 +303,41 @@ export class HomeFaqAccordion {
    * Method choose
    *
    * @description
-   * Applies a change the accordion emits, one question open at a time: a question just opened
-   * stays open alone; closing a question closes only that one. An answer the browser's search or a
-   * text fragment reveals opens without closing the others: the browser has already scrolled to
-   * the match, and closing an answer above it would move the match out of place. Any change counts
-   * as the visitor's choice, so the first collapse no longer applies.
+   * Applies a change the accordion emits to the component's state, question by question. The
+   * brick reports the open questions it computed from its own value; the questions that differ from
+   * the component's state are the ones the visitor toggled. Closing a question closes only that
+   * one; opening a question closes the others, one question open at a time. An answer the
+   * browser's search or a text fragment reveals opens without closing the others: the browser has
+   * already scrolled to the match, and closing an answer above it would move the match out of
+   * place. The resulting state goes back to the brick at once, so clicks Angular replays one after
+   * the other after hydration each start from the previous result, before the template binding
+   * runs again. Any change counts as the visitor's choice, so the first collapse no longer applies.
    *
    * @param {CwAccordionValue} value - The open questions the brick computed.
    */
   protected choose(value: CwAccordionValue): void {
-    this.chosen = true;
     const next: readonly string[] =
       value === null ? [] : typeof value === 'string' ? [value] : value;
-    const opened: string[] = next.filter((entry: string) => !this.openEntries().includes(entry));
+    const current: readonly string[] = this.openEntries();
+    const toggled: string[] = [
+      ...current.filter((entry: string) => !next.includes(entry)),
+      ...next.filter((entry: string) => !current.includes(entry)),
+    ];
+    if (toggled.length === 0) return;
+    this.chosen = true;
     const revealed: boolean = this.searchReveal;
     this.searchReveal = false;
-    this.openEntries.set(opened.length > 0 && !revealed ? opened.slice(-1) : [...next]);
+    const state: string[] = toggled.reduce(
+      (open: string[], entry: string): string[] =>
+        open.includes(entry)
+          ? open.filter((each: string) => each !== entry)
+          : revealed
+            ? [...open, entry]
+            : [entry],
+      [...current],
+    );
+    this.openEntries.set(state);
+    this.accordion().value.set([...state]);
   }
 
   /**
