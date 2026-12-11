@@ -63,7 +63,7 @@ export class BrowserEnvironment {
    */
   public mediaQuery(query: string): MediaQueryList | null {
     const view: Window | null = this.window;
-    return view !== null && 'matchMedia' in view ? view.matchMedia(query) : null;
+    return typeof view?.matchMedia === 'function' ? view.matchMedia(query) : null;
   }
 
   /**

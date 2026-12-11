@@ -98,7 +98,8 @@ export class SiteTheme {
    *
    * @description
    * Reads the theme the inline script applied, then follows the choice made in another tab of the
-   * site (the `storage` event), without writing it back. Call it from `afterNextRender`; it does
+   * site (the `storage` event), without writing it back, and, while no choice is stored, the system
+   * preference when it changes. Call it from `afterNextRender`; it does
    * nothing during prerender.
    */
   public sync(): void {
@@ -110,6 +111,9 @@ export class SiteTheme {
     this.following = true;
     this.browser.window?.addEventListener('storage', (event: StorageEvent) => {
       if (event.key !== SITE_THEME_STORAGE_KEY && event.key !== null) return;
+      this.apply(this.storedOrSystem());
+    });
+    this.browser.mediaQuery('(prefers-color-scheme: dark)')?.addEventListener('change', () => {
       this.apply(this.storedOrSystem());
     });
   }

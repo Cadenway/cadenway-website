@@ -83,6 +83,7 @@
     "home.views.sheet.due": "Due date",
     "home.views.sheet.assignee": "Assignee",
     "home.views.note": " Also in every space: a public request form, the activity feed and the timesheet. ",
+    "home.views.gantt.schedule": "from {$start} to {$end}",
     "home.views.assignees": "Assignees",
     "home.views.hours": "{$hours} h",
     "home.views.points": "{$points} pts",

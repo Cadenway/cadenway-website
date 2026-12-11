@@ -62,6 +62,28 @@ test('the skip link keeps the query of the address', async ({ page }) => {
   await expect(page.getByRole('main')).toBeFocused();
 });
 
+test('the skip link brings the start of the content under the header', async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 500 });
+  await page.goto('./privacy');
+  await page.waitForLoadState('networkidle');
+  await page.evaluate(() => {
+    window.scrollTo({ top: 300, behavior: 'instant' });
+  });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+
+  await page.locator('a[data-skip-link]').focus();
+  await page.keyboard.press('Enter');
+
+  await expect(page.getByRole('main')).toBeFocused();
+  await expect
+    .poll(() =>
+      page.evaluate(() =>
+        Math.round(document.getElementById('main')?.getBoundingClientRect().top ?? -1),
+      ),
+    )
+    .toBe(60);
+});
+
 test('before the scripts run, the skip link stays in the page with its query', async ({ page }) => {
   let release: () => void = () => undefined;
   const held: Promise<void> = new Promise<void>((resolve) => {
@@ -177,6 +199,18 @@ test('the focus follows a link between the home page and a legal page', async ({
   await expect(page.getByRole('main')).toBeFocused();
 });
 
+test('without a stored choice, the theme follows the system preference', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.goto('./help');
+  await page.waitForLoadState('networkidle');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+
+  await page.emulateMedia({ colorScheme: 'dark' });
+
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await expect(page.getByRole('button', { name: 'Switch to light theme' })).toBeVisible();
+});
+
 test('the theme follows a change made in another tab', async ({ context }) => {
   const first = await context.newPage();
   const second = await context.newPage();
@@ -281,6 +315,21 @@ test.describe('on a phone', () => {
     await expect(menu).toHaveAttribute('open', '');
     await expect(menu.getByRole('link', { name: 'Sign in' })).toBeVisible();
     await expect(page.locator('html')).toHaveCSS('overflow', 'hidden');
+  });
+
+  test('with a larger default font, the header still fits and keeps the menu', async ({ page }) => {
+    const browser = await page.context().newCDPSession(page);
+    await browser.send('Page.enable');
+    await browser.send('Page.setFontSizes', { fontSizes: { standard: 20 } });
+    await page.goto('./help');
+    const summary = page.getByRole('banner').locator('summary');
+
+    await expect(summary).toBeVisible();
+    expect(await page.evaluate(() => getComputedStyle(document.documentElement).fontSize)).toBe(
+      '20px',
+    );
+    const box = await summary.boundingBox();
+    expect((box?.x ?? Infinity) + (box?.width ?? 0)).toBeLessThanOrEqual(390);
   });
 
   test('the open menu scrolls inside a short viewport', async ({ page }) => {

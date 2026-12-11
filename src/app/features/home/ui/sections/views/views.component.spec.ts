@@ -232,9 +232,9 @@ describe('HomeViews', () => {
     tabs(host)[4]?.click();
     await fixture.whenStable();
     const over: string[] = Array.from(panel(host).querySelectorAll('small.text-grenat-text')).map(
-      (cell: Element) => cell.textContent.trim(),
+      (cell: Element) => cell.textContent.replace(/\s+/gu, ' ').trim(),
     );
-    expect(over).toEqual(['9 h', '10 h']);
+    expect(over).toEqual(['Camille Martin, Thu 12: 9 h', 'Hugo Dubois, Wed 11: 10 h']);
     expect(panel(host).textContent).toContain('35 h');
   });
 
