@@ -5,6 +5,8 @@ import { HomeHero } from '../../sections/hero/hero.component';
 import { HomeKeyboard } from '../../sections/keyboard/keyboard.component';
 import { HomeStatuses } from '../../sections/statuses/statuses.component';
 import { HomeViews } from '../../sections/views/views.component';
+import { HomeImport } from '../../sections/import/import.component';
+import { HomePlatform } from '../../sections/platform/platform.component';
 
 /**
  * Component HomePage
@@ -15,7 +17,7 @@ import { HomeViews } from '../../sections/views/views.component';
  */
 @Component({
   selector: 'cw-home-page',
-  imports: [HomeHero, HomeViews, HomeStatuses, HomeKeyboard],
+  imports: [HomeHero, HomeViews, HomeStatuses, HomeKeyboard, HomePlatform, HomeImport],
   templateUrl: './home-page.component.html',
 })
 export class HomePage {

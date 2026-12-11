@@ -59,7 +59,16 @@ describe('SiteFooter links', () => {
     const hrefs: (string | null)[] = Array.from(
       (fixture.nativeElement as HTMLElement).querySelectorAll('a:not([hreflang])'),
     ).map((link: Element) => link.getAttribute('href'));
-    expect(hrefs).toEqual(['/', '/#views', '/#statuses', '/help', '/privacy', '/terms']);
+    expect(hrefs).toEqual([
+      '/',
+      '/#views',
+      '/#statuses',
+      '/#platform',
+      '/#import',
+      '/help',
+      '/privacy',
+      '/terms',
+    ]);
   });
 
   it('names the copyright year of the rendering', async () => {

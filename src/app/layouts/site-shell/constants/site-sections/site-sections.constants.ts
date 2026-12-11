@@ -102,6 +102,8 @@ export const SITE_NAV_LINKS: readonly SiteNavLink[] = [
     label: $localize`:@@site.nav.product:Product`,
     sections: ['views', 'statuses', 'keyboard'],
   },
+  { anchor: 'platform', label: $localize`:@@site.nav.platform:Platform`, sections: ['platform'] },
+  { anchor: 'import', label: $localize`:@@site.nav.import:Import`, sections: ['import'] },
 ];
 
 /**
@@ -119,5 +121,15 @@ export const SITE_FOOTER_LINKS: readonly SiteFooterLink[] = [
     anchor: 'statuses',
     label: $localize`:@@site.footer.statuses:Statuses`,
     column: 'product',
+  },
+  {
+    anchor: 'platform',
+    label: $localize`:@@site.footer.platform:Documents and goals`,
+    column: 'product',
+  },
+  {
+    anchor: 'import',
+    label: $localize`:@@site.footer.import:Import your projects`,
+    column: 'resources',
   },
 ];

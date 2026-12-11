@@ -137,20 +137,25 @@ describe('SiteHeader', () => {
     expect(document.activeElement).toBe(summary);
   });
 
-  it('prerenders a closed menu holding sign-in and the Product link, none current', async () => {
+  it('prerenders a closed menu that holds the sign-in link, and the section links, none current', async () => {
     const fixture: ComponentFixture<SiteHeader> = await headerIn('en-US', 'server');
     const host: HTMLElement = fixture.nativeElement as HTMLElement;
-    const product: HTMLAnchorElement[] = Array.from(
-      host.querySelectorAll<HTMLAnchorElement>('nav a[href="/#views"]'),
-    );
-
     const details: HTMLDetailsElement = menuDisclosure(fixture);
+    const sections: string[] = Array.from(
+      host.querySelectorAll<HTMLAnchorElement>('nav a[href^="/#"]'),
+    ).map(
+      (link: HTMLAnchorElement) => `${link.textContent.trim()} ${link.getAttribute('href') ?? ''}`,
+    );
 
     expect(details.open).toBe(false);
     expect(details.querySelector('a[href$="/en/login"]')).not.toBeNull();
-    expect(product.map((link: HTMLAnchorElement) => link.textContent.trim())).toEqual([
-      'Product',
-      'Product',
+    expect(sections).toEqual([
+      'Product /#views',
+      'Platform /#platform',
+      'Import /#import',
+      'Product /#views',
+      'Platform /#platform',
+      'Import /#import',
     ]);
     expect(host.querySelector('[aria-current]')).toBeNull();
   });
