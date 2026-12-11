@@ -117,23 +117,37 @@ export class ContactSubmissions {
     if (this.pending?.payload !== payload) {
       this.pending = { payload, key: crypto.randomUUID() };
     }
+    const attempt: { payload: string; key: string } = this.pending;
     try {
       await firstValueFrom(
         this.site.submitContactForm(
           { email: message.email, subject: message.subject, message: message.message },
-          { headers: { 'Idempotency-Key': this.pending.key } },
+          { headers: { 'Idempotency-Key': attempt.key } },
         ),
         { defaultValue: undefined },
       );
-      this.pending = null;
+      this.forget(attempt);
       return 'sent';
     } catch (error: unknown) {
       if (error instanceof HttpErrorResponse && error.status === 422) {
         // The key was used for another message: the next try takes a new one.
-        this.pending = null;
+        this.forget(attempt);
       }
       return error instanceof HttpErrorResponse && error.status === 429 ? 'rate-limited' : 'failed';
     }
+  }
+
+  /**
+   * Method forget
+   *
+   * @description
+   * Drops the key of a finished attempt, unless a newer message took its place meanwhile: an
+   * older answer never takes the key a pending retry still needs.
+   *
+   * @param {{ payload: string; key: string }} attempt - The finished attempt.
+   */
+  private forget(attempt: { payload: string; key: string }): void {
+    if (this.pending === attempt) this.pending = null;
   }
   // #endregion
 }

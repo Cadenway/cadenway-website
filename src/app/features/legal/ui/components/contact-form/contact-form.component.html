@@ -52,6 +52,7 @@
             maxlength="254"
             i18n-placeholder="@@legal.contact.email.placeholder"
             placeholder="camille.martin@example.com"
+            [readOnly]="sending()"
             (input)="typeEmail($event)"
           />
           @if (tried() && !emailValid()) {
@@ -75,6 +76,7 @@
             placeholder="Choose a subject"
             [invalid]="tried() && subject() === null"
             [value]="subject()"
+            [disabled]="sending()"
             (valueChange)="subject.set($event)"
           >
             @for (option of subjects; track option.value) {
@@ -96,9 +98,9 @@
           id="contact-message"
           rows="4"
           class="max-h-60 min-h-24"
-          [attr.maxlength]="messageMax"
           i18n-placeholder="@@legal.contact.message.placeholder"
           placeholder="Describe what you were trying to do and what happened."
+          [readOnly]="sending()"
           (input)="typeMessage($event)"
         ></textarea>
         <div class="flex justify-between gap-3 text-xs text-muted-foreground">
@@ -112,7 +114,7 @@
             </cw-field-description>
           }
           <span class="shrink-0 whitespace-nowrap tabular-nums" aria-hidden="true"
-            >{{ message().length | number }} / {{ messageMax | number }}</span
+            >{{ messageLength() | number }} / {{ messageMax | number }}</span
           >
         </div>
       </cw-field>

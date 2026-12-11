@@ -171,4 +171,40 @@ describe('ContactForm', () => {
       'A question that is long enough.',
     );
   });
+
+  it('refuses an address the contact route would refuse', async () => {
+    type('contact-email', 'camille..martin@example.com');
+    await submit();
+
+    expect(errors()[0]).toBe('Enter a valid address, for example camille.martin@example.com.');
+  });
+
+  it('counts and stops the message in Unicode code points', async () => {
+    type('contact-message', `${'a'.repeat(1999)}\u{1F600}extra`);
+    await fixture.whenStable();
+
+    expect((element('#contact-message') as HTMLTextAreaElement).value).toBe(
+      `${'a'.repeat(1999)}\u{1F600}`,
+    );
+    expect(host.textContent).toContain('2,000 / 2,000');
+  });
+
+  it('locks the fields while the message is on its way', async () => {
+    let answer: (outcome: ContactOutcome) => void = () => undefined;
+    send.mockReturnValue(
+      new Promise<ContactOutcome>((resolve) => {
+        answer = resolve;
+      }),
+    );
+    type('contact-email', 'camille@example.com');
+    await choose('Other question');
+    type('contact-message', 'A question that is long enough.');
+    await submit();
+
+    expect((element('#contact-email') as HTMLInputElement).readOnly).toBe(true);
+    expect((element('#contact-message') as HTMLTextAreaElement).readOnly).toBe(true);
+    answer('failed');
+    await submit();
+    expect((element('#contact-email') as HTMLInputElement).readOnly).toBe(false);
+  });
 });

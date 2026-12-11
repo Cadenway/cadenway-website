@@ -120,4 +120,25 @@ describe('ContactSubmissions', () => {
     expect(next.key).not.toBe(changed.key);
     expect(afterReuse.key).not.toBe(next.key);
   });
+
+  it('keeps the key of a newer message when an older one succeeds meanwhile', async () => {
+    const first: Promise<ContactOutcome> = service.send(MESSAGE);
+    const older: TestRequest = http.expectOne('/v1/contact-submissions');
+    const changed: ContactMessage = { ...MESSAGE, message: `${MESSAGE.message} More details.` };
+    const second: Promise<ContactOutcome> = service.send(changed);
+    const newer: TestRequest = http.expectOne('/v1/contact-submissions');
+
+    older.flush(null, { status: 202, statusText: 'Accepted' });
+    await first;
+    newer.error(new ProgressEvent('error'));
+    await second;
+
+    const retry: Promise<ContactOutcome> = service.send(changed);
+    const again: TestRequest = http.expectOne('/v1/contact-submissions');
+    expect(again.request.headers.get('Idempotency-Key')).toBe(
+      newer.request.headers.get('Idempotency-Key'),
+    );
+    again.flush(null, { status: 202, statusText: 'Accepted' });
+    expect(await retry).toBe('sent');
+  });
 });

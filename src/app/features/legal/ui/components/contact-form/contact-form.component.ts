@@ -71,12 +71,14 @@ const EMAIL_MAX: number = 254;
  * Constant EMAIL_PATTERN
  *
  * @description
- * The address check of the mockup: one `@`, a dot in the domain and at least two characters after
- * the last dot, no spaces.
+ * The address check of the contact route: the default email pattern of Zod 4 (`z.email()`), which
+ * `SubmitContactFormBody` of `@cadenway/contracts` applies. An address the route would refuse is
+ * flagged on the field instead of failing as a sending error.
  *
  * @type {RegExp}
  */
-const EMAIL_PATTERN: RegExp = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/u;
+const EMAIL_PATTERN: RegExp =
+  /^(?:[A-Za-z0-9_'+-]+\.)*[A-Za-z0-9_'+-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9-]*\.)+[A-Za-z]{2,}$/u;
 
 /**
  * Interface SentMessage
@@ -166,6 +168,19 @@ export class ContactForm {
    * @readonly
    */
   protected readonly messageMax: number = MESSAGE_MAX;
+
+  /**
+   * Property messageLength
+   *
+   * @description
+   * Length of the message in Unicode code points, as the contact route counts it.
+   *
+   * @type {Signal<number>}
+   * @readonly
+   */
+  protected readonly messageLength: Signal<number> = computed(
+    () => Array.from(this.message()).length,
+  );
 
   /**
    * Property email
@@ -342,12 +357,16 @@ export class ContactForm {
    * Method typeMessage
    *
    * @description
-   * Follows the message field.
+   * Follows the message field and stops it at 2,000 characters, counted in Unicode code points
+   * like the contact route (a `maxlength` attribute would count UTF-16 units).
    *
    * @param {Event} event - The input event of the field.
    */
   protected typeMessage(event: Event): void {
-    this.message.set((event.target as HTMLTextAreaElement).value);
+    const field: HTMLTextAreaElement = event.target as HTMLTextAreaElement;
+    const characters: string[] = Array.from(field.value);
+    if (characters.length > MESSAGE_MAX) field.value = characters.slice(0, MESSAGE_MAX).join('');
+    this.message.set(field.value);
   }
 
   /**

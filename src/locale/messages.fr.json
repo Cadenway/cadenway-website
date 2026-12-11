@@ -384,7 +384,7 @@
     "legal.help.faq.theme.keywords": "theme sombre clair dark mode apparence couleur nuit",
     "legal.help.faq.theme.action": "Changer de thème",
     "legal.help.faq.sessions.question": "Comment voir et fermer mes sessions ouvertes ?",
-    "legal.help.faq.sessions.answer-1": "Une session se ferme après l'inactivité que fixe la règle de connexion de votre organisation (12 heures sans organisation), ou au bout de 30 jours si vous avez coché « Rester connecté ». Dans votre profil, rubrique Sécurité, la liste des sessions actives montre chaque appareil connecté : fermez-les une à une, ou toutes sauf celle-ci.",
+    "legal.help.faq.sessions.answer-1": "Une session se ferme après l'inactivité que fixe la règle de connexion de votre organisation (12 heures sans organisation). Cocher « Rester connecté » la conserve quand le navigateur se ferme, 30 jours au plus. Dans votre profil, rubrique Sécurité, la liste des sessions actives montre chaque appareil connecté : fermez-les une à une, ou toutes sauf celle-ci.",
     "legal.help.faq.sessions.answer-2": "Lorsque vous changez de mot de passe, Cadenway vous propose aussi de fermer vos autres sessions.",
     "legal.help.faq.sessions.keywords": "session appareil deconnexion deconnecter rester connecte expiree",
     "legal.help.faq.support.question": "Comment contacter le support ?",

@@ -59,7 +59,14 @@ The contact form posts to the public contact route of the API gateway of the sam
 like `WEBAPP_ORIGIN`. `deploy/compose.yaml` sets `API_ORIGIN` to
 `${PUBLIC_SCHEME:-https}://api.${DOMAIN}`, with the local Traefik port when one is set; the gateway's
 `ALLOWED_ORIGINS` must list the site's origin (`${PUBLIC_SCHEME:-https}://${DOMAIN}`), as the
-staging definition and the local stack of cadenway-ops already do.
+staging definition and the local stack of cadenway-ops already do for the default ports. A local
+stack on another Traefik port (`TRAEFIK_HTTP_PORT`) sends that port in the `Origin` header, which the
+local allowlist of cadenway-ops does not list yet, so the form fails there until it does.
+
+The contact form needs a backend that accepts it before the site ships to an environment: the API
+gateway and the notification service at `0.4.0` or later (the first versions with the public
+contact route), and `SITE_CONTACT_SUPPORT_ADDRESS` set for the notification service, which refuses
+submissions without it. Send a test message there and check that it reaches that mailbox.
 
 ## Deployment requirements
 

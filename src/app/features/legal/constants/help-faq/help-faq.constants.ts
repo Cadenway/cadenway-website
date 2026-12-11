@@ -179,7 +179,7 @@ export const HELP_FAQ: readonly HelpFaqEntry[] = [
     id: 'sessions',
     question: $localize`:@@legal.help.faq.sessions.question:How do I see and close my open sessions?`,
     answer: [
-      $localize`:@@legal.help.faq.sessions.answer-1:A session closes after the inactivity your organization's sign-in policy sets (12 hours without an organization), or after 30 days if you ticked “Stay signed in”. In your profile, under Security, the list of active sessions shows each signed-in device: close them one by one, or all but this one.`,
+      $localize`:@@legal.help.faq.sessions.answer-1:A session closes after the inactivity your organization's sign-in policy sets (12 hours without an organization). Ticking “Stay signed in” keeps it across browser restarts, for 30 days at most. In your profile, under Security, the list of active sessions shows each signed-in device: close them one by one, or all but this one.`,
       $localize`:@@legal.help.faq.sessions.answer-2:When you change your password, Cadenway also offers to close your other sessions.`,
     ],
     keywords: $localize`:@@legal.help.faq.sessions.keywords:session device sign out log out stay signed in expired`,
