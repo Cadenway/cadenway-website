@@ -279,7 +279,10 @@ function statusRow(from: string, status: HomeImportStatus): HomeImportStatusRow 
  * @description
  * The three source tools, in button order. Each preview follows the imports contract: Trello
  * keeps checklists and the comments the export still holds (its latest 1,000 actions), Jira keeps
- * subtasks and comments, a generic CSV file maps recognized columns only (no comments).
+ * subtasks and comments, a generic CSV file maps recognized columns only (no comments). Every
+ * source status shown is one the importer matches on its own in a default space, by a status key,
+ * one of its English names or a default French name (`openapi/public/imports.yaml`), in both
+ * locales; an unmatched value would land in To do as a label instead.
  *
  * @type {readonly HomeImportSource[]}
  */
@@ -292,7 +295,7 @@ export const HOME_IMPORT_SOURCES: readonly HomeImportSource[] = [
     summary: $localize`:@@home.import.trello.summary:Trello JSON export · 1 board, 486 cards`,
     sourceHeading: $localize`:@@home.import.trello.source:Trello column`,
     rows: [
-      statusRow($localize`:@@home.import.trello.ideas:Ideas`, 'backlog'),
+      statusRow($localize`:@@home.import.trello.backlog:Backlog`, 'backlog'),
       statusRow($localize`:@@home.import.trello.to-do:To do`, 'todo'),
       statusRow($localize`:@@home.import.trello.doing:Doing`, 'progress'),
       statusRow($localize`:@@home.import.trello.review:Review`, 'review'),
@@ -327,8 +330,8 @@ export const HOME_IMPORT_SOURCES: readonly HomeImportSource[] = [
     sourceHeading: $localize`:@@home.import.csv.source:Value in the file`,
     rows: [
       statusRow($localize`:@@home.import.csv.new:New`, 'triage'),
-      statusRow($localize`:@@home.import.csv.planned:Planned`, 'todo'),
-      statusRow($localize`:@@home.import.csv.started:Started`, 'progress'),
+      statusRow($localize`:@@home.import.csv.open:Open`, 'todo'),
+      statusRow($localize`:@@home.import.csv.ongoing:Ongoing`, 'progress'),
       statusRow($localize`:@@home.import.csv.done:Done`, 'done'),
       { kind: 'person', from: 'camille@atelier-nord.fr', to: 'Camille Martin' },
     ],

@@ -20,9 +20,8 @@
           class="mt-4.5 max-w-[60ch] text-[17px] leading-[1.6] text-pretty text-muted-foreground"
           i18n="@@home.import.lede"
         >
-          Drop a Trello or Jira export, or any CSV file. Cadenway suggests how statuses and people
-          match, you fix what is wrong, then everything is created at once. Nothing is written
-          before you confirm.
+          Drop a Trello or Jira export, or any CSV file with a header row. Cadenway matches the
+          statuses and the people on its own, then everything is created at once.
         </p>
       </div>
     }
@@ -81,9 +80,12 @@
           </div>
           @for (row of current.rows; track row.from) {
             <div
-              class="grid h-10.5 grid-cols-[minmax(0,1fr)_24px_minmax(0,1fr)] items-center gap-2.5 border-t border-line text-base max-[760px]:text-sm"
+              class="grid min-h-10.5 grid-cols-[minmax(0,1fr)_24px_minmax(0,1fr)] items-center gap-2.5 border-t border-line py-2 text-base max-[760px]:text-sm"
             >
-              <code class="truncate font-mono text-sm text-muted-foreground">{{ row.from }}</code>
+              <code
+                class="font-mono text-sm break-all text-muted-foreground min-[760px]:truncate"
+                >{{ row.from }}</code
+              >
               <ng-icon
                 class="text-muted-foreground"
                 name="phosphorArrowRightBold"
@@ -97,7 +99,7 @@
                     ><cw-avatar size="xs" [name]="row.to"
                   /></span>
                 }
-                <span class="truncate">{{ row.to }}</span>
+                <span class="min-w-0 wrap-anywhere min-[760px]:truncate">{{ row.to }}</span>
               </span>
             </div>
           }

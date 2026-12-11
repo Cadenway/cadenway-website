@@ -97,7 +97,7 @@ describe('HomeImport', () => {
 
     expect(heading?.textContent.trim()).toBe('Arrive with your history.');
     expect(host.querySelector('section#import')?.getAttribute('aria-labelledby')).toBe(heading?.id);
-    expect(host.textContent).toContain('Nothing is written before you confirm.');
+    expect(host.textContent).toContain('Cadenway matches the statuses and the people on its own');
   });
 
   it('groups the Trello, Jira and CSV buttons with Jira pressed, and announces the preview', async () => {
@@ -130,7 +130,7 @@ describe('HomeImport', () => {
     const rows: string[] = Array.from(preview(host).querySelectorAll('code')).map((code: Element) =>
       code.textContent.trim(),
     );
-    expect(rows).toEqual(['Ideas', 'To do', 'Doing', 'Review', 'Done']);
+    expect(rows).toEqual(['Backlog', 'To do', 'Doing', 'Review', 'Done']);
     expect(preview(host).textContent).toContain('atelier-nord-product.json');
     expect(preview(host).textContent).toContain('Import 486 tasks');
   });
