@@ -679,6 +679,7 @@
     "site.consent.load-error.policy": "Lire la politique de confidentialité",
     "site.consent.preferences.unsafe-storage": "Ce navigateur ne peut pas enregistrer ce choix de façon sûre : les cookies optionnels restent désactivés.",
     "site.consent.save-failed": "Votre choix n’a pas pu être enregistré sur cet appareil. Il s’applique à cet onglet uniquement.",
+    "site.consent.policy-outdated": "Une version plus récente de ce site détient votre choix : il s’applique à cet onglet uniquement et les cookies facultatifs restent désactivés. Rechargez la page pour le modifier.",
     "site.load-error.reload": "Recharger la page",
     "site.consent.close-label": "Fermer",
     "site.footer.cookies": "Cookies",

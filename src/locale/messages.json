@@ -657,6 +657,7 @@
     "site.accessibility.focus-hint": "A thick outline around the element the keyboard is on.",
     "site.accessibility.close": "Close",
     "site.consent.banner.title": " Cookies on Cadenway ",
+    "site.consent.policy-outdated": " A newer version of this site holds your choice, so it applies to this tab only and optional cookies stay off. Reload the page to change it. ",
     "site.consent.banner.text": " Cadenway would like to use optional cookies for {$INTERPOLATION}. They are set only if you agree, and you can change your choice at any time with the Cookies link at the bottom of every page. ",
     "site.consent.preferences.unsafe-storage": " This browser cannot store this choice safely, so optional cookies stay off. ",
     "site.consent.banner.info": " Cadenway only stores what the site needs to work: your language, theme and accessibility settings. No tracker is used. The Cookies link at the bottom of every page lists them. ",

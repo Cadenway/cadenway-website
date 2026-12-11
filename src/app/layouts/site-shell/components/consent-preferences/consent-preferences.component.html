@@ -72,7 +72,14 @@
     </section>
   </div>
 
-  @if (consent.saveFailed()) {
+  @if (consent.policyOutdated()) {
+    <cw-alert variant="warning" class="mt-4">
+      <cw-alert-description i18n="@@site.consent.policy-outdated">
+        A newer version of this site holds your choice, so it applies to this tab only and optional
+        cookies stay off. Reload the page to change it.
+      </cw-alert-description>
+    </cw-alert>
+  } @else if (consent.saveFailed()) {
     <cw-alert variant="warning" class="mt-4">
       <cw-alert-description i18n="@@site.consent.save-failed">
         Your choice could not be saved on this device. It applies to this tab only.

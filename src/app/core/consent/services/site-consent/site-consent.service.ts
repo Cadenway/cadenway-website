@@ -59,6 +59,26 @@ function expiryOf(record: ConsentRecord): number {
 }
 
 /**
+ * Function newerPolicy
+ *
+ * @description
+ * Whether a stored entry answers a later policy than `CONSENT_POLICY_VERSION`, whatever else it
+ * holds: it was saved by a newer version of the site. Text that is not such JSON is not.
+ *
+ * @param {string} text - The stored JSON.
+ * @returns {boolean} True when its `version` is a number above this build's.
+ */
+function newerPolicy(text: string): boolean {
+  try {
+    const value: unknown = JSON.parse(text);
+    if (typeof value !== 'object' || value === null || !('version' in value)) return false;
+    return typeof value.version === 'number' && value.version > CONSENT_POLICY_VERSION;
+  } catch {
+    return false;
+  }
+}
+
+/**
  * Service SiteConsent
  *
  * @description
@@ -231,6 +251,30 @@ export class SiteConsent {
   public readonly saveFailed: Signal<boolean> = computed(() => this.withdrawals().size > 0);
 
   /**
+   * Property outdated
+   *
+   * @description
+   * Whether the last save found an answer stored by a newer version of the site, for a later
+   * policy than `CONSENT_POLICY_VERSION`, which this tab must neither overwrite nor erase.
+   *
+   * @type {WritableSignal<boolean>}
+   * @readonly
+   */
+  private readonly outdated: WritableSignal<boolean> = signal(false);
+
+  /**
+   * Property policyOutdated
+   *
+   * @description
+   * Read-only view of `outdated`: the choice then applies to this tab only, every category refused,
+   * and the banner and the preferences ask the visitor to reload the page.
+   *
+   * @type {Signal<boolean>}
+   * @readonly
+   */
+  public readonly policyOutdated: Signal<boolean> = this.outdated.asReadonly();
+
+  /**
    * Property preferencesRequested
    *
    * @description
@@ -246,9 +290,10 @@ export class SiteConsent {
    *
    * @description
    * Whether the banner shows: in the browser, once synced, while the visitor holds no valid answer
-   * and the display policy asks for it (a non-essential category is declared, or the policy is
-   * `always`). It stays while the preferences are open, behind their modal dialog, so the dialog
-   * gives the focus back to the banner's button when it closes without an answer.
+   * or a newer version of the site holds the stored one (`policyOutdated`, the banner then asks
+   * for a reload), and the display policy asks for it (a non-essential category is declared, or
+   * the policy is `always`). It stays while the preferences are open, behind their modal dialog, so
+   * the dialog gives the focus back to the banner's button when it closes without an answer.
    *
    * @type {Signal<boolean>}
    * @readonly
@@ -256,7 +301,7 @@ export class SiteConsent {
   public readonly bannerVisible: Signal<boolean> = computed(
     () =>
       this.synced() &&
-      !this.answered() &&
+      (!this.answered() || this.outdated()) &&
       (this.categories.length > 0 || this.display === 'always'),
   );
 
@@ -500,6 +545,10 @@ export class SiteConsent {
    * answer, or one that cannot apply, leaves every untouched category refused: it was never given,
    * has expired, or was erased by a withdrawal.
    *
+   * A stored answer for a later policy than `CONSENT_POLICY_VERSION`, saved by a newer version of
+   * the site in another tab, is never overwritten or erased: nothing is written, every category is
+   * refused in this tab only, and `policyOutdated()` asks the visitor to reload the page.
+   *
    * Only the edited and withdrawn categories are stamped with the current instant (`decidedAtBy`);
    * an untouched one keeps the instant of the base, so saving never extends a grant the visitor did
    * not give again. An untouched category without a base, refused, is stamped now.
@@ -511,6 +560,22 @@ export class SiteConsent {
    */
   private commit(edits: Readonly<Partial<Record<string, boolean>>>, guarded: boolean): void {
     const text: string | null | undefined = this.browser.tryReadItem(CONSENT_STORAGE_KEY);
+    const now: string = new Date().toISOString();
+    this.outdated.set(typeof text === 'string' && newerPolicy(text));
+    if (this.outdated()) {
+      this.apply({
+        version: CONSENT_POLICY_VERSION,
+        decidedAt: now,
+        choices: Object.fromEntries(
+          this.categories.map((entry: ConsentCategory) => [entry.id, false]),
+        ),
+        decidedAtBy: Object.fromEntries(
+          this.categories.map((entry: ConsentCategory) => [entry.id, now]),
+        ),
+      });
+      this.synced.set(true);
+      return;
+    }
     const stored: ConsentRecord | null =
       text === undefined || text === null ? null : this.parse(text);
     const base: ConsentRecord | null = text === undefined ? this.record() : stored;
@@ -519,7 +584,6 @@ export class SiteConsent {
       if (edits[entry.id] === false) withdrawals.add(entry.id);
       if (edits[entry.id] === true) withdrawals.delete(entry.id);
     }
-    const now: string = new Date().toISOString();
     const record: ConsentRecord = {
       version: CONSENT_POLICY_VERSION,
       decidedAt: now,

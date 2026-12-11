@@ -16,9 +16,10 @@ import { LazyBrickStyles } from '../../services/lazy-brick-styles/lazy-brick-sty
  * meanwhile `busy()` is true, so the trigger shows it; past the deadline, or when the code failed
  * to load (`markCodeFailed()`), `failed()` turns true and the panel offers to reload the page.
  *
- * Each call to `open()` is one attempt. A new call, a route change (`NavigationStart`) or
- * `cancel()` abandons the attempt in progress, so a panel never opens late on its own: after a
- * deadline passed or the visitor went to another page, only a new press opens it. Create one per
+ * Each call to `open()` is one attempt. A new call, a route change (`NavigationStart`),
+ * `cancel()` or the focus moving to another control abandons the attempt in progress, so a panel
+ * never opens late on its own or takes the focus from where the visitor went: after a deadline
+ * passed, or the visitor went to another page or control, only a new press opens it. Create one per
  * panel, in an injection context, in a root service.
  */
 export class PanelOpening {
@@ -191,7 +192,10 @@ export class PanelOpening {
    *
    * @description
    * Starts an attempt: asks for the panel's code, then waits for it and the brick stylesheet until
-   * the deadline.
+   * the deadline. The panel opens only where the visitor still is: when both arrive, focus must be
+   * on the element focused at the start (the trigger), or on nothing because that element lost it.
+   * A visitor who focused another control meanwhile, to type in a field for example, keeps it: the
+   * attempt is abandoned silently, with no failure, and the next press tries again.
    *
    * @returns {Promise<boolean>} True when the panel may open now; false when the attempt gave up
    * (`failed()` then turns true) or was abandoned.
@@ -208,6 +212,13 @@ export class PanelOpening {
     const attempt: number = this.attempt;
     this.pending.set(true);
     this.failure.set(false);
+    const document: Document = view.document;
+    const trigger: Element | null = document.activeElement;
+    const visited: Set<EventTarget> = new Set<EventTarget>();
+    const onFocusIn: (event: FocusEvent) => void = (event: FocusEvent): void => {
+      if (event.target !== null && event.target !== trigger) visited.add(event.target);
+    };
+    document.addEventListener('focusin', onFocusIn);
     let timer: number = 0;
     const deadline: Promise<boolean> = new Promise<boolean>((resolve) => {
       timer = view.setTimeout(() => {
@@ -225,8 +236,16 @@ export class PanelOpening {
       stopped,
     ]);
     view.clearTimeout(timer);
+    document.removeEventListener('focusin', onFocusIn);
     if (attempt !== this.attempt) return false;
     this.pending.set(false);
+    const focus: Element | null = document.activeElement;
+    const elsewhere: boolean =
+      focus !== trigger && (visited.size > 0 || (focus !== null && focus !== document.body));
+    if (ready && elsewhere) {
+      this.failure.set(false);
+      return false;
+    }
     this.failure.set(!ready);
     return ready;
   }

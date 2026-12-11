@@ -135,6 +135,33 @@ describe('PanelOpening', () => {
     expect(opening.failed()).toBe(false);
   });
 
+  it('opens where the trigger kept the focus or lost it to nothing, never once the visitor focused another control', async () => {
+    const { opening }: OpeningSetup = setUp();
+    const trigger: HTMLButtonElement = document.createElement('button');
+    const field: HTMLTextAreaElement = document.createElement('textarea');
+    document.body.append(trigger, field);
+
+    trigger.focus();
+    const moved: Promise<boolean> = opening.open();
+    field.focus();
+    trigger.blur();
+    loadStyles();
+    opening.markCodeReady();
+    await expect(moved).resolves.toBe(false);
+    expect(document.activeElement).toBe(field);
+    expect(opening.busy()).toBe(false);
+    expect(opening.failed()).toBe(false);
+
+    trigger.focus();
+    await expect(opening.open()).resolves.toBe(true);
+
+    const blurred: Promise<boolean> = opening.open();
+    trigger.blur();
+    await expect(blurred).resolves.toBe(true);
+    trigger.remove();
+    field.remove();
+  });
+
   it('fails at once when the code reports a load error, and on every later attempt', async () => {
     const { opening }: OpeningSetup = setUp();
 

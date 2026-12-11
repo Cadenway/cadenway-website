@@ -784,6 +784,32 @@ describe('SiteConsent', () => {
     expect(write).not.toHaveBeenCalled();
   });
 
+  it('writes nothing over the answer of a newer policy when an older tab saves, and asks for a reload', async () => {
+    const consent: SiteConsent = consentWith({ categories: [ANALYTICS] });
+    consent.sync();
+    await consent.acceptAll();
+    const newer: string = JSON.stringify({
+      version: CONSENT_POLICY_VERSION + 1,
+      decidedAt: new Date().toISOString(),
+      choices: { analytics: false },
+    });
+    localStorage.setItem(CONSENT_STORAGE_KEY, newer);
+    const remove: MockInstance<Storage['removeItem']> = vi.spyOn(Storage.prototype, 'removeItem');
+    const write: MockInstance<Storage['setItem']> = vi.spyOn(Storage.prototype, 'setItem');
+
+    await consent.save({ analytics: true });
+    expect(localStorage.getItem(CONSENT_STORAGE_KEY)).toBe(newer);
+    expect(write).not.toHaveBeenCalled();
+    expect(remove).not.toHaveBeenCalled();
+    expect(consent.granted('analytics')()).toBe(false);
+    expect(consent.policyOutdated()).toBe(true);
+    expect(consent.bannerVisible()).toBe(true);
+
+    await consent.rejectAll();
+    expect(localStorage.getItem(CONSENT_STORAGE_KEY)).toBe(newer);
+    expect(consent.policyOutdated()).toBe(true);
+  });
+
   it.each([
     ['another policy version', { version: CONSENT_POLICY_VERSION + 1 }],
     ['a date in the future', { decidedAt: '2999-01-01T00:00:00Z' }],

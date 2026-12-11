@@ -159,6 +159,40 @@ test('a stylesheet that stalls while the visitor types a contact message keeps t
   await expect(message).toHaveValue('A draft typed while the preferences load.');
 });
 
+test('preferences that load after the visitor moved to the contact message never take the focus', async ({
+  page,
+}) => {
+  let release: () => void = () => undefined;
+  const released = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route('**/views-bricks.css', async (route) => {
+    await released;
+    await route.continue();
+  });
+  await page.goto('./help#contact');
+  await page.waitForLoadState('networkidle');
+  const link = page.getByRole('contentinfo').getByRole('link', { name: 'Cookies' });
+  const message = page.getByRole('textbox', { name: 'Message' });
+  const dialog = page.getByRole('dialog', { name: 'Cookie preferences' });
+
+  await link.click();
+  await expect(link).toHaveAttribute('aria-busy', 'true');
+  await message.click();
+  await page.keyboard.type('Typed while ');
+  release();
+  await expect(link).not.toHaveAttribute('aria-busy', 'true');
+  await page.keyboard.type('the preferences loaded.');
+
+  await expect(dialog).toHaveCount(0);
+  await expect(message).toBeFocused();
+  await expect(message).toHaveValue('Typed while the preferences loaded.');
+  await expect(page.getByRole('alert').filter({ hasText: 'could not load' })).toHaveCount(0);
+
+  await link.click();
+  await expect(dialog).toBeVisible();
+});
+
 test('on the privacy page, a timed-out Cookies click shows the alert and the next click opens', async ({
   page,
 }) => {

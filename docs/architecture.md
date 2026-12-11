@@ -106,7 +106,9 @@ version; once its oldest choice expires the whole answer counts as none, every c
 and the banner back. A page left open drops it at its deadline (a timer, checked again when the
 page shows), so `granted` turns false without a reload. A tab never removes a stored answer it
 cannot read: it may come from a newer policy version saved by another tab, so it only counts as
-no answer until the visitor answers again. A save records only the categories the visitor changed,
+no answer. A save that finds, under the lock, an answer to a later policy than its own
+`CONSENT_POLICY_VERSION` writes and removes nothing: every category is refused in that tab only,
+and the banner and the preferences ask the visitor to reload the page. A save records only the categories the visitor changed,
 on top of the stored answer read under the lock, which is the authority for every untouched
 category (no clock comparison), so a withdrawal stored by another tab survives. The read, merge and write
 of a save run under the `cw-consent` Web Locks lock (`CONSENT_LOCK_NAME`), so two tabs saving at
@@ -146,7 +148,10 @@ meanwhile its trigger is busy (`aria-busy`). A panel never opens without both. W
 to load (a dropped connection, or a deployment that removed the chunk), or either is late, an alert
 offers to reload the page and links to the privacy policy's cookies section. A failed Cookies click
 never leaves the page, since the visitor may have gone back to a form meanwhile; every later click
-tries again. Code or styles that arrive after the deadline open nothing on their own; another press
+tries again. A panel whose code and styles arrive in time opens only if the focus is still on its
+trigger, or on nothing: a visitor who moved to another control meanwhile, such as a form field,
+keeps the focus there, the opening is dropped without an alert, and the next press opens the
+panel. Code or styles that arrive after the deadline open nothing on their own; another press
 on the settings button or on Customize tries again. A route change cancels an opening still
 waiting, so a panel never opens on the page the visitor went to. `views-bricks.css` has no
 hashed name, so a page may receive the sheet of another deployment: the sheet declares

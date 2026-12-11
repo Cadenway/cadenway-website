@@ -9,7 +9,12 @@
       <h2 id="site-consent-banner-title" class="font-semibold" i18n="@@site.consent.banner.title">
         Cookies on Cadenway
       </h2>
-      @if (categories) {
+      @if (consent.policyOutdated()) {
+        <p role="alert" i18n="@@site.consent.policy-outdated">
+          A newer version of this site holds your choice, so it applies to this tab only and
+          optional cookies stay off. Reload the page to change it.
+        </p>
+      } @else if (categories) {
         <p class="text-muted-foreground" i18n="@@site.consent.banner.text">
           Cadenway would like to use optional cookies for {{ categories }}. They are set only if you
           agree, and you can change your choice at any time with the Cookies link at the bottom of
