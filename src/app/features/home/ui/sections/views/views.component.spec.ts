@@ -8,6 +8,7 @@ import {
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { HomeViews } from './views.component';
+import { HOME_VIEWS_WORKLOAD_ROWS, type HomeViewsWorkloadItem } from './views.constants';
 
 /**
  * Interface RenderedViews
@@ -297,6 +298,21 @@ describe('HomeViews', () => {
     expect(grid?.getAttribute('aria-label')).toBe('Team workload, week of November 9');
     expect(grid?.textContent).toContain('Hugo Dubois');
     expect(grid?.textContent).toContain('10 h');
+  });
+
+  it('backs every workload day with tasks whose hours add up to the day', () => {
+    for (const row of HOME_VIEWS_WORKLOAD_ROWS) {
+      for (const cell of Object.values(row.cells)) {
+        const items: readonly HomeViewsWorkloadItem[] = cell.items ?? [];
+        expect(items.length).toBeGreaterThan(0);
+        expect(
+          items.reduce((sum: number, item: HomeViewsWorkloadItem): number => sum + item.hours, 0),
+        ).toBe(cell.value);
+        for (const item of items) {
+          expect(item.task.assignees.map((person) => person.name)).toContain(row.label);
+        }
+      }
+    }
   });
 
   it('exposes the sheet as a native table with its column headers and one row per task', async () => {

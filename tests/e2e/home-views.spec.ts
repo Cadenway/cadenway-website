@@ -128,7 +128,7 @@ test.fixme('an arrow key pressed before the page boots is replayed on the preren
   expect(errors).toEqual([]);
 });
 
-test('a key press replayed after the visitor tabbed into the view still switches the view once', async ({
+test('a key press replayed after the visitor tabbed into the view switches it once and keeps the focus in the view', async ({
   page,
 }) => {
   const errors: string[] = [];
@@ -150,6 +150,7 @@ test('a key press replayed after the visitor tabbed into the view still switches
     'aria-selected',
     'false',
   );
+  await expect(page.getByRole('tabpanel', { name: 'Board' })).toBeFocused();
   expect(errors).toEqual([]);
 });
 
@@ -283,6 +284,26 @@ test('the list view names the priority of each task to assistive technology', as
   await expect(row.getByText('High', { exact: true })).toHaveClass(/sr-only/u);
 });
 
+test('a workload day opens on the tasks behind its hours', async ({ page }) => {
+  await page.goto('./');
+  await page.waitForLoadState('networkidle');
+  await page.getByRole('tab', { name: 'Workload' }).click();
+  const grid = page
+    .getByRole('tabpanel', { name: 'Workload' })
+    .getByRole('grid', { name: 'Team workload, week of November 9' });
+
+  await grid
+    .getByRole('gridcell', {
+      name: 'Hugo Dubois, Wednesday, November 11: 10 h of 8 h, overloaded, 1 task',
+    })
+    .click();
+  const popover = page.getByRole('dialog');
+
+  await expect(popover).toContainText('Regenerate MFA backup codes');
+  await expect(popover).toContainText('10 h');
+  await expect(popover).not.toContainText('No task that day.');
+});
+
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
@@ -319,15 +340,37 @@ test.describe('on a phone', () => {
     ).toBe(true);
   });
 
-  test('the calendar fits the phone and keeps each entry name in its title', async ({ page }) => {
+  test('the calendar scrolls sideways at a readable width, so each entry shows its task', async ({
+    page,
+  }) => {
     await page.goto('./');
     await page.waitForLoadState('networkidle');
     await page.getByRole('tab', { name: 'Calendar' }).click();
     const calendar = page.getByRole('tabpanel', { name: 'Calendar' });
+    const entry = calendar.getByText('Redesign the SSO sign-in screen').first();
 
     await expect(calendar.getByText('November 2026')).toBeVisible();
-    await expect(
-      calendar.locator('[title*="Redesign the SSO sign-in screen"]').first(),
-    ).toBeAttached();
+    expect(
+      await calendar.evaluate((element: Element) => element.scrollWidth > element.clientWidth),
+      'the calendar scrolls sideways',
+    ).toBe(true);
+    expect((await entry.boundingBox())?.width ?? 0).toBeGreaterThanOrEqual(80);
+  });
+
+  test('turning the phone to portrait narrows the Gantt task names', async ({ page }) => {
+    await page.setViewportSize({ width: 900, height: 700 });
+    await page.goto('./');
+    await page.waitForLoadState('networkidle');
+    await page.getByRole('tab', { name: 'Gantt' }).click();
+    const name = page
+      .getByRole('tabpanel', { name: 'Gantt' })
+      .getByRole('gridcell')
+      .filter({ hasText: 'Redesign the SSO' })
+      .first();
+    await expect.poll(async () => (await name.boundingBox())?.width ?? 0).toBeGreaterThan(200);
+
+    await page.setViewportSize({ width: 390, height: 844 });
+
+    await expect.poll(async () => (await name.boundingBox())?.width ?? Infinity).toBeLessThan(160);
   });
 });

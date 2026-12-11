@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, DestroyRef, inject, signal, type WritableSignal } from '@angular/core';
 import { CwStatusIcon } from '@cadenway/ui/components/status-icon';
 import {
   CwTimeline,
@@ -240,14 +240,13 @@ export class HomeViewsGantt {
    *
    * @description
    * Width of the name column in pixels: 240, or 120 on a phone so the bars keep most of the
-   * window. Read once when the view opens, in the browser only: the view is never prerendered.
+   * window. Follows the viewport across the 760 px breakpoint, as when a phone rotates, in the
+   * browser only: the view is never prerendered.
    *
-   * @type {number}
+   * @type {WritableSignal<number>}
    * @readonly
    */
-  protected readonly nameColumnWidth: number = inject(BrowserEnvironment).matches(NARROW_QUERY)
-    ? 120
-    : 240;
+  protected readonly nameColumnWidth: WritableSignal<number> = signal(240);
 
   /**
    * Property ganttLabel
@@ -259,5 +258,29 @@ export class HomeViewsGantt {
    * @readonly
    */
   protected readonly ganttLabel: string = $localize`:@@home.views.gantt.label:Sprint 14 as a Gantt chart`;
+  // #endregion
+
+  // #region Constructor
+  /**
+   * Constructor
+   *
+   * @description
+   * Sizes the name column for the viewport and resizes it whenever the viewport crosses the phone
+   * breakpoint, until the view closes.
+   *
+   * @constructor
+   */
+  public constructor() {
+    const query: MediaQueryList | null = inject(BrowserEnvironment).mediaQuery(NARROW_QUERY);
+    if (query === null) return;
+    this.nameColumnWidth.set(query.matches ? 120 : 240);
+    const listener: (event: MediaQueryListEvent) => void = (event) => {
+      this.nameColumnWidth.set(event.matches ? 120 : 240);
+    };
+    query.addEventListener('change', listener);
+    inject(DestroyRef).onDestroy(() => {
+      query.removeEventListener('change', listener);
+    });
+  }
   // #endregion
 }

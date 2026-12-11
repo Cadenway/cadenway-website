@@ -68,8 +68,9 @@ function calendarLabels(): CwCalendarViewProvidedLabels {
  * @description
  * The calendar view of the views demo: November 2026 in a read-only `cw-calendar-view` month grid,
  * each task on its due date with its status icon, and the sprint demo. Today is fixed to the
- * demo's Tuesday, November 10, never the real date; the visitor can still browse months and switch
- * to the week view, as in the product. Dates and day names follow the locale the section provides.
+ * demo's Tuesday, November 10, never the real date; the visitor can still browse months, as in the
+ * product. Dates and day names follow the locale the section provides. The grid keeps a readable
+ * width on a phone, where the panel scrolls sideways, so every entry shows its task name.
  *
  * The section loads this component only when the visitor opens the Calendar tab, so the calendar
  * brick stays out of the page's first chunks.
@@ -78,7 +79,7 @@ function calendarLabels(): CwCalendarViewProvidedLabels {
   selector: 'cw-home-views-calendar',
   imports: [CwCalendarItemDef, CwCalendarView, CwStatusIcon],
   providers: [provideCwCalendarViewLabels(calendarLabels)],
-  host: { class: 'block h-full' },
+  host: { class: 'block h-full min-w-280' },
   templateUrl: './views-calendar.component.html',
 })
 export class HomeViewsCalendar {

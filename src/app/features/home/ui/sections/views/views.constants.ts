@@ -306,6 +306,38 @@ export interface HomeViewsCalendarEntry {
 }
 
 /**
+ * Interface HomeViewsWorkloadItem
+ *
+ * @description
+ * A task in a day of the workload, with the hours planned on it that day.
+ */
+export interface HomeViewsWorkloadItem {
+  // #region Properties
+  /**
+   * Property task
+   *
+   * @description
+   * The task.
+   *
+   * @type {HomeViewsTask}
+   * @readonly
+   */
+  readonly task: HomeViewsTask;
+
+  /**
+   * Property hours
+   *
+   * @description
+   * Hours planned on the task that day.
+   *
+   * @type {number}
+   * @readonly
+   */
+  readonly hours: number;
+  // #endregion
+}
+
+/**
  * Function homeViewsHours
  *
  * @description
@@ -755,28 +787,48 @@ export const HOME_VIEWS_WORKLOAD_DAYS: readonly number[] = [9, 10, 11, 12, 13];
 export const HOME_VIEWS_DAY_CAPACITY: number = 8;
 
 /**
+ * Type HomeViewsPlannedDay
+ *
+ * @description
+ * The work a person plans on one day: pairs of a task key and the hours given to it.
+ *
+ * @type {readonly (readonly [string, number])[]}
+ */
+type HomeViewsPlannedDay = readonly (readonly [string, number])[];
+
+/**
  * Function workloadOf
  *
  * @description
- * Builds the week of a person from their planned hours, keyed by day of the month, with the
- * week's capacity for the total.
+ * Builds the week of a person from the tasks they plan each day, keyed by day of the month: each
+ * cell holds those tasks with their hours and sums them, and the row carries the week's capacity
+ * for its total.
  *
  * @param {HomeViewsPerson} person - The person.
- * @param {readonly number[]} planned - Hours planned Monday to Friday.
- * @returns {CwHeatGridRow<HomeViewsTask>} The workload row.
+ * @param {readonly HomeViewsPlannedDay[]} planned - The work planned Monday to Friday.
+ * @returns {CwHeatGridRow<HomeViewsWorkloadItem>} The workload row.
  */
 function workloadOf(
   person: HomeViewsPerson,
-  planned: readonly number[],
-): CwHeatGridRow<HomeViewsTask> {
+  planned: readonly HomeViewsPlannedDay[],
+): CwHeatGridRow<HomeViewsWorkloadItem> {
   return {
     key: person.name,
     label: person.name,
     cells: Object.fromEntries(
-      HOME_VIEWS_WORKLOAD_DAYS.map((day: number, index: number) => [
-        String(day),
-        { value: planned[index] ?? 0 },
-      ]),
+      HOME_VIEWS_WORKLOAD_DAYS.map((day: number, index: number) => {
+        const items: HomeViewsWorkloadItem[] = (planned[index] ?? []).map(
+          ([id, hours]: readonly [string, number]): HomeViewsWorkloadItem => ({
+            task: task(id),
+            hours,
+          }),
+        );
+        const value: number = items.reduce(
+          (sum: number, item: HomeViewsWorkloadItem): number => sum + item.hours,
+          0,
+        );
+        return [String(day), { value, items }];
+      }),
     ),
     capacity: HOME_VIEWS_DAY_CAPACITY * HOME_VIEWS_WORKLOAD_DAYS.length,
   };
@@ -786,13 +838,59 @@ function workloadOf(
  * Constant HOME_VIEWS_WORKLOAD_ROWS
  *
  * @description
- * The planned hours of the team for the week of November 9; above 8 hours a day is overload.
+ * The planned work of the team for the week of November 9, each person on the tasks assigned to
+ * them; above 8 hours a day is overload (Camille on Thursday, Hugo on Wednesday).
  *
- * @type {readonly CwHeatGridRow<HomeViewsTask>[]}
+ * @type {readonly CwHeatGridRow<HomeViewsWorkloadItem>[]}
  */
-export const HOME_VIEWS_WORKLOAD_ROWS: readonly CwHeatGridRow<HomeViewsTask>[] = [
-  workloadOf(PEOPLE.cm, [6, 8, 7, 9, 5]),
-  workloadOf(PEOPLE.ir, [4, 6, 8, 6, 3]),
-  workloadOf(PEOPLE.hd, [8, 8, 10, 7, 6]),
-  workloadOf(PEOPLE.lp, [3, 5, 4, 6, 2]),
+export const HOME_VIEWS_WORKLOAD_ROWS: readonly CwHeatGridRow<HomeViewsWorkloadItem>[] = [
+  workloadOf(PEOPLE.cm, [
+    [
+      ['CAD-482', 4],
+      ['CAD-484', 2],
+    ],
+    [
+      ['CAD-482', 5],
+      ['CAD-484', 3],
+    ],
+    [
+      ['CAD-482', 4],
+      ['CAD-488', 3],
+    ],
+    [
+      ['CAD-482', 5],
+      ['CAD-488', 4],
+    ],
+    [['CAD-488', 5]],
+  ]),
+  workloadOf(PEOPLE.ir, [
+    [['CAD-482', 4]],
+    [['CAD-482', 6]],
+    [['CAD-482', 8]],
+    [['CAD-482', 6]],
+    [['CAD-482', 3]],
+  ]),
+  workloadOf(PEOPLE.hd, [
+    [['CAD-479', 8]],
+    [
+      ['CAD-479', 6],
+      ['CAD-490', 2],
+    ],
+    [['CAD-490', 10]],
+    [['CAD-490', 7]],
+    [['CAD-490', 6]],
+  ]),
+  workloadOf(PEOPLE.lp, [
+    [['CAD-475', 3]],
+    [
+      ['CAD-475', 3],
+      ['CAD-484', 2],
+    ],
+    [['CAD-484', 4]],
+    [
+      ['CAD-475', 4],
+      ['CAD-484', 2],
+    ],
+    [['CAD-475', 2]],
+  ]),
 ];

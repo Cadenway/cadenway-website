@@ -5,6 +5,7 @@ import {
   type CwHeatGridLabels,
   type CwHeatGridRow,
   CwHeatGrid,
+  CwHeatGridChipDef,
   provideCwHeatGridLabels,
 } from '@cadenway/ui/components/heat-grid';
 
@@ -15,7 +16,7 @@ import {
   HOME_VIEWS_WORKLOAD_DAYS,
   HOME_VIEWS_WORKLOAD_ROWS,
   homeViewsHours,
-  type HomeViewsTask,
+  type HomeViewsWorkloadItem,
 } from '../views.constants';
 
 /**
@@ -24,7 +25,7 @@ import {
  * @description
  * The texts of the demo workload in the build's language: headers, the level of each total and
  * the sentence each day cell starts with for assistive technology, such as "Hugo Dubois, Wednesday,
- * November 11: 10 h of 8 h, overloaded".
+ * November 11: 10 h of 8 h, overloaded, 1 task".
  *
  * @returns {CwHeatGridLabels} The texts of the grid.
  */
@@ -32,6 +33,10 @@ function workloadLabels(): CwHeatGridLabels {
   const weekCapacity: string = homeViewsHours(
     HOME_VIEWS_DAY_CAPACITY * HOME_VIEWS_WORKLOAD_DAYS.length,
   );
+  const tasksOf: (count: number) => string = (count: number): string =>
+    count === 1
+      ? $localize`:@@home.views.workload.tasks-one:${count}:count: task`
+      : $localize`:@@home.views.workload.tasks-many:${count}:count: tasks`;
   const loadOf: (value: string, capacity: string | null) => string = (
     value: string,
     capacity: string | null,
@@ -61,7 +66,11 @@ function workloadLabels(): CwHeatGridLabels {
           : context.level === 'high'
             ? $localize`:@@home.views.workload.cell-high:, high load`
             : '';
-      return $localize`:@@home.views.workload.cell:${row}:row:, ${column}:day:: ${load}:load:${level}:level:`;
+      if (context.count === 0) {
+        return $localize`:@@home.views.workload.cell-empty:${row}:row:, ${column}:day:: no task`;
+      }
+      const tasks: string = tasksOf(context.count);
+      return $localize`:@@home.views.workload.cell:${row}:row:, ${column}:day:: ${load}:load:${level}:level:, ${tasks}:tasks:`;
     },
     popoverTitle: (row: string, column: string): string => `${row} · ${column}`,
     popoverSum: loadOf,
@@ -109,15 +118,16 @@ function workloadColumnsIn(locale: string): readonly CwHeatGridColumn[] {
  * @description
  * The workload view of the views demo: the team's planned hours for the week of November 9 in a
  * `cw-heat-grid`, one row per person, one column per weekday, a total against the week's
- * capacity. A day past 8 hours shows as overloaded. The grid brings its own keyboard model, its
- * popovers and its texts, translated here; dates follow the page's locale.
+ * capacity. A day past 8 hours shows as overloaded. Each day lists the tasks behind its hours:
+ * their keys in the cell, their titles and hours in the cell's popover. The grid brings its own
+ * keyboard model, its popovers and its texts, translated here; dates follow the page's locale.
  *
  * The section loads this component only when the visitor opens the Workload tab, so the grid brick
  * stays out of the page's first chunks.
  */
 @Component({
   selector: 'cw-home-views-workload',
-  imports: [CwHeatGrid],
+  imports: [CwHeatGrid, CwHeatGridChipDef],
   providers: [provideCwHeatGridLabels(workloadLabels)],
   host: { class: 'block h-full' },
   templateUrl: './views-workload.component.html',
@@ -130,10 +140,11 @@ export class HomeViewsWorkload {
    * @description
    * One row per person.
    *
-   * @type {readonly CwHeatGridRow<HomeViewsTask>[]}
+   * @type {readonly CwHeatGridRow<HomeViewsWorkloadItem>[]}
    * @readonly
    */
-  protected readonly rows: readonly CwHeatGridRow<HomeViewsTask>[] = HOME_VIEWS_WORKLOAD_ROWS;
+  protected readonly rows: readonly CwHeatGridRow<HomeViewsWorkloadItem>[] =
+    HOME_VIEWS_WORKLOAD_ROWS;
 
   /**
    * Property columns

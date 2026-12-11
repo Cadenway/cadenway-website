@@ -5,4 +5,16 @@
   [capacity]="capacity"
   [valueFormat]="hours"
   [ariaLabel]="workloadLabel"
-/>
+>
+  <ng-template cwHeatGridChip [cwHeatGridChipOf]="rows" let-item let-placement="placement">
+    @if (placement === 'popover') {
+      <span class="flex min-w-0 items-center gap-1.75 text-xs">
+        <span class="shrink-0 font-mono text-muted-foreground">{{ item.task.id }}</span>
+        <span class="truncate">{{ item.task.title }}</span>
+        <span class="ml-auto shrink-0 tabular-nums">{{ hours(item.hours) }}</span>
+      </span>
+    } @else {
+      <span class="font-mono text-[11px] text-muted-foreground">{{ item.task.id }}</span>
+    }
+  </ng-template>
+</cw-heat-grid>

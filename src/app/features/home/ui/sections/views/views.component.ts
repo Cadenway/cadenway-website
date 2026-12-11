@@ -1,4 +1,13 @@
-import { Component, inject, LOCALE_ID, signal, type WritableSignal } from '@angular/core';
+import {
+  afterNextRender,
+  Component,
+  ElementRef,
+  inject,
+  Injector,
+  LOCALE_ID,
+  signal,
+  type WritableSignal,
+} from '@angular/core';
 import { CwAvatar, CwAvatarGroup } from '@cadenway/ui/components/avatar';
 import { CwBadge, CwPriorityBadge, CwStatusBadge } from '@cadenway/ui/components/badge';
 import { CwPriorityIcon, provideCwPriorityLabels } from '@cadenway/ui/components/priority-icon';
@@ -182,6 +191,40 @@ export class HomeViews {
    * @readonly
    */
   protected readonly switched: WritableSignal<boolean> = signal(false);
+
+  /**
+   * Property host
+   *
+   * @description
+   * The section's element, where the panel to focus is looked up.
+   *
+   * @type {ElementRef<HTMLElement>}
+   * @readonly
+   */
+  private readonly host: ElementRef<HTMLElement> = inject<ElementRef<HTMLElement>>(ElementRef);
+
+  /**
+   * Property injector
+   *
+   * @description
+   * Injector that schedules the focus move after the incoming view renders.
+   *
+   * @type {Injector}
+   * @readonly
+   */
+  private readonly injector: Injector = inject(Injector);
+
+  /**
+   * Property focusInPanel
+   *
+   * @description
+   * Whether the key the tabs are handling was pressed on a tab the visitor has since left for the
+   * panel shown: a key pressed before the section hydrated and replayed after the visitor tabbed
+   * into the view. The view it switches to then takes the focus back from the tabs.
+   *
+   * @type {boolean}
+   */
+  private focusInPanel: boolean = false;
   // #endregion
 
   // #region Methods
@@ -189,17 +232,54 @@ export class HomeViews {
    * Method select
    *
    * @description
-   * Shows the view of the tab the brick activated; a value that names no view is ignored.
+   * Shows the view of the tab the brick activated; a value that names no view is ignored. When
+   * the switch comes from a replayed key and the visitor was already in the outgoing view, the
+   * incoming view gets the focus the tabs took, so the visitor stays in the demo.
    *
    * @param {string} value - Value of the activated tab, a view key.
    */
   protected select(value: string): void {
+    const focusInPanel: boolean = this.focusInPanel;
+    this.focusInPanel = false;
     const tab: HomeViewTab | undefined = this.tabs.find(
       (candidate: HomeViewTab): boolean => candidate.key === value,
     );
     if (tab === undefined || tab.key === this.selected()) return;
     this.switched.set(true);
     this.selected.set(tab.key);
+    if (focusInPanel) {
+      afterNextRender(
+        (): void =>
+          this.host.nativeElement
+            .querySelector<HTMLElement>('[role="tabpanel"]:not([hidden])')
+            ?.focus({ preventScroll: true }),
+        { injector: this.injector },
+      );
+    }
+  }
+
+  /**
+   * Method noteKey
+   *
+   * @description
+   * Notes, before the tabs handle a key pressed on a tab, whether the focus has since moved into
+   * the view shown: true only for a key replayed after the visitor tabbed into the view while the
+   * section hydrated. The note lasts until the tabs have handled that key.
+   *
+   * @param {KeyboardEvent} event - The key pressed on a tab.
+   */
+  protected noteKey(event: KeyboardEvent): void {
+    const active: Element | null = this.host.nativeElement.ownerDocument.activeElement;
+    this.focusInPanel =
+      active !== null &&
+      active !== event.target &&
+      active.closest('[role="tabpanel"]') !== null &&
+      this.host.nativeElement.contains(active);
+    if (this.focusInPanel) {
+      setTimeout((): void => {
+        this.focusInPanel = false;
+      });
+    }
   }
 
   /**
