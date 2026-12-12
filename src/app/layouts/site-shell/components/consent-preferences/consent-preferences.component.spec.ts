@@ -1,5 +1,5 @@
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
@@ -201,9 +201,34 @@ describe('ConsentPreferences', () => {
     );
 
     expect(link?.textContent.trim()).toBe('Privacy policy');
+    const router: Router = TestBed.inject(Router);
+    const navigate: ReturnType<typeof vi.spyOn> = vi.spyOn(router, 'navigate');
     link?.click();
+    expect(navigate).not.toHaveBeenCalled();
     await fixture.whenStable();
+    await vi.waitFor(() => {
+      expect(router.url).toBe('/privacy#privacy-cookies');
+    });
     expect(TestBed.inject(SiteConsent).preferencesOpen()).toBe(false);
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
+  });
+
+  it('leaves a modified click on the privacy link to the browser, dialog open', async () => {
+    const fixture: ComponentFixture<ConsentPreferences> = await openPreferences([]);
+    const link: HTMLAnchorElement | null = dialog().querySelector<HTMLAnchorElement>(
+      'a[href="/privacy#privacy-cookies"]',
+    );
+    const click: MouseEvent = new MouseEvent('click', {
+      bubbles: true,
+      cancelable: true,
+      ctrlKey: true,
+    });
+
+    link?.dispatchEvent(click);
+    await fixture.whenStable();
+    expect(click.defaultPrevented).toBe(false);
+    expect(TestBed.inject(SiteConsent).preferencesOpen()).toBe(true);
+    expect(TestBed.inject(Router).url).toBe('/');
   });
 
   it('starts every category off and saves the switches as chosen', async () => {

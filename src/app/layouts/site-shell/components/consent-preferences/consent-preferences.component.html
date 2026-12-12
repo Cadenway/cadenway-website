@@ -163,10 +163,9 @@
       </div>
     } @else {
       <a
-        routerLink="/privacy"
-        fragment="privacy-cookies"
+        [href]="privacyHref"
         class="mr-auto text-sm font-medium text-primary underline-offset-3 hover:underline"
-        (click)="consent.preferencesOpen.set(false)"
+        (click)="openPrivacy($event)"
         i18n="@@site.consent.preferences.privacy"
         >Privacy policy</a
       >
