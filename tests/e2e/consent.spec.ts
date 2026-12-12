@@ -47,6 +47,20 @@ test('the footer Cookies link opens the preferences listing what the site stores
   expect(await page.evaluate(() => localStorage.getItem('cadenway-consent'))).toBeNull();
 });
 
+test('the preferences link the cookies section of the privacy policy and close on the way', async ({
+  page,
+}) => {
+  await page.goto('./help');
+  await page.waitForLoadState('networkidle');
+  await page.getByRole('contentinfo').getByRole('link', { name: 'Cookies' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Cookie preferences' });
+  await expect(dialog.getByText('Always active')).toBeVisible();
+
+  await dialog.getByRole('link', { name: 'Privacy policy' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page).toHaveURL(/\/en\/privacy#privacy-cookies$/u);
+});
+
 test.describe('without JavaScript', () => {
   test.use({ javaScriptEnabled: false });
 

@@ -9,8 +9,11 @@ import {
   untracked,
   type WritableSignal,
 } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { CwAlert, CwAlertDescription } from '@cadenway/ui/components/alert';
+import { CwBadge } from '@cadenway/ui/components/badge';
 import { CwButton } from '@cadenway/ui/components/button';
+import { CwCard } from '@cadenway/ui/components/card';
 import {
   CwDialog,
   CwDialogClose,
@@ -20,6 +23,8 @@ import {
   CwDialogTitle,
 } from '@cadenway/ui/components/dialog';
 import { CwSwitch } from '@cadenway/ui/components/switch';
+import { NgIcon, provideIcons } from '@ng-icons/core';
+import { phosphorCheckBold, phosphorShieldCheckBold } from '@ng-icons/phosphor-icons/bold';
 
 import { type ConsentCategory, type NecessaryStorageKind, SiteConsent } from '@core/consent';
 
@@ -30,14 +35,16 @@ import { focusMainIfLost } from '../../utils/main-focus/main-focus.utils';
  *
  * @description
  * The cookie preferences, a modal dialog (`cw-dialog`) opened by the footer's Cookies link or the
- * banner's Customize, its code loaded the first time it opens. One switch per non-essential
- * category, each starting at the visitor's valid answer and otherwise off (nothing ticked in
- * advance), with Reject all, Accept all and Save my choices, Reject and Accept in the same variant;
- * then the read-only list of the strictly necessary cookies and storage entries, each with its
- * purpose and lifetime. In a browser that cannot store a grant safely (`SiteConsent.grantsStorable`
- * false, no Web Locks API), the switches stay off and disabled under a short note. While no
- * category is declared, it says so and only lists those items,
- * closed by Close. The dialog is named by its title; focus moves into it, stays inside, and returns
+ * banner's Customize, its code loaded the first time it opens. Its body sits on the canvas, as in
+ * the mockup's cookie dialog (`Vitrine.dc.html`), with each section's rows in a bordered list
+ * (`cw-card`). One switch per non-essential category, each starting at the visitor's valid answer
+ * and otherwise off (nothing ticked in advance), with Reject all, Accept all and Save my choices,
+ * Reject and Accept in the same variant; then the read-only list of the strictly necessary cookies
+ * and storage entries, marked Always active, each with its kind, purpose and lifetime. In a browser
+ * that cannot store a grant safely (`SiteConsent.grantsStorable` false, no Web Locks API), the
+ * switches stay off and disabled under a short note. While no category is declared, it says so in
+ * a card and only lists those items, with a link to the cookies section of the privacy policy,
+ * which closes the dialog, and Close. The dialog is named by its title; focus moves into it, stays inside, and returns
  * to the link or button that opened it. When an answer removed that trigger (the banner's
  * Customize goes with the banner), the focus goes to the `main` landmark instead of the body.
  */
@@ -46,7 +53,9 @@ import { focusMainIfLost } from '../../utils/main-focus/main-focus.utils';
   imports: [
     CwAlert,
     CwAlertDescription,
+    CwBadge,
     CwButton,
+    CwCard,
     CwDialog,
     CwDialogClose,
     CwDialogDescription,
@@ -54,7 +63,10 @@ import { focusMainIfLost } from '../../utils/main-focus/main-focus.utils';
     CwDialogHeader,
     CwDialogTitle,
     CwSwitch,
+    NgIcon,
+    RouterLink,
   ],
+  providers: [provideIcons({ phosphorCheckBold, phosphorShieldCheckBold })],
   templateUrl: './consent-preferences.component.html',
 })
 export class ConsentPreferences {

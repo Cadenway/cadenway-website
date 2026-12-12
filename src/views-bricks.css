@@ -25,7 +25,7 @@
  * whenever the `@source` lines below or the rules of this sheet change.
  */
 :root {
-  --cw-lazy-bricks: 4;
+  --cw-lazy-bricks: 5;
 }
 
 @source '../node_modules/@cadenway/ui/fesm2022/cadenway-ui-core.mjs';
@@ -68,3 +68,4 @@
 @source '../node_modules/@cadenway/ui/fesm2022/cadenway-ui-components-sheet.mjs';
 @source '../node_modules/@cadenway/ui/fesm2022/cadenway-ui-components-switch.mjs';
 @source '../node_modules/@cadenway/ui/fesm2022/cadenway-ui-components-dialog.mjs';
+@source '../node_modules/@cadenway/ui/fesm2022/cadenway-ui-components-card.mjs';

@@ -1,6 +1,7 @@
 <cw-dialog
   size="md"
   scrollable
+  padding="none"
   [closeLabel]="closeLabel"
   [(open)]="consent.preferencesOpen"
   (closed)="afterClose()"
@@ -13,115 +14,162 @@
     </p>
   </cw-dialog-header>
 
-  <div class="flex flex-col gap-6 text-sm">
-    <section class="flex flex-col gap-3" aria-labelledby="site-consent-optional">
+  <div class="flex min-h-full flex-col gap-6 bg-canvas px-6 pt-5.5 pb-6 text-sm">
+    <section class="flex flex-col gap-2.5" aria-labelledby="site-consent-optional">
       <h3
         id="site-consent-optional"
-        class="font-semibold"
+        class="leading-5 font-semibold"
         i18n="@@site.consent.preferences.optional"
       >
         Optional cookies
       </h3>
       @if (consent.categories.length > 0 && !consent.grantsStorable) {
-        <p class="text-muted-foreground" i18n="@@site.consent.preferences.unsafe-storage">
+        <p
+          class="text-[13px] text-muted-foreground"
+          i18n="@@site.consent.preferences.unsafe-storage"
+        >
           This browser cannot store this choice safely, so optional cookies stay off.
         </p>
       }
-      @for (category of consent.categories; track category.id) {
-        <div class="flex items-start justify-between gap-4 border-t border-border pt-3">
-          <label class="grid gap-0.5" [for]="'site-consent-' + category.id">
-            <span class="leading-5 font-medium">{{ category.label }}</span>
-            <span class="text-xs leading-4 text-muted-foreground">{{ category.description }}</span>
-          </label>
-          <cw-switch
-            class="shrink-0"
-            [id]="'site-consent-' + category.id"
-            [checked]="consent.grantsStorable && choices()[category.id] === true"
-            [disabled]="!consent.grantsStorable"
-            (checkedChange)="choose(category.id, $event)"
-          />
-        </div>
-      } @empty {
-        <p class="text-muted-foreground" i18n="@@site.consent.preferences.none">
-          Cadenway uses no optional cookie or tracker at the moment, so there is nothing to accept
-          or refuse.
-        </p>
-      }
+      <cw-card class="gap-0 py-0">
+        @for (category of consent.categories; track category.id) {
+          <div
+            class="flex items-center justify-between gap-4 border-border py-3.25 pr-3.5 pl-4 not-first:border-t"
+          >
+            <label class="grid gap-0.5" [for]="'site-consent-' + category.id">
+              <span class="leading-5 font-medium">{{ category.label }}</span>
+              <span class="text-xs leading-[1.45] text-muted-foreground">{{
+                category.description
+              }}</span>
+            </label>
+            <cw-switch
+              class="shrink-0"
+              [id]="'site-consent-' + category.id"
+              [checked]="consent.grantsStorable && choices()[category.id] === true"
+              [disabled]="!consent.grantsStorable"
+              (checkedChange)="choose(category.id, $event)"
+            />
+          </div>
+        } @empty {
+          <div class="flex gap-3 px-4 py-3.5">
+            <ng-icon
+              name="phosphorShieldCheckBold"
+              size="18px"
+              class="mt-px shrink-0 text-jade"
+              aria-hidden="true"
+            />
+            <div>
+              <p class="leading-5 font-medium" i18n="@@site.consent.preferences.none-title">
+                None at the moment
+              </p>
+              <p
+                class="mt-0.5 text-[13px] leading-normal text-muted-foreground"
+                i18n="@@site.consent.preferences.none"
+              >
+                Cadenway uses no optional cookie or tracker: there is nothing to accept or refuse.
+              </p>
+            </div>
+          </div>
+        }
+      </cw-card>
     </section>
 
-    <section class="flex flex-col gap-3" aria-labelledby="site-consent-necessary">
-      <div class="flex flex-col gap-0.5">
+    <section class="flex flex-col gap-2.5" aria-labelledby="site-consent-necessary">
+      <div class="flex items-center justify-between gap-3">
         <h3
           id="site-consent-necessary"
-          class="font-semibold"
+          class="leading-5 font-semibold"
           i18n="@@site.consent.preferences.necessary"
         >
           Strictly necessary
         </h3>
-        <p class="text-xs text-muted-foreground" i18n="@@site.consent.preferences.necessary-hint">
-          Always active. They remember only your own choices on this site and are never shared.
-        </p>
+        <span cwBadge tone="success" shape="pill">
+          <ng-icon name="phosphorCheckBold" aria-hidden="true" />
+          <span i18n="@@site.consent.preferences.always-active">Always active</span>
+        </span>
       </div>
-      <ul class="flex flex-col">
-        @for (item of consent.necessaryItems; track item.name) {
-          <li class="flex flex-col gap-1 border-t border-border py-3">
-            <span class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
-              <code class="font-mono text-xs font-medium">{{ item.name }}</code>
-              <span class="text-xs text-muted-foreground"
-                >{{ kinds[item.kind] }} · {{ item.lifetime }}</span
+      <p
+        class="-mt-1 text-[13px] leading-normal text-muted-foreground"
+        i18n="@@site.consent.preferences.necessary-hint"
+      >
+        They remember only your own choices on this site and are never shared.
+      </p>
+      <cw-card class="gap-0 py-0">
+        <ul class="flex flex-col">
+          @for (item of consent.necessaryItems; track item.name) {
+            <li class="grid gap-1 border-border px-4 py-3.25 not-first:border-t">
+              <span class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
+                <code class="font-mono text-[12.5px] font-medium">{{ item.name }}</code>
+                <span cwBadge variant="secondary" shape="pill">{{ kinds[item.kind] }}</span>
+              </span>
+              <span class="text-[13px] leading-normal text-muted-foreground">{{
+                item.purpose
+              }}</span>
+              <span class="text-xs text-muted-foreground" i18n="@@site.consent.preferences.duration"
+                >Duration:
+                <strong class="font-medium text-foreground">{{ item.lifetime }}</strong></span
               >
-            </span>
-            <span class="text-muted-foreground">{{ item.purpose }}</span>
-          </li>
-        }
-      </ul>
+            </li>
+          }
+        </ul>
+      </cw-card>
     </section>
-  </div>
 
-  @if (consent.policyOutdated()) {
-    <cw-alert variant="warning" class="mt-4">
-      <cw-alert-description i18n="@@site.consent.policy-outdated">
-        A newer version of this site holds your choice, so it applies to this tab only and optional
-        cookies stay off. Reload the page to change it.
-      </cw-alert-description>
-    </cw-alert>
-  } @else if (consent.saveFailed()) {
-    <cw-alert variant="warning" class="mt-4">
-      <cw-alert-description i18n="@@site.consent.save-failed">
-        Your choice could not be saved on this device. It applies to this tab only.
-      </cw-alert-description>
-    </cw-alert>
-  }
+    @if (consent.policyOutdated()) {
+      <cw-alert variant="warning">
+        <cw-alert-description i18n="@@site.consent.policy-outdated">
+          A newer version of this site holds your choice, so it applies to this tab only and
+          optional cookies stay off. Reload the page to change it.
+        </cw-alert-description>
+      </cw-alert>
+    } @else if (consent.saveFailed()) {
+      <cw-alert variant="warning">
+        <cw-alert-description i18n="@@site.consent.save-failed">
+          Your choice could not be saved on this device. It applies to this tab only.
+        </cw-alert-description>
+      </cw-alert>
+    }
+  </div>
 
   <cw-dialog-footer>
     @if (consent.categories.length > 0) {
-      <button
-        cwButton
-        type="button"
-        variant="outline"
-        (click)="void record(consent.rejectAll())"
-        i18n="@@site.consent.reject-all"
-      >
-        Reject all
-      </button>
-      <button
-        cwButton
-        type="button"
-        variant="outline"
-        (click)="void record(consent.acceptAll())"
-        i18n="@@site.consent.accept-all"
-      >
-        Accept all
-      </button>
-      <button
-        cwButton
-        type="button"
-        (click)="void record(consent.save(edits()))"
-        i18n="@@site.consent.save"
-      >
-        Save my choices
-      </button>
+      <div class="flex flex-1 flex-wrap justify-end gap-2">
+        <button
+          cwButton
+          type="button"
+          variant="outline"
+          (click)="void record(consent.rejectAll())"
+          i18n="@@site.consent.reject-all"
+        >
+          Reject all
+        </button>
+        <button
+          cwButton
+          type="button"
+          variant="outline"
+          (click)="void record(consent.acceptAll())"
+          i18n="@@site.consent.accept-all"
+        >
+          Accept all
+        </button>
+        <button
+          cwButton
+          type="button"
+          (click)="void record(consent.save(edits()))"
+          i18n="@@site.consent.save"
+        >
+          Save my choices
+        </button>
+      </div>
     } @else {
+      <a
+        routerLink="/privacy"
+        fragment="privacy-cookies"
+        class="mr-auto text-sm font-medium text-primary underline-offset-3 hover:underline"
+        (click)="consent.preferencesOpen.set(false)"
+        i18n="@@site.consent.preferences.privacy"
+        >Privacy policy</a
+      >
       <button cwButton cwDialogClose type="button" i18n="@@site.consent.close">Close</button>
     }
   </cw-dialog-footer>

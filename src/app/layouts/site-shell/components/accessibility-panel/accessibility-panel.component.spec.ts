@@ -94,22 +94,49 @@ describe('AccessibilityPanel', () => {
     expect(title?.textContent.trim()).toBe('Accessibility settings');
     expect(
       Array.from(dialog.querySelectorAll('[role="radio"]'), (radio: Element) =>
-        radio.textContent.trim(),
+        radio.querySelector('span')?.textContent.trim(),
       ),
     ).toEqual(['100%', '115%', '130%']);
+    expect(
+      Array.from(
+        dialog.querySelectorAll<HTMLElement>('[role="radio"] b'),
+        (sample: HTMLElement) => [sample.textContent.trim(), sample.style.fontSize],
+      ),
+    ).toEqual([
+      ['Aa', '15px'],
+      ['Aa', '17px'],
+      ['Aa', '20px'],
+    ]);
+    expect(
+      Array.from(dialog.querySelectorAll('h3'), (heading: Element) => heading.textContent.trim()),
+    ).toEqual(['Text size', 'Reading', 'Display', 'Motion']);
     expect(
       Array.from(dialog.querySelectorAll('[role="switch"]'), (control: Element) => {
         const label: HTMLLabelElement | null = dialog.querySelector(`label[for="${control.id}"]`);
         return label?.querySelector('span')?.textContent.trim();
       }),
     ).toEqual([
-      'Increase contrast',
-      'Reduce motion',
-      'Underline links',
-      'Increase text spacing',
       'Readable font',
+      'Increase text spacing',
+      'Increase contrast',
+      'Underline links',
       'Stronger focus indicator',
+      'Reduce motion',
     ]);
+  });
+
+  it('closes with Done and keeps the settings', async () => {
+    const fixture: ComponentFixture<AccessibilityPanel> = await openPanel();
+    switchNamed('Underline links').click();
+    await fixture.whenStable();
+
+    Array.from(sheet().querySelectorAll<HTMLButtonElement>('button'))
+      .find((button: HTMLButtonElement) => button.textContent.trim() === 'Done')
+      ?.click();
+    await fixture.whenStable();
+
+    expect(fixture.componentInstance.open()).toBe(false);
+    expect(document.documentElement.hasAttribute('data-underline-links')).toBe(true);
   });
 
   it('labels the text sizes in the number format of the page', async () => {
@@ -117,7 +144,7 @@ describe('AccessibilityPanel', () => {
 
     expect(
       Array.from(sheet().querySelectorAll('[role="radio"]'), (radio: Element) =>
-        radio.textContent.trim(),
+        radio.querySelector('span')?.textContent.trim(),
       ),
     ).toEqual(
       [100, 115, 130].map((size: number) =>
@@ -134,7 +161,7 @@ describe('AccessibilityPanel', () => {
     expect(reset?.disabled).toBe(true);
 
     Array.from(sheet().querySelectorAll<HTMLElement>('[role="radio"]'))
-      .find((radio: HTMLElement) => radio.textContent.trim() === '130%')
+      .find((radio: HTMLElement) => radio.querySelector('span')?.textContent.trim() === '130%')
       ?.click();
     switchNamed('Increase contrast').click();
     switchNamed('Stronger focus indicator').click();

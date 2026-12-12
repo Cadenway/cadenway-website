@@ -317,8 +317,11 @@ describe('HomePricingPlans', () => {
   it('highlights the Pro card and prices the other plans', async () => {
     const fixture: ComponentFixture<HomePricingPlans> = await plansIn();
 
-    expect(find(fixture, '[aria-labelledby="home-pricing-plan-team"]').className).toContain(
-      'shadow-[inset_0_3px_0_var(--primary)]',
+    const team: string = find(fixture, '[aria-labelledby="home-pricing-plan-team"]').className;
+    expect(team).toContain('border-primary');
+    expect(team).toContain('ring-primary');
+    expect(find(fixture, '[aria-labelledby="home-pricing-plan-free"]').className).toContain(
+      'border-line-strong',
     );
     expect(text(find(fixture, '[aria-labelledby="home-pricing-plan-free"]'))).toContain(
       '€0 No time limit, no card.',

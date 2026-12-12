@@ -1,4 +1,5 @@
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
@@ -79,7 +80,10 @@ async function openPreferences(
   categories: readonly ConsentCategory[],
 ): Promise<ComponentFixture<ConsentPreferences>> {
   TestBed.configureTestingModule({
-    providers: [{ provide: CONSENT_CATEGORIES, useValue: categories }],
+    providers: [
+      provideRouter([{ path: 'privacy', children: [] }]),
+      { provide: CONSENT_CATEGORIES, useValue: categories },
+    ],
   });
   const consent: SiteConsent = TestBed.inject(SiteConsent);
   consent.sync();
@@ -152,36 +156,54 @@ describe('ConsentPreferences', () => {
     TestBed.resetTestingModule();
   });
 
-  it('lists every strictly necessary item with its kind, lifetime and purpose', async () => {
+  it('lists every strictly necessary item with its kind, purpose and lifetime, always active', async () => {
     await openPreferences([]);
 
     const items: string[][] = Array.from(dialog().querySelectorAll('li'), (item: Element) =>
-      Array.from(item.querySelectorAll('code, li > span > span, li > span:last-child'), (part) =>
+      Array.from(item.querySelectorAll('code, [cwBadge], li > span:not(:first-child)'), (part) =>
         part.textContent.trim(),
       ),
     );
     expect(items).toHaveLength(NECESSARY_STORAGE_ITEMS.length);
     expect(items[0]).toEqual([
       'cw_locale',
-      'Cookie · 1 year',
+      'Cookie',
       'Remembers the language you last read the site in, so its address opens in that language.',
+      'Duration: 1 year',
     ]);
-    expect(items[1]?.slice(0, 2)).toEqual([
-      'cadenway-theme',
-      'Local storage · Until you clear your browser data',
-    ]);
+    expect(items[1]?.slice(0, 2)).toEqual(['cadenway-theme', 'Local storage']);
+    expect(items[1]?.[3]).toBe('Duration: Until you clear your browser data');
+    const necessary: Element | null | undefined = document
+      .getElementById('site-consent-necessary')
+      ?.closest('section');
+    expect(necessary?.querySelector('[cwBadge]')?.textContent.trim()).toBe('Always active');
   });
 
   it('says no optional cookie is used and only closes while none is declared', async () => {
     const fixture: ComponentFixture<ConsentPreferences> = await openPreferences([]);
 
-    expect(dialog().textContent).toContain('Cadenway uses no optional cookie or tracker');
+    expect(dialog().textContent).toContain('None at the moment');
+    expect(dialog().textContent).toContain(
+      'Cadenway uses no optional cookie or tracker: there is nothing to accept or refuse.',
+    );
     expect(dialog().querySelectorAll('[role="switch"]')).toHaveLength(0);
     expect(button('Accept all')).toBeUndefined();
     button('Close')?.click();
     await fixture.whenStable();
     expect(TestBed.inject(SiteConsent).preferencesOpen()).toBe(false);
     expect(localStorage.getItem(CONSENT_STORAGE_KEY)).toBeNull();
+  });
+
+  it('links the cookies section of the privacy policy and closes on the way there', async () => {
+    const fixture: ComponentFixture<ConsentPreferences> = await openPreferences([]);
+    const link: HTMLAnchorElement | null = dialog().querySelector<HTMLAnchorElement>(
+      'a[href="/privacy#privacy-cookies"]',
+    );
+
+    expect(link?.textContent.trim()).toBe('Privacy policy');
+    link?.click();
+    await fixture.whenStable();
+    expect(TestBed.inject(SiteConsent).preferencesOpen()).toBe(false);
   });
 
   it('starts every category off and saves the switches as chosen', async () => {
