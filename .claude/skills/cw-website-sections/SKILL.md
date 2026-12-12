@@ -17,7 +17,7 @@ The home page follows `docs/maquette/source/Vitrine.dc.html` (and `VitrineMobile
 | 5 | Keyboard (`keyboard`) | A static command palette (`inert`) beside the list of shortcuts |
 | 6 | Platform (`platform`) | An index of six rows (Documents, Goals, Inbox, Automations, Dashboards, GitHub and GitLab), each with a static snippet |
 | 7 | Import (`import`) | Trello, Jira and CSV buttons switch the mapping preview |
-| 8 | Pricing (`pricing`, comparison `compare`) | Monthly or yearly (2 months free), plans Free, Pro (highlighted) and Business, a seat calculator on Pro, then a table comparing Cadenway with Linear and ClickUp: like-for-like rows without group headers, product names as plain text, Cadenway values from the plan catalog, competitor values from their public pricing pages with the reading date and source links in a footnote |
+| 8 | Pricing (`pricing`, comparison `compare`) | Monthly or yearly (2 months free), plans Free, Pro and Business in three separate cards (Pro outlined in the primary color, no badge), a seat calculator on Pro, then a table comparing Cadenway with Linear and ClickUp: like-for-like rows without group headers, product names as plain text, Cadenway values from the plan catalog, competitor values from their public pricing pages with the reading date and source links in a footnote |
 | 9 | FAQ (`faq`) | Accordion; every answer open in the prerendered page, then, once hydrated, the first answer open plus any answer in view or named by the address |
 | 10 | Final call | Create a free workspace, Compare with Linear and ClickUp |
 | 11 | Footer | Logo and newsletter form (email check, confirmation message), columns Product, Resources, Legal |

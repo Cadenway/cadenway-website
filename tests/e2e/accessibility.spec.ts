@@ -172,6 +172,26 @@ test('reset returns the site to its design', async ({ page }) => {
   expect(await page.evaluate(() => localStorage.getItem('cadenway-accessibility'))).toBeNull();
 });
 
+test('Done closes the settings, keeps them and returns the focus to the button', async ({
+  page,
+}) => {
+  await page.goto('./');
+  await openSettings(page);
+  const dialog = page.getByRole('dialog', { name: 'Accessibility settings' });
+  await expect(dialog.getByRole('heading', { level: 3 })).toHaveText([
+    'Text size',
+    'Reading',
+    'Display',
+    'Motion',
+  ]);
+
+  await dialog.getByRole('switch', { name: /^Underline links/u }).click();
+  await dialog.getByRole('button', { name: 'Done' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.locator('html')).toHaveAttribute('data-underline-links', '');
+  await expect(page.getByRole('button', { name: 'Accessibility settings' })).toBeFocused();
+});
+
 test('the settings work from the keyboard alone', async ({ page }) => {
   await page.goto('./help');
   await page.waitForLoadState('networkidle');

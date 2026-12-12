@@ -196,7 +196,7 @@ describe('SiteHeader', () => {
     expect(dialog).not.toBeNull();
     expect(button?.getAttribute('aria-expanded')).toBe('true');
 
-    dialog?.querySelector<HTMLButtonElement>('[role="switch"]')?.click();
+    dialog?.querySelector<HTMLButtonElement>('#site-accessibility-contrast')?.click();
     await fixture.whenStable();
     expect(document.documentElement.getAttribute('data-contrast')).toBe('more');
   });

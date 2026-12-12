@@ -47,6 +47,49 @@ test('the footer Cookies link opens the preferences listing what the site stores
   expect(await page.evaluate(() => localStorage.getItem('cadenway-consent'))).toBeNull();
 });
 
+for (const [start, motion] of [
+  ['./', 'no-preference'],
+  ['./privacy', 'no-preference'],
+  ['./', 'reduce'],
+  ['./privacy', 'reduce'],
+] as const) {
+  test(`from ${start} with motion ${motion}, the preferences' privacy link shows the cookies section`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: motion });
+    await page.goto(start);
+    await page.waitForLoadState('networkidle');
+    const footer = page.getByRole('contentinfo');
+    await footer.scrollIntoViewIfNeeded();
+    await footer.getByRole('link', { name: 'Cookies' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Cookie preferences' });
+    await expect(dialog.getByText('Always active')).toBeVisible();
+
+    await dialog.getByRole('link', { name: 'Privacy policy' }).click();
+    await expect(dialog).toBeHidden();
+    await expect(page).toHaveURL(/\/en\/privacy#privacy-cookies$/u);
+    await expect(page.locator('#privacy-cookies')).toBeInViewport();
+  });
+}
+
+test('a modified click on the preferences privacy link opens it apart, the dialog open', async ({
+  page,
+  context,
+}) => {
+  await page.goto('./help');
+  await page.waitForLoadState('networkidle');
+  await page.getByRole('contentinfo').getByRole('link', { name: 'Cookies' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Cookie preferences' });
+  const link = dialog.getByRole('link', { name: 'Privacy policy' });
+  await expect(link).toHaveAttribute('href', '/en/privacy#privacy-cookies');
+
+  const opened = context.waitForEvent('page');
+  await link.click({ modifiers: ['ControlOrMeta'] });
+  await (await opened).close();
+  await expect(dialog).toBeVisible();
+  await expect(page).toHaveURL(/\/en\/help$/u);
+});
+
 test.describe('without JavaScript', () => {
   test.use({ javaScriptEnabled: false });
 

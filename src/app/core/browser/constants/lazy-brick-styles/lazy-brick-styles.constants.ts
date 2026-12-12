@@ -32,7 +32,7 @@ export const LAZY_BRICK_STYLES_TIMEOUT: number = 8000;
  *
  * @type {number}
  */
-export const LAZY_BRICK_STYLES_VERSION: number = 4;
+export const LAZY_BRICK_STYLES_VERSION: number = 5;
 
 /**
  * Constant LAZY_BRICK_STYLES_SENTINEL

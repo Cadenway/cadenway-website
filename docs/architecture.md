@@ -148,8 +148,8 @@ with `@cadenway/tokens/theme.css`. Under reduced motion (the device preference o
 setting) and in browsers without View Transitions the theme switches at once; a theme chosen in
 another tab or by the system always does. The site sends no Content Security Policy today; one that
 does must allow these inline scripts (by hash), or they must move to a file. The settings panel
-and the cookie preferences load lazily, and their sheet, switch and dialog bricks draw with the
-lazy `views-bricks.css`, which `LazyBrickStyles` (`src/app/core/browser`) loads before either
+and the cookie preferences load lazily, and their sheet, switch, card and dialog bricks draw with
+the lazy `views-bricks.css`, which `LazyBrickStyles` (`src/app/core/browser`) loads before either
 opens, so neither adds to the initial bundle. `PanelOpening` (`src/app/core/browser`) waits for a
 panel's code and that stylesheet under one deadline of 8 seconds (`LAZY_BRICK_STYLES_TIMEOUT`);
 meanwhile its trigger is busy (`aria-busy`). A panel never opens without both. When its code fails

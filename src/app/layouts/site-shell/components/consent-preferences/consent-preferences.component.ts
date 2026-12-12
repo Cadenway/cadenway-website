@@ -1,16 +1,22 @@
+import { Location, ViewportScroller } from '@angular/common';
 import {
+  afterNextRender,
   Component,
   computed,
   effect,
   ElementRef,
   inject,
+  Injector,
   type Signal,
   signal,
   untracked,
   type WritableSignal,
 } from '@angular/core';
+import { Router } from '@angular/router';
 import { CwAlert, CwAlertDescription } from '@cadenway/ui/components/alert';
+import { CwBadge } from '@cadenway/ui/components/badge';
 import { CwButton } from '@cadenway/ui/components/button';
+import { CwCard } from '@cadenway/ui/components/card';
 import {
   CwDialog,
   CwDialogClose,
@@ -20,24 +26,39 @@ import {
   CwDialogTitle,
 } from '@cadenway/ui/components/dialog';
 import { CwSwitch } from '@cadenway/ui/components/switch';
+import { NgIcon, provideIcons } from '@ng-icons/core';
+import { phosphorCheckBold, phosphorShieldCheckBold } from '@ng-icons/phosphor-icons/bold';
 
 import { type ConsentCategory, type NecessaryStorageKind, SiteConsent } from '@core/consent';
 
 import { focusMainIfLost } from '../../utils/main-focus/main-focus.utils';
 
 /**
+ * Constant PRIVACY_COOKIES_FRAGMENT
+ *
+ * @description
+ * Id of the cookies section of the privacy policy, the target of the dialog's privacy link.
+ *
+ * @type {string}
+ */
+const PRIVACY_COOKIES_FRAGMENT: string = 'privacy-cookies';
+
+/**
  * Component ConsentPreferences
  *
  * @description
  * The cookie preferences, a modal dialog (`cw-dialog`) opened by the footer's Cookies link or the
- * banner's Customize, its code loaded the first time it opens. One switch per non-essential
- * category, each starting at the visitor's valid answer and otherwise off (nothing ticked in
- * advance), with Reject all, Accept all and Save my choices, Reject and Accept in the same variant;
- * then the read-only list of the strictly necessary cookies and storage entries, each with its
- * purpose and lifetime. In a browser that cannot store a grant safely (`SiteConsent.grantsStorable`
- * false, no Web Locks API), the switches stay off and disabled under a short note. While no
- * category is declared, it says so and only lists those items,
- * closed by Close. The dialog is named by its title; focus moves into it, stays inside, and returns
+ * banner's Customize, its code loaded the first time it opens. Its body sits on the canvas, as in
+ * the mockup's cookie dialog (`Vitrine.dc.html`), with each section's rows in a bordered list
+ * (`cw-card`). One switch per non-essential category, each starting at the visitor's valid answer
+ * and otherwise off (nothing ticked in advance), with Reject all, Accept all and Save my choices,
+ * Reject and Accept in the same variant; then the read-only list of the strictly necessary cookies
+ * and storage entries, marked Always active, each with its kind, purpose and lifetime. In a browser
+ * that cannot store a grant safely (`SiteConsent.grantsStorable` false, no Web Locks API), the
+ * switches stay off and disabled under a short note. While no category is declared, it says so in
+ * a card and only lists those items, with a link to the cookies section of the privacy policy
+ * and Close. A plain click on that link closes the dialog first and goes there once the dialog has
+ * released the page's scroll lock, so the section ends in view; a modified click stays native. The dialog is named by its title; focus moves into it, stays inside, and returns
  * to the link or button that opened it. When an answer removed that trigger (the banner's
  * Customize goes with the banner), the focus goes to the `main` landmark instead of the body.
  */
@@ -46,7 +67,9 @@ import { focusMainIfLost } from '../../utils/main-focus/main-focus.utils';
   imports: [
     CwAlert,
     CwAlertDescription,
+    CwBadge,
     CwButton,
+    CwCard,
     CwDialog,
     CwDialogClose,
     CwDialogDescription,
@@ -54,7 +77,9 @@ import { focusMainIfLost } from '../../utils/main-focus/main-focus.utils';
     CwDialogHeader,
     CwDialogTitle,
     CwSwitch,
+    NgIcon,
   ],
+  providers: [provideIcons({ phosphorCheckBold, phosphorShieldCheckBold })],
   templateUrl: './consent-preferences.component.html',
 })
 export class ConsentPreferences {
@@ -136,6 +161,61 @@ export class ConsentPreferences {
   private readonly host: ElementRef<HTMLElement> = inject<ElementRef<HTMLElement>>(ElementRef);
 
   /**
+   * Property privacyHref
+   *
+   * @description
+   * Address of the cookies section of the privacy policy, below the locale's base href, for the
+   * link's native behavior (new tab, copied address).
+   *
+   * @type {string}
+   * @readonly
+   */
+  protected readonly privacyHref: string;
+
+  /**
+   * Property router
+   *
+   * @description
+   * Router that opens the privacy policy once the dialog has closed.
+   *
+   * @type {Router}
+   * @readonly
+   */
+  private readonly router: Router = inject(Router);
+
+  /**
+   * Property scroller
+   *
+   * @description
+   * Scrolls the cookies section into view and gives it the focus after that navigation.
+   *
+   * @type {ViewportScroller}
+   * @readonly
+   */
+  private readonly scroller: ViewportScroller = inject(ViewportScroller);
+
+  /**
+   * Property injector
+   *
+   * @description
+   * Injector of the render hook that waits for the privacy policy to show.
+   *
+   * @type {Injector}
+   * @readonly
+   */
+  private readonly injector: Injector = inject(Injector);
+
+  /**
+   * Property privacyPending
+   *
+   * @description
+   * Whether a plain click on the privacy link waits for the dialog to close before navigating.
+   *
+   * @type {boolean}
+   */
+  private privacyPending: boolean = false;
+
+  /**
    * Property answered
    *
    * @description
@@ -157,6 +237,11 @@ export class ConsentPreferences {
    * @constructor
    */
   public constructor() {
+    this.privacyHref = inject(Location).prepareExternalUrl(
+      this.router.serializeUrl(
+        this.router.createUrlTree(['/privacy'], { fragment: PRIVACY_COOKIES_FRAGMENT }),
+      ),
+    );
     this.consent.preferencesOpening.markCodeReady();
     effect(() => {
       if (!this.consent.preferencesOpen()) return;
@@ -193,7 +278,32 @@ export class ConsentPreferences {
    * footer's Cookies link), keeps the dialog's own focus return.
    */
   protected afterClose(): void {
+    if (this.privacyPending) {
+      this.privacyPending = false;
+      void this.showPrivacyCookies();
+      return;
+    }
     if (this.answered) focusMainIfLost(this.host.nativeElement.ownerDocument);
+  }
+
+  /**
+   * Method openPrivacy
+   *
+   * @description
+   * Handles a click on the privacy link. A plain primary click closes the dialog and defers the
+   * navigation to fterClose: navigating while the dialog still locks the page's scroll would let
+   * the lock's release put the page back where it was, away from the cookies section. A click with
+   * another button or a modifier key keeps the link's native behavior.
+   *
+   * @param {MouseEvent} event - The click on the link.
+   */
+  protected openPrivacy(event: MouseEvent): void {
+    if (event.button !== 0 || event.ctrlKey || event.shiftKey || event.altKey || event.metaKey) {
+      return;
+    }
+    event.preventDefault();
+    this.privacyPending = true;
+    this.consent.preferencesOpen.set(false);
   }
 
   /**
@@ -210,6 +320,27 @@ export class ConsentPreferences {
       ...edits,
       [category]: on,
     }));
+  }
+
+  /**
+   * Method showPrivacyCookies
+   *
+   * @description
+   * Opens the privacy policy at its cookies section, then, once the page has rendered, scrolls the
+   * section into view and focuses it. The explicit scroll also covers a visitor already on that
+   * address, where the router ignores the navigation.
+   *
+   * @returns {Promise<void>} Settles once the navigation has ended.
+   */
+  private async showPrivacyCookies(): Promise<void> {
+    await this.router.navigate(['/privacy'], { fragment: PRIVACY_COOKIES_FRAGMENT });
+    if (!this.router.url.startsWith('/privacy')) return;
+    afterNextRender(
+      () => {
+        this.scroller.scrollToAnchor(PRIVACY_COOKIES_FRAGMENT);
+      },
+      { injector: this.injector },
+    );
   }
 
   /**
