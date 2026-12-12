@@ -17,10 +17,8 @@
         </h3>
         <cw-toggle-group
           type="single"
-          variant="outline"
-          size="lg"
+          variant="tile"
           aria-labelledby="site-accessibility-text-size"
-          [spacing]="2"
           [value]="'' + accessibility.settings().textSize"
           (valueChange)="chooseTextSize($event)"
         >
@@ -32,7 +30,7 @@
                 aria-hidden="true"
                 >Aa</b
               >
-              <span class="text-xs tabular-nums">{{ option.label }}</span>
+              <span>{{ option.label }}</span>
             </button>
           }
         </cw-toggle-group>

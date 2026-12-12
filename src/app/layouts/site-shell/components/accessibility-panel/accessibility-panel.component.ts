@@ -168,7 +168,7 @@ interface TextSizeOption {
  * width on a phone), opened by the header's Accessibility settings button, laid out as the
  * mockup's accessibility drawer (`Vitrine.dc.html`). Its code is loaded the first time the visitor
  * opens it, never with the page. Every change applies at once and is kept by `SiteAccessibility`:
- * the text size in a single-choice toggle group whose items show an "Aa" sample at their size,
+ * the text size in a single-choice toggle group of tiles, each an "Aa" sample at its size over the percentage,
  * then the switches under the Reading, Display and Motion headings, each group a bordered list
  * (`cw-card`) on the canvas. Each switch is named by its label, which holds the setting's name and
  * hint (the switch brick takes no description). The footer holds Reset, enabled while any setting
