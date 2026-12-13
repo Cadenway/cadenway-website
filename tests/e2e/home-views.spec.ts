@@ -60,7 +60,7 @@ async function holdScripts(page: Page): Promise<{ release: () => void; held: () 
       count += 1;
       await gate;
     }
-    await route.continue();
+    await route.fallback();
   };
   await page.route('**/*', hold);
   return { release, held: () => count };

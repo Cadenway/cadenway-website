@@ -1,3 +1,5 @@
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { Meta, Title } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
@@ -7,7 +9,9 @@ import { HomePage } from './home-page.component';
 
 describe('HomePage', () => {
   it('lists its sections in page order and describes the page with its title and lede', async () => {
-    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+    TestBed.configureTestingModule({
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+    });
     const fixture: ComponentFixture<HomePage> = TestBed.createComponent(HomePage);
     await fixture.whenStable();
 
@@ -23,6 +27,7 @@ describe('HomePage', () => {
       'CW-HOME-STATUSES',
       'CW-HOME-KEYBOARD',
       'CW-HOME-PLATFORM',
+      'CW-HOME-DOWNLOAD',
       'CW-HOME-IMPORT',
       'CW-HOME-PRICING',
       'CW-HOME-FAQ',

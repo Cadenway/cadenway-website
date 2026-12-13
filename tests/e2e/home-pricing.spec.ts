@@ -1,10 +1,15 @@
 import { expect, test } from '@playwright/test';
 
+import { answerNoDesktopUpdate } from './desktop-feed';
 import { expectClickReplayedOnHydration, holdScripts } from './hydration';
 
 // The web application origin of the site under test: a local stack by default, the environment's
 // value (WEBAPP_ORIGIN of the container) when E2E_BASE_URL points at one.
 const webappOrigin = process.env['E2E_WEBAPP_ORIGIN'] ?? 'http://app.cadenway.localhost';
+
+test.beforeEach(async ({ page }) => {
+  await answerNoDesktopUpdate(page);
+});
 
 test.describe('without JavaScript', () => {
   test.use({ javaScriptEnabled: false });

@@ -16,11 +16,12 @@ The home page follows `docs/maquette/source/Vitrine.dc.html` (and `VitrineMobile
 | 4 | Statuses (`statuses`) | A task card beside the ten statuses in three categories; choosing a status or a priority updates the card |
 | 5 | Keyboard (`keyboard`) | A static command palette (`inert`) beside the list of shortcuts |
 | 6 | Platform (`platform`) | An index of six rows (Documents, Goals, Inbox, Automations, Dashboards, GitHub and GitLab), each with a static snippet |
-| 7 | Import (`import`) | Trello, Jira and CSV buttons switch the mapping preview |
-| 8 | Pricing (`pricing`, comparison `compare`) | Monthly or yearly (2 months free), plans Free, Pro and Business in three separate cards (Pro outlined in the primary color, no badge), a seat calculator on Pro, then a table comparing Cadenway with Linear and ClickUp: like-for-like rows without group headers, product names as plain text, Cadenway values from the plan catalog, competitor values from their public pricing pages with the reading date and source links in a footnote |
-| 9 | FAQ (`faq`) | Accordion; every answer open in the prerendered page, then, once hydrated, the first answer open plus any answer in view or named by the address |
-| 10 | Final call | Create a free workspace, Compare with Linear and ClickUp |
-| 11 | Footer | Logo and newsletter form (email check, confirmation message), columns Product, Resources, Legal |
+| 7 | Download (`download`) | From `Bureau.dc.html`, screen "téléchargement" (the Vitrine artboards do not place it). macOS (Apple silicon and Intel disk images), Windows (installer, MSI) and Linux in beta (AppImage, .deb, .rpm) cards; prerendered links to the latest GitHub release, then, once in view, the installers of the version the environment's update feed offers, with the version, its notes and checksums; the visitor's system is marked and its installer drawn solid |
+| 8 | Import (`import`) | Trello, Jira and CSV buttons switch the mapping preview |
+| 9 | Pricing (`pricing`, comparison `compare`) | Monthly or yearly (2 months free), plans Free, Pro and Business in three separate cards (Pro outlined in the primary color, no badge), a seat calculator on Pro, then a table comparing Cadenway with Linear and ClickUp: like-for-like rows without group headers, product names as plain text, Cadenway values from the plan catalog, competitor values from their public pricing pages with the reading date and source links in a footnote |
+| 10 | FAQ (`faq`) | Accordion; every answer open in the prerendered page, then, once hydrated, the first answer open plus any answer in view or named by the address |
+| 11 | Final call | Create a free workspace, Compare with Linear and ClickUp |
+| 12 | Footer | Logo and newsletter form (email check, confirmation message), columns Product, Resources, Legal |
 
 There are no logos, testimonials, key figures or other social proof: do not add any.
 

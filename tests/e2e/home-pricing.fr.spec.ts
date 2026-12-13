@@ -3,7 +3,12 @@ import { resolve } from 'node:path';
 
 import { expect, test } from '@playwright/test';
 
+import { answerNoDesktopUpdate } from './desktop-feed';
 import { expectClickReplayedOnHydration } from './hydration';
+
+test.beforeEach(async ({ page }) => {
+  await answerNoDesktopUpdate(page);
+});
 
 // The French wording is read from the catalog that holds it, so no French text lives in the specs.
 const catalog = JSON.parse(

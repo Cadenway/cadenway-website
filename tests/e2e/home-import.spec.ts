@@ -1,5 +1,11 @@
 import { expect, type Page, type Route, test } from '@playwright/test';
 
+import { answerNoDesktopUpdate } from './desktop-feed';
+
+test.beforeEach(async ({ page }) => {
+  await answerNoDesktopUpdate(page);
+});
+
 test.describe('without JavaScript', () => {
   test.use({ javaScriptEnabled: false });
 
@@ -55,7 +61,7 @@ async function holdScripts(page: Page): Promise<{ release: () => void; held: () 
       count += 1;
       await gate;
     }
-    await route.continue();
+    await route.fallback();
   };
   await page.route('**/*', hold);
   return { release, held: () => count };

@@ -88,6 +88,58 @@ and `# cadenway.requires-notification-service: 0.4.0` in `deploy/compose.yaml`),
 gate below enforces like the webapp floor; it cannot read the support address, so check it and send
 a test message there before the first deploy of a release with the form.
 
+## Desktop update feed origin
+
+The home page's Download section links the installers of the desktop application version the
+environment offers. It reads that version from the feed the installed applications read,
+`<updates>/desktop/update.json` (the `desktop-updates` service of cadenway-ops, `updates.<domain>`),
+in the browser only, once the section comes into view: the prerendered page links every button to
+the latest release on GitHub and never depends on the feed. The build carries the local feed
+(`http://updates.cadenway.localhost`, the `cw-updates-origin` meta tag of `src/index.html`);
+`DesktopReleaseFeed` (`src/app/features/home/data-access`) reads it, and the image swaps the tag
+with `UPDATES_ORIGIN` like `WEBAPP_ORIGIN`. `deploy/compose.yaml` sets `UPDATES_ORIGIN` to
+`${PUBLIC_SCHEME:-https}://updates.${DOMAIN}`, with the local Traefik port when one is set.
+
+The request is a simple cross-origin `GET` (no credentials, no custom header, so no preflight), so
+the feed must answer `Access-Control-Allow-Origin` with the site's origin
+(`${PUBLIC_SCHEME:-https}://${DOMAIN}`) or `*`; the feed is public. Until it does, browsers refuse
+the answer and the section keeps the links to the latest release on GitHub, as it does for no
+manifest (`204`), an error status, an invalid manifest, no answer within 8 seconds or no network.
+The manifest is checked strictly: a `major.minor.patch` version; the four updater platforms the
+release workflow writes (`darwin-aarch64`, `darwin-x86_64`, `windows-x86_64`, `linux-x86_64`), each
+with its exact package (`….app.tar.gz`, `…-setup.exe`, `….AppImage`); and every entry, a platform
+the page does not know included, a signed asset of
+`https://github.com/Cadenway/cadenway-desktop/releases/download/v<version>/` named
+`cadenway-desktop-<environment>-<version>-…` for the environment the page expects. An extra platform
+that passes is ignored, one that does not refuses the whole manifest. The installer addresses are
+built from that version and environment with the release names of cadenway-desktop
+(`cadenway-desktop-<environment>-<version>-<platform>.<ext>`, `PLATFORMS` of its
+`.github/workflows/release-assets.mjs`), since the manifest names updater packages rather than
+installers. The site sends no Content Security Policy today; one that does must allow
+`updates.<domain>` in `connect-src`.
+
+The environment the page expects never comes from the manifest, so a staging manifest served on a
+production feed cannot put staging installers on the production site: the build carries
+`production` (the `cw-desktop-environment` meta tag of `src/index.html`), and the image swaps the
+whole tag with `DESKTOP_ENVIRONMENT` (`staging` or `production`). `deploy/compose.yaml` passes
+`${DESKTOP_ENVIRONMENT:-production}`: the `ENVIRONMENT` of cadenway-ops names its environments
+`staging`, `prod` and `local`, which Compose cannot map, so a staging environment sets
+`DESKTOP_ENVIRONMENT=staging` itself, and the local stack, whose feed serves the staging manifest,
+does too. Until it does, that site expects production builds and keeps the links to the latest
+release on GitHub.
+
+## Runtime settings check
+
+The image writes `WEBAPP_ORIGIN`, `API_ORIGIN`, `UPDATES_ORIGIN` and `DESKTOP_ENVIRONMENT` into its
+nginx configuration and, through `sub_filter`, into every HTML page, so it checks them at start-up
+before rendering the template: `deploy/check-runtime-settings.sh`, copied executable into
+`/docker-entrypoint.d/` under a name that runs before the `envsubst` step of nginx-unprivileged. Each
+origin must be `http://` or `https://`, a host name in lowercase letters, digits, hyphens and dots,
+and an optional port from 1 to 65535, with nothing else (no path, query, credentials, quote or white
+space); `DESKTOP_ENVIRONMENT` must be `staging` or `production`. The script lists every refused
+setting on standard error and exits with status 1, which stops the container before nginx starts.
+`tests/deploy/runtime-settings.test.mjs` runs it with accepted and refused values.
+
 ## Browser storage, consent and accessibility settings
 
 The site stores only what it needs to work, exempt from consent under CNIL guidance: the
