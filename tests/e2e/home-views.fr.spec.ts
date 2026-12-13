@@ -65,7 +65,7 @@ test('a French click before the views demo hydrates is replayed once on the prer
       held += 1;
       await gate;
     }
-    await route.continue();
+    await route.fallback();
   };
   await page.route('**/*', hold);
   const board = page.getByRole('tab', { name: fr('home.views.tab.board') });

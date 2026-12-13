@@ -30,6 +30,9 @@ FROM nginxinc/nginx-unprivileged:1.30.6-alpine3.24@sha256:f5116ed4606f3eb015dd4a
 ENV WEBAPP_ORIGIN=http://app.cadenway.localhost
 # API_ORIGIN is the API gateway the contact form posts to (default: a local stack).
 ENV API_ORIGIN=http://api.cadenway.localhost
+# UPDATES_ORIGIN serves the desktop application's update feed the Download section reads (default:
+# a local stack).
+ENV UPDATES_ORIGIN=http://updates.cadenway.localhost
 # The main configuration loads njs, which chooses the locale of the bare root address.
 COPY deploy/nginx-main.conf /etc/nginx/nginx.conf
 COPY deploy/locale-redirect.mjs /etc/nginx/njs/locale-redirect.mjs

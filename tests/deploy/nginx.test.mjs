@@ -151,6 +151,27 @@ test('nginx swaps the local API gateway origin for API_ORIGIN in every HTML page
   );
 });
 
+test('nginx swaps the local desktop update feed origin for UPDATES_ORIGIN in every HTML page', () => {
+  const config = read('deploy/nginx.conf.template');
+  const search = /sub_filter '([^']+)' '\$\{UPDATES_ORIGIN\}';/.exec(config)?.[1];
+  assert.equal(search, 'http://updates.cadenway.localhost');
+  assert.ok(
+    read('src/index.html').includes(`<meta name="cw-updates-origin" content="${search}" />`),
+    'index.html must carry the feed origin the server looks for',
+  );
+  assert.ok(
+    read(
+      'src/app/features/home/data-access/desktop-release-feed/desktop-release-feed.service.ts',
+    ).includes(`UPDATES_ORIGIN_DEFAULT: string = '${search}'`),
+    'the feed reader falls back to the same local feed',
+  );
+  assert.match(read('Dockerfile'), /ENV UPDATES_ORIGIN=http:\/\/updates\.cadenway\.localhost/);
+  assert.match(
+    read('deploy/compose.yaml'),
+    /UPDATES_ORIGIN: \$\{PUBLIC_SCHEME:-https\}:\/\/updates\.\$\{DOMAIN\}\$\{TRAEFIK_HTTP_PORT:\+:\$\{TRAEFIK_HTTP_PORT\}\}/,
+  );
+});
+
 test('the locale builds take their base href from the sub path, never from a build option', () => {
   const build = JSON.parse(read('angular.json')).projects['cadenway-website'].architect.build;
   assert.equal(build.options.baseHref, undefined);

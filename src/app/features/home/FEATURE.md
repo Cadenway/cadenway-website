@@ -18,7 +18,11 @@ Own the public home page, its sections and newsletter form.
 
 ## Dependencies
 
-None yet.
+- The desktop application's update feed of the same environment
+  (`<cw-updates-origin>/desktop/update.json`, served by cadenway-ops on `updates.<domain>`), read
+  in the browser by `DesktopReleaseFeed` (`data-access/desktop-release-feed`) for the Download
+  section; it must send `Access-Control-Allow-Origin` for the site's origin. The installers it
+  links are assets of the cadenway-desktop GitHub releases.
 
 ## Sections
 
@@ -49,6 +53,11 @@ The page follows the order of the `cw-website-sections` skill. Every section obe
   final state under `prefers-reduced-motion: reduce`. The hero heading is the largest contentful
   paint and has no entrance animation.
 - **One `h2`** per section, i18n ids `@@home.<section>.<key>`.
+- **Runtime data.** The Download section is the only one that reads data at run time: its
+  heading, intro, cards and button labels are prerendered, with every button linked to the latest
+  release on GitHub, and only the button addresses and the version line change once the feed
+  answers (`utils/desktop-release` checks the manifest and builds the installer addresses). Each
+  state keeps the same buttons and a version line of reserved height, so nothing shifts.
 
 ## Invariants
 

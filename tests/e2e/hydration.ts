@@ -83,7 +83,7 @@ export async function expectPagesToHydrate(
     });
     const hold = async (route: Route): Promise<void> => {
       if (route.request().resourceType() === 'script') await held;
-      await route.continue();
+      await route.fallback();
     };
     await page.route('**/*', hold);
 
@@ -290,7 +290,7 @@ export async function holdScripts(
       count += 1;
       await gate;
     }
-    await route.continue();
+    await route.fallback();
   };
   await page.route('**/*', hold);
   return {

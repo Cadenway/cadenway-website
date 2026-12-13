@@ -1,0 +1,73 @@
+<div
+  class="grid gap-4 min-[1000px]:grid-cols-3"
+  [attr.aria-busy]="state() === 'loading' ? 'true' : null"
+  data-download-cards
+>
+  @for (view of cards(); track view.card.system) {
+    <div
+      class="site-reveal flex flex-col gap-4 rounded-xl border bg-card p-5 text-card-foreground"
+      [class.border-border]="!view.current"
+      [class.border-foreground]="view.current"
+      [attr.data-system]="view.card.system"
+      [attr.data-current]="view.current ? 'true' : null"
+    >
+      <div class="flex min-h-6 items-center justify-between gap-2">
+        <h3 class="text-base leading-5 font-semibold">{{ view.card.name }}</h3>
+        <span class="inline-flex shrink-0 gap-1.5">
+          @if (view.current) {
+            <span cwBadge variant="secondary" i18n="@@home.download.current">Your system</span>
+          }
+          @if (view.card.beta) {
+            <span cwBadge variant="outline" i18n="@@home.download.beta">Beta</span>
+          }
+        </span>
+      </div>
+      <p class="flex-1 text-sm leading-[1.5] text-muted-foreground">{{ view.card.detail }}</p>
+      <div class="flex flex-col gap-2">
+        @for (link of view.links; track link.installer) {
+          <a
+            cwButton
+            class="w-full"
+            [variant]="link.variant"
+            [href]="link.href"
+            [attr.aria-label]="link.name"
+            [attr.data-installer]="link.installer"
+            ><ng-icon name="phosphorDownloadSimpleBold" aria-hidden="true" /><span>{{
+              link.label
+            }}</span></a
+          >
+        }
+      </div>
+    </div>
+  }
+</div>
+@let offered = state() === 'ready' ? release() : null;
+<p class="mt-5 min-h-10 text-center text-sm leading-5 text-muted-foreground" data-download-version>
+  @if (offered !== null) {
+    <span i18n="@@home.download.version">Version {{ offered.version }}</span> ·
+    <a
+      class="rounded-sm underline underline-offset-4 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none"
+      [href]="offered.notesUrl"
+      i18n="@@home.download.notes"
+      >Release notes</a
+    >
+    ·
+    <a
+      class="rounded-sm underline underline-offset-4 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none"
+      [href]="offered.checksumsUrl"
+      i18n="@@home.download.checksums"
+      >SHA-256 checksums</a
+    >
+  } @else if (state() === 'loading') {
+    <span i18n="@@home.download.loading">Looking for the latest version…</span>
+  } @else {
+    <span i18n="@@home.download.fallback">The buttons open the latest release on GitHub.</span>
+    ·
+    <a
+      class="rounded-sm underline underline-offset-4 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none"
+      [href]="releasesUrl"
+      i18n="@@home.download.all-versions"
+      >All versions</a
+    >
+  }
+</p>

@@ -88,6 +88,31 @@ and `# cadenway.requires-notification-service: 0.4.0` in `deploy/compose.yaml`),
 gate below enforces like the webapp floor; it cannot read the support address, so check it and send
 a test message there before the first deploy of a release with the form.
 
+## Desktop update feed origin
+
+The home page's Download section links the installers of the desktop application version the
+environment offers. It reads that version from the feed the installed applications read,
+`<updates>/desktop/update.json` (the `desktop-updates` service of cadenway-ops, `updates.<domain>`),
+in the browser only, once the section comes into view: the prerendered page links every button to
+the latest release on GitHub and never depends on the feed. The build carries the local feed
+(`http://updates.cadenway.localhost`, the `cw-updates-origin` meta tag of `src/index.html`);
+`DesktopReleaseFeed` (`src/app/features/home/data-access`) reads it, and the image swaps the tag
+with `UPDATES_ORIGIN` like `WEBAPP_ORIGIN`. `deploy/compose.yaml` sets `UPDATES_ORIGIN` to
+`${PUBLIC_SCHEME:-https}://updates.${DOMAIN}`, with the local Traefik port when one is set.
+
+The request is a simple cross-origin `GET` (no credentials, no custom header, so no preflight), so
+the feed must answer `Access-Control-Allow-Origin` with the site's origin
+(`${PUBLIC_SCHEME:-https}://${DOMAIN}`) or `*`; the feed is public. Until it does, browsers refuse
+the answer and the section keeps the links to the latest release on GitHub, as it does for no
+manifest (`204`), an error status, an invalid manifest, no answer within 8 seconds or no network.
+The manifest is checked strictly (a `major.minor.patch` version, every platform package an asset of
+`https://github.com/Cadenway/cadenway-desktop/releases/download/v<version>/`, all of one
+environment) and the installer addresses are built from that version and environment with the
+release names of cadenway-desktop (`cadenway-desktop-<environment>-<version>-<platform>.<ext>`,
+`PLATFORMS` of its `.github/workflows/release-assets.mjs`), since the manifest names updater
+packages rather than installers. The site sends no Content Security Policy today; one that does
+must allow `updates.<domain>` in `connect-src`.
+
 ## Browser storage, consent and accessibility settings
 
 The site stores only what it needs to work, exempt from consent under CNIL guidance: the

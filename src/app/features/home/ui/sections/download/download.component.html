@@ -1,0 +1,31 @@
+<section
+  id="download"
+  class="border-t border-border py-22 outline-none md:py-32"
+  tabindex="-1"
+  aria-labelledby="home-download-heading"
+>
+  <div class="mx-auto max-w-300 px-5 md:px-8">
+    @defer (hydrate never) {
+      <div class="site-reveal mb-9 max-w-180 md:mb-14">
+        <h2
+          id="home-download-heading"
+          class="text-[clamp(30px,3.5vw,46px)] leading-[1.08] font-semibold tracking-[-0.036em] text-balance"
+          i18n="@@home.download.heading"
+        >
+          Cadenway on your computer
+        </h2>
+        <p
+          class="mt-4.5 max-w-[60ch] text-[17px] leading-[1.6] text-pretty text-muted-foreground"
+          i18n="@@home.download.lede"
+        >
+          The desktop application opens your workspace in its own window, with system notifications,
+          an unread badge and a global shortcut.
+        </p>
+      </div>
+    }
+
+    @defer (hydrate on viewport) {
+      <cw-home-download-links />
+    }
+  </div>
+</section>

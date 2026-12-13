@@ -43,6 +43,10 @@ server {
   # carries the local gateway (API_ORIGIN_DEFAULT, the cw-api-origin meta tag) and API_ORIGIN
   # replaces it.
   sub_filter 'http://api.cadenway.localhost' '${API_ORIGIN}';
+  # The home page's Download section reads the desktop application's update feed of the same
+  # environment in the browser: the build carries the local feed (UPDATES_ORIGIN_DEFAULT, the
+  # cw-updates-origin meta tag) and UPDATES_ORIGIN replaces it.
+  sub_filter 'http://updates.cadenway.localhost' '${UPDATES_ORIGIN}';
   sub_filter_once off;
 
   # An unknown address answers the 404 status with the prerendered not-found page of its locale, sent

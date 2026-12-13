@@ -2,6 +2,7 @@ import { Component, inject } from '@angular/core';
 
 import { PageMetadata } from '@core/seo';
 import { HomeClosing } from '../../sections/closing/closing.component';
+import { HomeDownload } from '../../sections/download/download.component';
 import { HomeFaq } from '../../sections/faq/faq.component';
 import { HomeHero } from '../../sections/hero/hero.component';
 import { HomeKeyboard } from '../../sections/keyboard/keyboard.component';
@@ -26,6 +27,7 @@ import { HomePricing } from '../../sections/pricing/pricing.component';
     HomeStatuses,
     HomeKeyboard,
     HomePlatform,
+    HomeDownload,
     HomeImport,
     HomePricing,
     HomeFaq,

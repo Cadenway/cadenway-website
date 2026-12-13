@@ -3,6 +3,12 @@ import { resolve } from 'node:path';
 
 import { expect, type Route, test } from '@playwright/test';
 
+import { answerNoDesktopUpdate } from './desktop-feed';
+
+test.beforeEach(async ({ page }) => {
+  await answerNoDesktopUpdate(page);
+});
+
 // The French wording is read from the catalog that holds it, so no French text lives in the specs.
 const catalog = JSON.parse(
   readFileSync(resolve(__dirname, '../../src/locale/messages.fr.json'), 'utf8'),
@@ -61,7 +67,7 @@ test('a French click before the import switcher hydrates is replayed on the prer
       held += 1;
       await gate;
     }
-    await route.continue();
+    await route.fallback();
   });
   const group = page.getByRole('radiogroup', { name: fr('home.import.sources-label') });
 
