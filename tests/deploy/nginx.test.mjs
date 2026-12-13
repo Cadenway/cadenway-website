@@ -172,6 +172,43 @@ test('nginx swaps the local desktop update feed origin for UPDATES_ORIGIN in eve
   );
 });
 
+test('nginx swaps the expected desktop environment for DESKTOP_ENVIRONMENT in every HTML page', () => {
+  const config = read('deploy/nginx.conf.template');
+  const swap = /sub_filter '([^']+)' '([^']+)';/g;
+  const rule = [...config.matchAll(swap)].find(([, , to]) => to.includes('${DESKTOP_ENVIRONMENT}'));
+  assert.ok(rule, 'a sub_filter must write ${DESKTOP_ENVIRONMENT}');
+  const [, search, replacement] = rule;
+  assert.equal(search, '<meta name="cw-desktop-environment" content="production">');
+  assert.equal(
+    replacement,
+    '<meta name="cw-desktop-environment" content="${DESKTOP_ENVIRONMENT}">',
+    'only the content of the tag changes',
+  );
+  assert.ok(
+    read('src/index.html').includes('<meta name="cw-desktop-environment" content="production" />'),
+    'index.html must carry the tag the server looks for',
+  );
+  assert.ok(
+    read(
+      'src/app/features/home/data-access/desktop-release-feed/desktop-release-feed.service.ts',
+    ).includes(`DESKTOP_ENVIRONMENT_DEFAULT: DesktopEnvironment = 'production'`),
+    'the feed reader expects the same environment without the tag',
+  );
+  for (const locale of locales) {
+    for (const path of paths) {
+      assert.ok(
+        read(fileOf(locale, path)).includes(search),
+        `${fileOf(locale, path)} must carry the tag exactly as the server looks for it`,
+      );
+    }
+  }
+  assert.match(read('Dockerfile'), /^ENV DESKTOP_ENVIRONMENT=production$/mu);
+  assert.match(
+    read('deploy/compose.yaml'),
+    /^ {6}DESKTOP_ENVIRONMENT: \$\{DESKTOP_ENVIRONMENT:-production\}$/mu,
+  );
+});
+
 test('the locale builds take their base href from the sub path, never from a build option', () => {
   const build = JSON.parse(read('angular.json')).projects['cadenway-website'].architect.build;
   assert.equal(build.options.baseHref, undefined);

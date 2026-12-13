@@ -26,40 +26,70 @@ import {
 const FEED: string = 'https://updates.cadenway.com/desktop/update.json';
 
 /**
+ * Function manifestOf
+ *
+ * @description
+ * A manifest of version 1.2.0 as the release workflow writes it for an environment.
+ *
+ * @param {string} environment - Environment of the packages.
+ * @returns {Readonly<Record<string, unknown>>} The manifest.
+ */
+function manifestOf(environment: string): Readonly<Record<string, unknown>> {
+  const entry: (asset: string) => Readonly<Record<string, string>> = (
+    asset: string,
+  ): Readonly<Record<string, string>> => ({
+    signature: 'c2ln',
+    url: `https://github.com/Cadenway/cadenway-desktop/releases/download/v1.2.0/cadenway-desktop-${environment}-1.2.0-${asset}`,
+  });
+  return {
+    version: '1.2.0',
+    pub_date: '2026-12-01T10:00:00Z',
+    platforms: {
+      'darwin-aarch64': entry('macos-aarch64.app.tar.gz'),
+      'darwin-x86_64': entry('macos-x86_64.app.tar.gz'),
+      'windows-x86_64': entry('windows-x86_64-setup.exe'),
+      'linux-x86_64': entry('linux-x86_64.AppImage'),
+    },
+  };
+}
+
+/**
  * Constant MANIFEST
  *
  * @description
- * A production manifest of version 1.2.0 with one platform.
+ * A production manifest of version 1.2.0.
  *
  * @type {Readonly<Record<string, unknown>>}
  */
-const MANIFEST: Readonly<Record<string, unknown>> = {
-  version: '1.2.0',
-  pub_date: '2026-12-01T10:00:00Z',
-  platforms: {
-    'darwin-aarch64': {
-      signature: 'c2ln',
-      url: 'https://github.com/Cadenway/cadenway-desktop/releases/download/v1.2.0/cadenway-desktop-production-1.2.0-macos-aarch64.app.tar.gz',
-    },
-  },
-};
+const MANIFEST: Readonly<Record<string, unknown>> = manifestOf('production');
 
 /**
  * Function feedFor
  *
  * @description
- * Configures the feed reader on a page that declares a feed origin.
+ * Configures the feed reader on a page that declares a feed origin and, optionally, the
+ * environment of its desktop builds.
  *
  * @param {string | null} origin - Content of the `cw-updates-origin` tag, or null for no tag.
  * @param {string} platform - `browser`, or `server` for prerender.
+ * @param {string | null} environment - Content of the `cw-desktop-environment` tag, or null for
+ *   no tag.
  * @returns {DesktopReleaseFeed} The reader.
  */
-function feedFor(origin: string | null, platform: string = 'browser'): DesktopReleaseFeed {
+function feedFor(
+  origin: string | null,
+  platform: string = 'browser',
+  environment: string | null = null,
+): DesktopReleaseFeed {
   const page: Document = document.implementation.createHTMLDocument('');
-  if (origin !== null) {
+  for (const [name, content] of [
+    ['cw-updates-origin', origin],
+    ['cw-desktop-environment', environment],
+  ] as const) {
+    if (content === null) continue;
     const tag: HTMLMetaElement = page.createElement('meta');
-    tag.name = 'cw-updates-origin';
-    tag.content = origin;
+    tag.name = name;
+    tag.content = content;
     page.head.appendChild(tag);
   }
   TestBed.configureTestingModule({
@@ -135,6 +165,28 @@ describe('DesktopReleaseFeed', () => {
         .flush(body as string | object | null, init);
 
       expect(await pending).toBeNull();
+    },
+  );
+
+  it.each([
+    ['production', 'production', '1.2.0'],
+    [null, 'production', '1.2.0'],
+    ['prod', 'production', '1.2.0'],
+    ['staging', 'staging', '1.2.0'],
+    ['staging', 'production', undefined],
+    ['production', 'staging', undefined],
+    [null, 'staging', undefined],
+  ])(
+    'on a page whose environment is %s, reads a %s manifest as version %s',
+    async (page: string | null, packages: string, version: string | undefined) => {
+      const pending: Promise<DesktopRelease | null> = feedFor(
+        'https://updates.cadenway.com',
+        'browser',
+        page,
+      ).latest();
+      TestBed.inject(HttpTestingController).expectOne(FEED).flush(manifestOf(packages));
+
+      expect((await pending)?.version).toBe(version);
     },
   );
 

@@ -22,7 +22,8 @@ Own the public home page, its sections and newsletter form.
   (`<cw-updates-origin>/desktop/update.json`, served by cadenway-ops on `updates.<domain>`), read
   in the browser by `DesktopReleaseFeed` (`data-access/desktop-release-feed`) for the Download
   section; it must send `Access-Control-Allow-Origin` for the site's origin. The installers it
-  links are assets of the cadenway-desktop GitHub releases.
+  links are assets of the cadenway-desktop GitHub releases, of the environment the page is deployed
+  for (`cw-desktop-environment`, set by `DESKTOP_ENVIRONMENT`), never the one the manifest names.
 
 ## Sections
 
@@ -57,7 +58,10 @@ The page follows the order of the `cw-website-sections` skill. Every section obe
   heading, intro, cards and button labels are prerendered, with every button linked to the latest
   release on GitHub, and only the button addresses and the version line change once the feed
   answers (`utils/desktop-release` checks the manifest and builds the installer addresses). Each
-  state keeps the same buttons and a version line of reserved height, so nothing shifts.
+  state keeps the same buttons and a version line of reserved height, so nothing shifts. Its links
+  block has both `hydrate on viewport` and `on viewport` on the section: a page the router renders
+  in the browser (back from Help) would otherwise create the block on idle and read the feed for a
+  visitor who never scrolls to it.
 
 ## Invariants
 

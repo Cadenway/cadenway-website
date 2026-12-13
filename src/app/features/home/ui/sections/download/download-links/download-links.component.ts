@@ -235,10 +235,11 @@ interface NavigatorWithClientHints {
  * @description
  * The system cards and the version line of the Download section. The prerendered page, which knows
  * no version, links every button to the latest release on GitHub. Once in the browser (the
- * section renders it in a `@defer (hydrate on viewport)` block, so the feed is read only for a
- * visitor who reaches the section), it reads the update feed of the environment through
- * `DesktopReleaseFeed` and, when the feed offers a valid version, points each button at that
- * version's installer and shows the version with its notes and checksums. It also guesses the
+ * section renders it in a `@defer (on viewport(…); hydrate on viewport)` block, so the feed is read
+ * only for a visitor who reaches the section, prerendered or rendered by the router), it reads the
+ * update feed of the environment through `DesktopReleaseFeed` and, when the feed offers a valid
+ * version of the environment the page is deployed for, points each button at that version's
+ * installer and shows the version with its notes and checksums. It also guesses the
  * visitor's system (`visitorSystem`), marks its card and makes its installer the solid button; a
  * Mac whose browser does not tell its processor gets the Apple silicon disk image first. Every
  * state keeps the same buttons and a version line of reserved height, so nothing moves, and

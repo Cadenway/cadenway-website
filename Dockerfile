@@ -33,6 +33,12 @@ ENV API_ORIGIN=http://api.cadenway.localhost
 # UPDATES_ORIGIN serves the desktop application's update feed the Download section reads (default:
 # a local stack).
 ENV UPDATES_ORIGIN=http://updates.cadenway.localhost
+# DESKTOP_ENVIRONMENT is the environment whose desktop builds the Download section offers, staging
+# or production: the update feed's manifest must name it (default: production).
+ENV DESKTOP_ENVIRONMENT=production
+# Refuses any of the settings above that is not a plain origin or a known environment, before the
+# template below is rendered with them; the entrypoint runs only executable scripts, in name order.
+COPY --chmod=0755 deploy/check-runtime-settings.sh /docker-entrypoint.d/05-check-runtime-settings.sh
 # The main configuration loads njs, which chooses the locale of the bare root address.
 COPY deploy/nginx-main.conf /etc/nginx/nginx.conf
 COPY deploy/locale-redirect.mjs /etc/nginx/njs/locale-redirect.mjs

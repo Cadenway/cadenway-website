@@ -52,9 +52,17 @@ const MANIFEST: Readonly<Record<string, unknown>> = {
       signature: 'c2ln',
       url: `${BASE}cadenway-desktop-production-1.2.0-macos-aarch64.app.tar.gz`,
     },
+    'darwin-x86_64': {
+      signature: 'c2ln',
+      url: `${BASE}cadenway-desktop-production-1.2.0-macos-x86_64.app.tar.gz`,
+    },
     'windows-x86_64': {
       signature: 'c2ln',
       url: `${BASE}cadenway-desktop-production-1.2.0-windows-x86_64-setup.exe`,
+    },
+    'linux-x86_64': {
+      signature: 'c2ln',
+      url: `${BASE}cadenway-desktop-production-1.2.0-linux-x86_64.AppImage`,
     },
   },
 };

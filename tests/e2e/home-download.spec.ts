@@ -1,29 +1,9 @@
 import { expect, type Page, type Route, test } from '@playwright/test';
 
+import { DESKTOP_RELEASE_BASE, desktopManifest } from './desktop-feed';
+
 const LATEST = 'https://github.com/Cadenway/cadenway-desktop/releases/latest';
-const BASE = 'https://github.com/Cadenway/cadenway-desktop/releases/download/v1.2.0/';
-const MANIFEST = {
-  version: '1.2.0',
-  pub_date: '2026-12-01T10:00:00Z',
-  platforms: {
-    'darwin-aarch64': {
-      signature: 'c2ln',
-      url: `${BASE}cadenway-desktop-production-1.2.0-macos-aarch64.app.tar.gz`,
-    },
-    'darwin-x86_64': {
-      signature: 'c2ln',
-      url: `${BASE}cadenway-desktop-production-1.2.0-macos-x86_64.app.tar.gz`,
-    },
-    'windows-x86_64': {
-      signature: 'c2ln',
-      url: `${BASE}cadenway-desktop-production-1.2.0-windows-x86_64-setup.exe`,
-    },
-    'linux-x86_64': {
-      signature: 'c2ln',
-      url: `${BASE}cadenway-desktop-production-1.2.0-linux-x86_64.AppImage`,
-    },
-  },
-};
+const BASE = DESKTOP_RELEASE_BASE;
 
 /**
  * Function stubFeed
@@ -101,7 +81,7 @@ test('once in view, the section links the installers of the version the feed off
   page.on('request', (request) => {
     origins.add(new URL(request.url()).origin);
   });
-  const requested = await stubFeed(page, { body: MANIFEST });
+  const requested = await stubFeed(page, { body: desktopManifest() });
 
   await page.goto('./');
   await page.waitForLoadState('networkidle');
@@ -190,4 +170,57 @@ test('an unreachable feed keeps the latest release links', async ({ page }) => {
     'href',
     LATEST,
   );
+});
+
+test('a complete staging manifest on a production page keeps the latest release links', async ({
+  page,
+}) => {
+  const requested = await stubFeed(page, { body: desktopManifest('staging') });
+  await page.goto('./');
+  await expect(page.locator('meta[name="cw-desktop-environment"]')).toHaveAttribute(
+    'content',
+    'production',
+  );
+  const section = page.locator('section#download');
+  await section.scrollIntoViewIfNeeded();
+  await expect.poll(() => requested.length, 'the section in view reads the feed').toBe(1);
+
+  await expect(section.locator('[data-download-version]')).toContainText(
+    'The buttons open the latest release on GitHub.',
+  );
+  const links = section.locator('a[data-installer]');
+  await expect(links).toHaveCount(7);
+  for (const link of await links.all()) {
+    await expect(link).toHaveAttribute('href', LATEST);
+  }
+});
+
+test('back on the home page through the router, the feed is read only once the section is in view', async ({
+  page,
+}) => {
+  const requested = await stubFeed(page, { body: desktopManifest() });
+  await page.goto('./help');
+  await page.waitForLoadState('networkidle');
+  await page.evaluate(() => {
+    (window as unknown as { sameDocument?: boolean }).sameDocument = true;
+  });
+
+  await page.getByRole('banner').getByRole('link', { name: 'Cadenway, home' }).click();
+  await expect(page.locator('section#download')).toBeAttached();
+  await page.waitForLoadState('networkidle');
+  await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 1_000)));
+  expect(
+    await page.evaluate(() => (window as unknown as { sameDocument?: boolean }).sameDocument),
+    'the router rendered the home page in the same document',
+  ).toBe(true);
+  expect(requested, 'the feed is not read on idle, before the section is in view').toEqual([]);
+  await expect(page.locator('section#download a[data-installer]')).toHaveCount(0);
+
+  const section = page.locator('section#download');
+  await section.scrollIntoViewIfNeeded();
+  await expect(section.locator('a[data-installer="windows-x86_64-exe"]')).toHaveAttribute(
+    'href',
+    `${BASE}cadenway-desktop-production-1.2.0-windows-x86_64-setup.exe`,
+  );
+  expect(requested).toHaveLength(1);
 });

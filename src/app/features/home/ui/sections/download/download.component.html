@@ -1,4 +1,5 @@
 <section
+  #downloadSection
   id="download"
   class="border-t border-border py-22 outline-none md:py-32"
   tabindex="-1"
@@ -24,7 +25,10 @@
       </div>
     }
 
-    @defer (hydrate on viewport) {
+    <!-- The prerendered page hydrates the links once they are in view; a page the router renders in
+         the browser (back from Help, say) creates them once the section is in view, never on idle,
+         so the feed is read only for a visitor who reaches the section either way. -->
+    @defer (on viewport(downloadSection); hydrate on viewport) {
       <cw-home-download-links />
     }
   </div>

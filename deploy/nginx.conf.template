@@ -47,6 +47,12 @@ server {
   # environment in the browser: the build carries the local feed (UPDATES_ORIGIN_DEFAULT, the
   # cw-updates-origin meta tag) and UPDATES_ORIGIN replaces it.
   sub_filter 'http://updates.cadenway.localhost' '${UPDATES_ORIGIN}';
+  # The same section offers the desktop builds of the environment the site is deployed for: the
+  # build's cw-desktop-environment meta tag says production (DESKTOP_ENVIRONMENT_DEFAULT) and
+  # DESKTOP_ENVIRONMENT replaces it. The whole tag is the search string, as the word alone is copy.
+  sub_filter '<meta name="cw-desktop-environment" content="production">' '<meta name="cw-desktop-environment" content="${DESKTOP_ENVIRONMENT}">';
+  # Every value above is checked at start-up (deploy/check-runtime-settings.sh) before this file is
+  # rendered: a plain origin, or staging or production.
   sub_filter_once off;
 
   # An unknown address answers the 404 status with the prerendered not-found page of its locale, sent

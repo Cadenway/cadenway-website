@@ -5,6 +5,7 @@ import {
   DESKTOP_LATEST_RELEASE_URL,
   desktopRelease,
   installerAssetName,
+  isDesktopEnvironment,
   type DesktopInstaller,
   type DesktopRelease,
 } from './desktop-release.utils';
@@ -84,9 +85,25 @@ describe('installerAssetName', () => {
   });
 });
 
+describe('isDesktopEnvironment', () => {
+  it.each([
+    ['staging', true],
+    ['production', true],
+    ['prod', false],
+    ['local', false],
+    ['Production', false],
+    ['', false],
+  ])('tells whether %s names a desktop environment', (value: string, expected: boolean) => {
+    expect(isDesktopEnvironment(value)).toBe(expected);
+  });
+});
+
 describe('desktopRelease', () => {
   it('builds the installer addresses of the offered version from the release names', () => {
-    const release: DesktopRelease | null = desktopRelease(manifest({ notes: 'Fixes.' }));
+    const release: DesktopRelease | null = desktopRelease(
+      manifest({ notes: 'Fixes.' }),
+      'production',
+    );
 
     expect(release?.version).toBe('1.2.0');
     expect(release?.environment).toBe('production');
@@ -105,8 +122,8 @@ describe('desktopRelease', () => {
     expect(release?.checksumsUrl).toBe(`${BASE}SHA256SUMS`);
   });
 
-  it('offers the staging installers for a staging feed', () => {
-    const release: DesktopRelease | null = desktopRelease(manifest({}, 'staging'));
+  it('offers the staging installers of a staging feed on a staging page', () => {
+    const release: DesktopRelease | null = desktopRelease(manifest({}, 'staging'), 'staging');
 
     expect(release?.environment).toBe('staging');
     expect(release?.installers.get('windows-x86_64-msi')).toBe(
@@ -114,15 +131,75 @@ describe('desktopRelease', () => {
     );
   });
 
-  it('accepts a platform it does not know when its package belongs to the release', () => {
+  it('refuses a complete staging manifest served to a production page', () => {
+    expect(desktopRelease(manifest({}, 'staging'), 'production')).toBeNull();
+  });
+
+  it('refuses a complete production manifest served to a staging page', () => {
+    expect(desktopRelease(manifest(), 'staging')).toBeNull();
+  });
+
+  it.each(['darwin-aarch64', 'darwin-x86_64', 'windows-x86_64', 'linux-x86_64'])(
+    'refuses a manifest without the %s package',
+    (platform: string) => {
+      const platforms: Record<string, unknown> = Object.fromEntries(
+        Object.entries(manifest()['platforms'] as Record<string, unknown>).filter(
+          ([key]: [string, unknown]): boolean => key !== platform,
+        ),
+      );
+
+      expect(desktopRelease(manifest({ platforms }), 'production')).toBeNull();
+    },
+  );
+
+  it('refuses a manifest of platforms it does not know only', () => {
     expect(
       desktopRelease(
-        withPlatform('linux-aarch64', {
-          signature: 'c2ln',
-          url: `${BASE}cadenway-desktop-production-1.2.0-linux-aarch64.AppImage`,
+        manifest({
+          platforms: {
+            'linux-aarch64': {
+              signature: 'c2ln',
+              url: `${BASE}cadenway-desktop-production-1.2.0-linux-aarch64.AppImage`,
+            },
+            'windows-aarch64': {
+              signature: 'c2ln',
+              url: `${BASE}cadenway-desktop-production-1.2.0-windows-aarch64-setup.exe`,
+            },
+          },
         }),
-      )?.version,
-    ).toBe('1.2.0');
+        'production',
+      ),
+    ).toBeNull();
+  });
+
+  it('ignores an extra platform whose package belongs to the release', () => {
+    const release: DesktopRelease | null = desktopRelease(
+      withPlatform('linux-aarch64', {
+        signature: 'c2ln',
+        url: `${BASE}cadenway-desktop-production-1.2.0-linux-aarch64.AppImage`,
+      }),
+      'production',
+    );
+
+    expect(release?.installers).toEqual(desktopRelease(manifest(), 'production')?.installers);
+  });
+
+  it.each([
+    ['without a package name', `${BASE}cadenway-desktop-production-1.2.0-`],
+    ['of another environment', `${BASE}cadenway-desktop-staging-1.2.0-linux-aarch64.AppImage`],
+    [
+      'on another host',
+      'https://example.com/Cadenway/cadenway-desktop/releases/download/v1.2.0/cadenway-desktop-production-1.2.0-linux-aarch64.AppImage',
+    ],
+    [
+      'over plain http',
+      `${BASE.replace('https:', 'http:')}cadenway-desktop-production-1.2.0-linux-aarch64.AppImage`,
+    ],
+    ['of another name', `${BASE}installer.exe`],
+  ])('refuses the manifest for an extra platform %s', (_case: string, url: string) => {
+    expect(
+      desktopRelease(withPlatform('linux-aarch64', { signature: 'c2ln', url }), 'production'),
+    ).toBeNull();
   });
 
   it.each([
@@ -141,7 +218,7 @@ describe('desktopRelease', () => {
     ['platforms as an array', manifest({ platforms: [] })],
     ['an empty platforms object', manifest({ platforms: {} })],
   ])('refuses a manifest with %s', (_case: string, value: unknown) => {
-    expect(desktopRelease(value)).toBeNull();
+    expect(desktopRelease(value, 'production')).toBeNull();
   });
 
   it.each([
@@ -227,7 +304,7 @@ describe('desktopRelease', () => {
       },
     ],
     [
-      'another environment than the other packages',
+      'another environment than the page expects',
       {
         signature: 'c2ln',
         url: `${BASE}cadenway-desktop-staging-1.2.0-macos-aarch64.app.tar.gz`,
@@ -235,18 +312,7 @@ describe('desktopRelease', () => {
     ],
     ['the bare release prefix', { signature: 'c2ln', url: BASE }],
   ])('refuses a darwin-aarch64 entry with %s', (_case: string, entry: unknown) => {
-    expect(desktopRelease(withPlatform('darwin-aarch64', entry))).toBeNull();
-  });
-
-  it('refuses an unknown platform without a package name', () => {
-    expect(
-      desktopRelease(
-        withPlatform('linux-aarch64', {
-          signature: 'c2ln',
-          url: `${BASE}cadenway-desktop-production-1.2.0-`,
-        }),
-      ),
-    ).toBeNull();
+    expect(desktopRelease(withPlatform('darwin-aarch64', entry), 'production')).toBeNull();
   });
 
   it('falls back to the latest release page on GitHub', () => {

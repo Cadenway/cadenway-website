@@ -34,6 +34,12 @@ services:
       # desktop-updates service of cadenway-ops), which the Download section reads in the browser;
       # its /desktop/update.json must answer the site's own origin (<domain>) for CORS.
       UPDATES_ORIGIN: ${PUBLIC_SCHEME:-https}://updates.${DOMAIN}${TRAEFIK_HTTP_PORT:+:${TRAEFIK_HTTP_PORT}}
+      # The environment whose desktop builds that feed must offer, staging or production: a manifest
+      # of the other one keeps the links to the latest release on GitHub. ENVIRONMENT names the ops
+      # environment (staging, prod, local), which Compose cannot map, so the environment sets this
+      # one itself; without it the site expects production builds. The image refuses any other value
+      # at start-up, like an origin above that is not a plain origin.
+      DESKTOP_ENVIRONMENT: ${DESKTOP_ENVIRONMENT:-production}
     networks:
       - edge
     # The environment in the router, service and network names keeps two stacks apart on one shared

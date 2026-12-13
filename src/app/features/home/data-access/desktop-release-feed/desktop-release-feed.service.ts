@@ -5,6 +5,8 @@ import { firstValueFrom, timeout } from 'rxjs';
 
 import {
   desktopRelease,
+  isDesktopEnvironment,
+  type DesktopEnvironment,
   type DesktopRelease,
 } from '../../utils/desktop-release/desktop-release.utils';
 
@@ -20,6 +22,20 @@ import {
  * @type {string}
  */
 export const UPDATES_ORIGIN_DEFAULT: string = 'http://updates.cadenway.localhost';
+
+/**
+ * Constant DESKTOP_ENVIRONMENT_DEFAULT
+ *
+ * @description
+ * Environment of the desktop builds a page offers when its deployment names none. The build
+ * carries this value in `index.html` (`cw-desktop-environment`); the static server replaces it in
+ * every HTML page with the environment it is deployed for (`DESKTOP_ENVIRONMENT`, `staging` or
+ * `production`), checked at start-up. The feed's own manifest never chooses it: a manifest of
+ * another environment is refused.
+ *
+ * @type {DesktopEnvironment}
+ */
+export const DESKTOP_ENVIRONMENT_DEFAULT: DesktopEnvironment = 'production';
 
 /**
  * Constant DESKTOP_FEED_PATH
@@ -52,7 +68,8 @@ export const DESKTOP_FEED_DEADLINE_MS: number = 8_000;
  * credentials or custom headers (a simple cross-origin request, no preflight), so the prerendered
  * page never depends on the feed. The feed's origin must allow the site's origin
  * (`Access-Control-Allow-Origin`); a refusal, an error status, no manifest (`204`), an invalid
- * manifest, no answer within `DESKTOP_FEED_DEADLINE_MS` or no network all give null.
+ * manifest, a manifest of another environment than the page's, no answer within
+ * `DESKTOP_FEED_DEADLINE_MS` or no network all give null.
  */
 @Service()
 export class DesktopReleaseFeed {
@@ -121,10 +138,27 @@ export class DesktopReleaseFeed {
           .get<unknown>(this.feedAddress(), { withCredentials: false })
           .pipe(timeout(DESKTOP_FEED_DEADLINE_MS)),
       );
-      return desktopRelease(manifest);
+      return desktopRelease(manifest, this.expectedEnvironment());
     } catch {
       return null;
     }
+  }
+
+  /**
+   * Method expectedEnvironment
+   *
+   * @description
+   * Reads the environment whose desktop builds the page offers from its `cw-desktop-environment`
+   * tag; anything but `staging` or `production` gives `DESKTOP_ENVIRONMENT_DEFAULT`.
+   *
+   * @returns {DesktopEnvironment} The environment.
+   */
+  private expectedEnvironment(): DesktopEnvironment {
+    const content: string = (
+      this.document.querySelector('meta[name="cw-desktop-environment"]')?.getAttribute('content') ??
+      ''
+    ).trim();
+    return isDesktopEnvironment(content) ? content : DESKTOP_ENVIRONMENT_DEFAULT;
   }
 
   /**
