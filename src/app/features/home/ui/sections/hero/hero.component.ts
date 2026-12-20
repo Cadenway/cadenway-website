@@ -42,7 +42,7 @@ import { HomeLiveWindow } from './live-window/live-window.component';
  * setting or the system preference, followed while the page is open) and shows its settled state,
  * which nothing overrides: the toolbar's pause button is hidden then (by CSS, from the first
  * paint). It plays again, with the button back, when that ends, unless the visitor had paused it.
- * The fine print reads the free seat limit and the Pro prices from `PLAN_CATALOG` and formats the
+ * The fine print reads the free seat limit and the Team prices from `PLAN_CATALOG` and formats the
  * euro amounts for the locale of the build ("€5" in English, "5 €" in French).
  */
 @Component({
@@ -116,7 +116,7 @@ export class HomeHero {
    * Property finePrint
    *
    * @description
-   * Line under the calls to action: the free plan's member limit, then the Pro price per member
+   * Line under the calls to action: the free plan's member limit, then the Team price per member
    * and per month billed yearly, and billed monthly.
    *
    * @type {string}

@@ -87,7 +87,12 @@ describe('HomePricingComparison', () => {
         Array.from(row.children, text),
       ),
     ).toEqual([
-      ['Entry paid plan, per member per month, billed yearly', 'Pro: €5', 'Basic: $10', 'Core: $9'],
+      [
+        'Entry paid plan, per member per month, billed yearly',
+        'Team: €5',
+        'Basic: $10',
+        'Core: $9',
+      ],
       ['Members on the free plan', 'Up to 10', 'Unlimited', 'Unlimited'],
       ['Storage on the free plan', '5 GB', 'No total published (file uploads: 10 MB)', '60 MB'],
       [
@@ -98,26 +103,26 @@ describe('HomePricingComparison', () => {
       ],
       [
         'Two-step verification required for the whole workspace',
-        'Pro',
+        'Team',
         'Not offered in its documentation',
         'Business',
       ],
       [
         'Guests',
-        'Free from Pro',
+        'Free from Team',
         'Business and up, billed as members',
         'Unlimited on Free Forever; on paid plans, unlimited read-only guests plus a plan-dependent number of guest seats',
       ],
-      ['SAML single sign-on', 'Business', 'Enterprise', 'Enterprise'],
+      ['SAML single sign-on', 'Enterprise', 'Enterprise', 'Enterprise'],
       [
         'Audit log',
-        'Every plan, 90 days; 2 years on Business',
+        'Every plan, 90 days; 2 years on Enterprise',
         'Enterprise, 90 days',
         'Enterprise',
       ],
       [
         'Uptime commitment',
-        '99.9% on Business',
+        '99.9% on Enterprise',
         'Enterprise (rate not published)',
         '99.9% on Enterprise',
       ],

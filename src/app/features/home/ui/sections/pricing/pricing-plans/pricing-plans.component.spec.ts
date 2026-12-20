@@ -158,11 +158,11 @@ describe('HomePricingPlans', () => {
 
     expect(text(find(fixture, 'h2#home-pricing-title'))).toBe('Pricing');
     expect(text(find(fixture, 'h2 + p'))).toBe(
-      'The Free plan costs nothing for up to 10 members, with no time limit. Beyond that, the Pro plan costs a single price per member, with every view and no add-on modules.',
+      'The Free plan costs nothing for up to 10 members, with no time limit. Beyond that, the Team plan costs a single price per member, with every view and no add-on modules.',
     );
     expect(
       Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('article h3'), text),
-    ).toEqual(['Free', 'Pro', 'Business']);
+    ).toEqual(['Free', 'Team', 'Enterprise']);
   });
 
   it('starts on yearly billing with 12 members', async () => {
@@ -179,7 +179,7 @@ describe('HomePricingPlans', () => {
     expect(total(fixture)).toBe('12 members: €720 per year, i.e. €60 per month.');
   });
 
-  it('switches the Pro price and the total to monthly billing and back', async () => {
+  it('switches the Team price and the total to monthly billing and back', async () => {
     const fixture: ComponentFixture<HomePricingPlans> = await plansIn();
 
     billingButton(fixture, 'month').click();
@@ -274,7 +274,7 @@ describe('HomePricingPlans', () => {
 
     expect(links).toEqual([
       { text: 'Create a workspace', href: 'http://app.cadenway.localhost/en/signup' },
-      { text: 'Upgrade to Pro', href: 'http://app.cadenway.localhost/en/signup' },
+      { text: 'Upgrade to Team', href: 'http://app.cadenway.localhost/en/signup' },
       { text: 'Contact the team', href: '/help#contact' },
     ]);
   });
@@ -296,7 +296,7 @@ describe('HomePricingPlans', () => {
         'Email support within 48 hours',
       ],
       [
-        'Everything in Pro, plus:',
+        'Everything in Team, plus:',
         'SAML SSO',
         '1 TB of storage',
         'Two-year audit log',
@@ -314,7 +314,7 @@ describe('HomePricingPlans', () => {
     }
   });
 
-  it('highlights the Pro card and prices the other plans', async () => {
+  it('highlights the Team card and prices the other plans', async () => {
     const fixture: ComponentFixture<HomePricingPlans> = await plansIn();
 
     const team: string = find(fixture, '[aria-labelledby="home-pricing-plan-team"]').className;

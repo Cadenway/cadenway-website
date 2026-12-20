@@ -46,7 +46,7 @@ test.describe('without JavaScript', () => {
       'href',
       `${webappOrigin}/en/signup`,
     );
-    await expect(section.getByRole('link', { name: 'Upgrade to Pro' })).toHaveAttribute(
+    await expect(section.getByRole('link', { name: 'Upgrade to Team' })).toHaveAttribute(
       'href',
       `${webappOrigin}/en/signup`,
     );
@@ -82,9 +82,9 @@ test.describe('without JavaScript', () => {
     await expect(table.locator('img, svg')).toHaveCount(0);
     await expect(
       table.getByRole('row', { name: /^Entry paid plan/u }).getByRole('cell'),
-    ).toHaveText(['Pro: €5', 'Basic: $10', 'Core: $9']);
+    ).toHaveText(['Team: €5', 'Basic: $10', 'Core: $9']);
     await expect(table.getByRole('row', { name: /^Audit log/u }).getByRole('cell')).toHaveText([
-      'Every plan, 90 days; 2 years on Business',
+      'Every plan, 90 days; 2 years on Enterprise',
       'Enterprise, 90 days',
       'Enterprise',
     ]);
@@ -156,7 +156,7 @@ test.describe('without JavaScript', () => {
   });
 });
 
-test('the billing switch and the seat calculator update the Pro price and total', async ({
+test('the billing switch and the seat calculator update the Team price and total', async ({
   page,
 }) => {
   await page.goto('./#pricing');

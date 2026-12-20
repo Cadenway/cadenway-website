@@ -69,9 +69,9 @@ const SCROLL_SETTLE_MS: number = 150;
  * every answer open;
  * the component applies the one-at-a-time rule itself.
  *
- * The answers read the plan names, the free plan's member and storage limits and the Pro prices
+ * The answers read the plan names, the free plan's member and storage limits and the Team prices
  * from `PLAN_CATALOG`, formatted for the locale of the build; the months the yearly price saves are
- * computed from the two Pro prices.
+ * computed from the two Team prices.
  */
 @Component({
   selector: 'cw-home-faq-accordion',
@@ -241,7 +241,7 @@ export class HomeFaqAccordion {
    * Property yearlyPrice
    *
    * @description
-   * Pro price per member and per month billed yearly, such as `€5` or `5 €`.
+   * Team price per member and per month billed yearly, such as `€5` or `5 €`.
    *
    * @type {string}
    * @readonly
@@ -252,7 +252,7 @@ export class HomeFaqAccordion {
    * Property monthlyPrice
    *
    * @description
-   * Pro price per member and per month billed monthly, such as `€6` or `6 €`.
+   * Team price per member and per month billed monthly, such as `€6` or `6 €`.
    *
    * @type {string}
    * @readonly
@@ -425,7 +425,7 @@ export class HomeFaqAccordion {
    * Method monthsSaved
    *
    * @description
-   * Computes the months saved by the yearly Pro price: twelve monthly payments minus the yearly
+   * Computes the months saved by the yearly Team price: twelve monthly payments minus the yearly
    * amount, divided by the monthly amount and rounded to a whole month.
    *
    * @returns {number} The months saved, zero when a price is missing.

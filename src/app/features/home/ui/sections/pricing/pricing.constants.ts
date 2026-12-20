@@ -9,7 +9,7 @@ import { firstPlanWith } from '../../../utils/pricing/pricing.utils';
  * Constant UPTIME_COMMITMENT_RATIO
  *
  * @description
- * Uptime the Business plan commits to, as the billing catalog describes its `uptime-sla` feature
+ * Uptime the Enterprise plan commits to, as the billing catalog describes its `uptime-sla` feature
  * ("99.9% uptime commitment"). The catalog publishes no number field for it.
  *
  * @type {number}
@@ -39,8 +39,8 @@ export type PlanCardItem =
  * Constant PLAN_CARD_ITEMS
  *
  * @description
- * Feature lists of the three plan cards (mockup `FEAT_FREE`, `FEAT_TEAM`, `FEAT_ENT`). The Pro and
- * Business lists follow an "Everything in …, plus:" header, so each card lists only what its plan
+ * Feature lists of the three plan cards (mockup `FEAT_FREE`, `FEAT_TEAM`, `FEAT_ENT`). The Team and
+ * Enterprise lists follow an "Everything in …, plus:" header, so each card lists only what its plan
  * adds, as the catalog does. Unlike the mockup, the Free card leaves out the Google, GitHub,
  * GitLab or email sign-in (catalog feature `social-sign-in`): every comparable tool offers it, so
  * the owner asked for the cards to list only what sets a plan apart.

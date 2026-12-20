@@ -35,9 +35,9 @@ test.describe('without JavaScript', () => {
     await expect(
       section.getByText(
         fr('home.pricing.lede')
-          .replace('{$FREE_PLAN}', 'Free')
+          .replace('{$FREE_PLAN}', fr('home.plan-catalog.free.name'))
           .replace('{$SEATS}', '10')
-          .replace('{$TEAM_PLAN}', 'Pro'),
+          .replace('{$TEAM_PLAN}', fr('home.plan-catalog.team.name')),
       ),
     ).toBeVisible();
     const billing = section.getByRole('radiogroup', { name: fr('home.pricing.billing') });
@@ -75,7 +75,7 @@ test.describe('without JavaScript', () => {
         .first(),
     ).toHaveText(
       fr('home.pricing.compare.plan-price')
-        .replace('{$PLAN}', 'Pro')
+        .replace('{$PLAN}', fr('home.plan-catalog.team.name'))
         .replace('{$PRICE}', euros('5')),
     );
     await expect(
