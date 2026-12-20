@@ -241,7 +241,7 @@ describe('HomeFaqAccordion', () => {
     const answers: string[] = items(fixture).map(answerText);
     expect(answers).toEqual([
       'Yes, with no time limit and no credit card, up to 10 members and 5 GB of storage. All views and documents are included.',
-      'Each active member takes a seat. Guests, limited to the lists you share with them, don’t count. On Pro, seats are added on demand and billed pro rata.',
+      'Each active member takes a seat. Guests, limited to the lists you share with them, don’t count. On Team, seats are added on demand and billed pro rata.',
       'Yes: a Trello export (JSON), a Jira export (CSV, all fields, English headers) or any CSV file with a header row and a task name column, up to 5,000 tasks per import. Cadenway matches the statuses and people it recognizes, and any other status becomes To do; comments and checklists come along from Trello, comments from Jira.',
       'Owners and administrators get an alert at 80%, and the gauges in Organization › Quotas also flag the 90% mark. At 100%, only the action concerned is refused, such as adding an attachment: nothing is deleted.',
       'Yearly billing comes to €5 per member per month instead of €6, that is two months free. You choose when you pay.',
@@ -249,7 +249,7 @@ describe('HomeFaqAccordion', () => {
     ]);
   });
 
-  it('formats the Pro prices for the locale of the build', async () => {
+  it('formats the Team prices for the locale of the build', async () => {
     const fixture: ComponentFixture<HomeFaqAccordion> = await accordionIn('fr');
     const answer: string = answerText(items(fixture)[4] ?? document.body);
 

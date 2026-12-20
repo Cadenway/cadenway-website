@@ -81,7 +81,7 @@ export interface PlanCardLine {
  * @description
  * The interactive part of the pricing section (mockup `Vitrine.dc.html`, `#tarifs`): the section's
  * `h2` and lede, the Monthly / Yearly switch (`role="group"`, `aria-pressed` buttons) and the three
- * plan cards, Pro highlighted with the seat calculator.
+ * plan cards, Team highlighted with the seat calculator.
  *
  * Every name, price and limit comes from `PLAN_CATALOG`; the totals come from `quoteSeats`. The
  * component owns two signals, the billing interval (yearly first) and the seat count (12 first),
@@ -89,7 +89,7 @@ export interface PlanCardLine {
  * only, ↑ ↓ one member, the buttons named "Remove a member" and "Add a member", every value kept
  * within 1 to 5,000; an emptied field returns to one member. The total under it is a polite live
  * region described by the field. Amounts use Angular's currency format of the build's locale.
- * "Create a workspace" and "Upgrade to Pro" open the web application's sign-up screen; "Contact
+ * "Create a workspace" and "Upgrade to Team" open the web application's sign-up screen; "Contact
  * the team" leads to the help page until the contact form lives there.
  */
 @Component({
@@ -159,7 +159,7 @@ export class HomePricingPlans {
    * Property team
    *
    * @description
-   * The self-service plan (Pro).
+   * The self-service plan (Team).
    *
    * @type {PlanOffer}
    * @readonly
@@ -170,7 +170,7 @@ export class HomePricingPlans {
    * Property enterprise
    *
    * @description
-   * The plan sold on quote (Business).
+   * The plan sold on quote (Enterprise).
    *
    * @type {PlanOffer}
    * @readonly
@@ -214,7 +214,7 @@ export class HomePricingPlans {
    * Property billing
    *
    * @description
-   * Billing interval the Pro card shows, yearly until the visitor picks Monthly.
+   * Billing interval the Team card shows, yearly until the visitor picks Monthly.
    *
    * @type {WritableSignal<PlanInterval>}
    * @readonly
@@ -238,7 +238,7 @@ export class HomePricingPlans {
    * Property lede
    *
    * @description
-   * Paragraph under the heading, naming the free plan, its member limit and the Pro plan.
+   * Paragraph under the heading, naming the free plan, its member limit and the Team plan.
    *
    * @type {string}
    * @readonly
@@ -260,7 +260,7 @@ export class HomePricingPlans {
    * Property freeMonths
    *
    * @description
-   * Months the yearly price saves on the Pro plan, shown beside the Yearly button.
+   * Months the yearly price saves on the Team plan, shown beside the Yearly button.
    *
    * @type {number}
    * @readonly
@@ -297,8 +297,8 @@ export class HomePricingPlans {
    * Property quote
    *
    * @description
-   * What the chosen seats cost on Pro for the chosen interval; `null` while the catalog has no
-   * Pro price for it.
+   * What the chosen seats cost on Team for the chosen interval; `null` while the catalog has no
+   * Team price for it.
    *
    * @type {Signal<SeatQuote | null>}
    * @readonly
@@ -312,7 +312,7 @@ export class HomePricingPlans {
    * Property teamPrice
    *
    * @description
-   * Pro price per member per month for the chosen interval ("€5" yearly, "€6" monthly).
+   * Team price per member per month for the chosen interval ("€5" yearly, "€6" monthly).
    *
    * @type {Signal<string>}
    * @readonly
@@ -328,7 +328,7 @@ export class HomePricingPlans {
    * Property teamBilled
    *
    * @description
-   * How the Pro price is charged for the chosen interval.
+   * How the Team price is charged for the chosen interval.
    *
    * @type {Signal<string>}
    * @readonly
@@ -466,7 +466,7 @@ export class HomePricingPlans {
    * Method freeMonthsOfTeam
    *
    * @description
-   * Months the yearly Pro price saves against the monthly one, zero without both prices.
+   * Months the yearly Team price saves against the monthly one, zero without both prices.
    *
    * @returns {number} Whole months saved.
    */

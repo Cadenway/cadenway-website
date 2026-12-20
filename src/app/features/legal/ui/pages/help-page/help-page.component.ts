@@ -11,7 +11,7 @@ import { LegalLayout } from '../../components/legal-layout/legal-layout.componen
  * @description
  * The help page of the `Legal.dc.html` artboard, inside the legal frame: the searchable frequently
  * asked questions, then the form that writes to Cadenway support (`#contact`, which the privacy
- * policy and the Business plan link to). An answer's "Write to support" brings the visitor to the
+ * policy and the Enterprise plan link to). An answer's "Write to support" brings the visitor to the
  * form.
  */
 @Component({

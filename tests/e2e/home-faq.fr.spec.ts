@@ -30,7 +30,10 @@ test.describe('without JavaScript', () => {
     await expect(faq.getByRole('link', { name: linkText })).toHaveAttribute('href', '/fr/help');
 
     await expect(faq.locator('cw-accordion-item h3 > button')).toHaveText([
-      fr('home.faq.free-plan.question').replace('{$INTERPOLATION}', 'Free'),
+      fr('home.faq.free-plan.question').replace(
+        '{$INTERPOLATION}',
+        fr('home.plan-catalog.free.name'),
+      ),
       fr('home.faq.seats.question'),
       fr('home.faq.import.question'),
       fr('home.faq.limits.question'),
@@ -79,7 +82,7 @@ test('a French question opens its answer and closes the open one', async ({ page
   await seats.click();
   await expect(seats).toHaveAttribute('aria-expanded', 'true');
   await expect(faq.locator('#home-faq-answer-seats')).toHaveText(
-    fr('home.faq.seats.answer').replace('{$INTERPOLATION}', 'Pro'),
+    fr('home.faq.seats.answer').replace('{$INTERPOLATION}', fr('home.plan-catalog.team.name')),
   );
   await expect(faq.locator('#home-faq-free-plan cw-accordion-content')).toHaveAttribute(
     'hidden',

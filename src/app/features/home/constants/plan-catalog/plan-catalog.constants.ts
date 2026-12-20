@@ -168,7 +168,7 @@ export interface PlanOffer {
    * Property name
    *
    * @description
-   * Display name of the plan, the same in every language.
+   * Display name of the plan, translated for the locale of the build.
    *
    * @type {string}
    * @readonly
@@ -228,11 +228,12 @@ export interface PlanOffer {
  *
  * @description
  * The plans of the public site, from the smallest to the largest, and the only place their display
- * names live. Keys, limits and prices come from the billing catalog of `cadenway-api-contracts`
+ * names live. The names are translated and match the web application's (`organization.plan.*`).
+ * Keys, limits and prices come from the billing catalog of `cadenway-api-contracts`
  * (`components/billing-plans.yaml`, example `AtelierNordCatalog`): Free (`free`) includes ten
- * members, 5 GB and 10,000 API calls a month; Pro (`team`) costs 6 EUR per member per month billed
+ * members, 5 GB and 10,000 API calls a month; Team (`team`) costs 6 EUR per member per month billed
  * monthly, or 60 EUR per member per year (shown as 5 EUR a month), with 100 GB and 500,000 API calls
- * a month; Business (`enterprise`) is sold on quote, with 1 TB and its API allowance set by
+ * a month; Enterprise (`enterprise`) is sold on quote, with 1 TB and its API allowance set by
  * contract. Every amount excludes taxes. The audit log retention is the one organization-service
  * enforces (`openapi/public/organizations.yaml`: 90 days, two years on `enterprise`), shorter than
  * the billing catalog's example (one year on `team`, unlimited on `enterprise`), so the site never
@@ -246,7 +247,7 @@ export interface PlanOffer {
 export const PLAN_CATALOG: Readonly<Record<PlanKey, PlanOffer>> = {
   free: {
     plan: 'free',
-    name: 'Free',
+    name: $localize`:@@home.plan-catalog.free.name:Free`,
     availability: 'included',
     limits: {
       seatLimit: 10,
@@ -259,7 +260,7 @@ export const PLAN_CATALOG: Readonly<Record<PlanKey, PlanOffer>> = {
   },
   team: {
     plan: 'team',
-    name: 'Pro',
+    name: $localize`:@@home.plan-catalog.team.name:Team`,
     availability: 'self-service',
     limits: {
       seatLimit: null,
@@ -282,7 +283,7 @@ export const PLAN_CATALOG: Readonly<Record<PlanKey, PlanOffer>> = {
   },
   enterprise: {
     plan: 'enterprise',
-    name: 'Business',
+    name: $localize`:@@home.plan-catalog.enterprise.name:Enterprise`,
     availability: 'contact-sales',
     limits: {
       seatLimit: null,
