@@ -11,6 +11,7 @@ import {
   viewChild,
   type WritableSignal,
 } from '@angular/core';
+import { Router } from '@angular/router';
 import {
   CwAccordion,
   CwAccordionContent,
@@ -60,6 +61,10 @@ const SCROLL_SETTLE_MS: number = 150;
  * fragment: a text fragment's match is then in view and stays open, and only answers below the
  * viewport close, which moves nothing on screen. A visitor who opens or closes a question before
  * that moment keeps the state they chose.
+ *
+ * A page the router renders in the browser, after another page of the site, has none of these
+ * needs: it starts with the first answer and the one the address names, which also keeps the height
+ * of the page a visitor comes back to with a history step.
  *
  * From then on one question is open at a time: opening a question closes the others, and a second
  * click closes it. The brick keeps a closed answer `hidden="until-found"` where the browser
@@ -159,18 +164,35 @@ export class HomeFaqAccordion {
   private chosen: boolean = false;
 
   /**
+   * Property prerendered
+   *
+   * @description
+   * Whether the component is part of the first page load, prerendered or hydrating, rather than of
+   * a page the router renders in the browser after another one.
+   *
+   * @type {boolean}
+   * @readonly
+   */
+  private readonly prerendered: boolean =
+    !inject(Router).lastSuccessfulNavigation()?.previousNavigation;
+
+  /**
    * Property openEntries
    *
    * @description
-   * The open questions: all of them in the prerendered page, then at most the ones the visitor may
-   * be reading, then the single question the visitor opened.
+   * The open questions: all of them in the prerendered page, or the ones a page rendered in the
+   * browser starts with, then at most the ones the visitor may be reading, then the single question
+   * the visitor opened.
    *
    * @type {WritableSignal<string[]>}
    * @readonly
    */
-  protected readonly openEntries: WritableSignal<string[]> = signal<string[]>([
-    ...HOME_FAQ_ENTRIES,
-  ]);
+  protected readonly openEntries: WritableSignal<string[]> = signal<string[]>(
+    HOME_FAQ_ENTRIES.filter(
+      (entry: HomeFaqEntryId, index: number) =>
+        this.prerendered || index === 0 || entry === this.named(),
+    ),
+  );
 
   /**
    * Property accordion
@@ -366,21 +388,36 @@ export class HomeFaqAccordion {
    * Method collapse
    *
    * @description
-   * Closes, once, every answer but the first, the one the address's fragment names and those not
-   * entirely below the viewport. Does nothing after a choice of the visitor or outside a browser.
+   * Closes, once, every open answer but the first, the one the address's fragment names and those
+   * not entirely below the viewport. Does nothing after a choice of the visitor or outside a
+   * browser.
    */
   private collapse(): void {
     const window: Window | null = this.browser.window;
     if (this.chosen || window === null) return;
-    const named: string | undefined = /^#home-faq-(?:question-|answer-)?([a-z-]+)$/u.exec(
-      window.location.hash,
-    )?.[1];
-    this.openEntries.set(
-      HOME_FAQ_ENTRIES.filter(
-        (entry: HomeFaqEntryId, index: number) =>
-          index === 0 || entry === named || !this.isBelowViewport(entry, window.innerHeight),
+    const named: string | undefined = this.named();
+    this.openEntries.update((open: string[]) =>
+      open.filter(
+        (entry: string) =>
+          entry === HOME_FAQ_ENTRIES[0] ||
+          entry === named ||
+          !this.isBelowViewport(entry, window.innerHeight),
       ),
     );
+  }
+
+  /**
+   * Method named
+   *
+   * @description
+   * Reads the question the address's fragment names, by its item, question or answer id.
+   *
+   * @returns {string | undefined} The question, `undefined` without one or outside a browser.
+   */
+  private named(): string | undefined {
+    return /^#home-faq-(?:question-|answer-)?([a-z-]+)$/u.exec(
+      this.browser.window?.location.hash ?? '',
+    )?.[1];
   }
 
   /**
@@ -389,11 +426,11 @@ export class HomeFaqAccordion {
    * @description
    * Whether the answer of a question starts below the bottom of the viewport.
    *
-   * @param {HomeFaqEntryId} entry - The question.
+   * @param {string} entry - The question.
    * @param {number} viewportHeight - Height of the viewport, in CSS pixels.
    * @returns {boolean} True when the whole answer is below the viewport.
    */
-  private isBelowViewport(entry: HomeFaqEntryId, viewportHeight: number): boolean {
+  private isBelowViewport(entry: string, viewportHeight: number): boolean {
     const answer: Element | null = this.host.nativeElement.querySelector(
       `#home-faq-${entry} cw-accordion-content`,
     );

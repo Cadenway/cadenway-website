@@ -43,6 +43,8 @@ The page follows the order of the `cw-website-sections` skill. Every section obe
   tabs or the steps of the task, stays outside the `@defer` block and hydrates with its section:
   Angular replays a click on a dehydrated block only when that click starts its hydration, and drops
   one that lands while a viewport trigger's hydration is in flight.
+  So does a link to another section of the page: in a `hydrate never` block the browser follows it by
+  itself, before the router has stored the position the visitor comes back to.
 - **Drawn screens.** The application is shown as drawings made of its own bricks, never as captures:
   they follow the theme and the language. A drawing has a fixed size and `HomeDrawing`
   (`ui/components/drawing`) scales it like a picture, hidden from assistive technologies and out of
@@ -75,6 +77,8 @@ The page follows the order of the `cw-website-sections` skill. Every section obe
   drawings render. `ArrivalScroll`, a host directive of the page, holds the section or the position
   the visitor came for until the page is complete or the visitor scrolls, clicks or types. A
   section drawn after the router looked for it (`#compare`) takes the focus as it appears.
+  The questions then start with the first answer open, as they stood, so the page has the same height
+  when the visitor comes back.
 
 ## Invariants
 

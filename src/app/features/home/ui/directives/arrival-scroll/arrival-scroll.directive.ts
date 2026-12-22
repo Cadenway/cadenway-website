@@ -86,7 +86,8 @@ export class ArrivalScroll {
    */
   public constructor() {
     const router: Router = inject(Router);
-    if (!router.navigated) return;
+    // `router.navigated` is already true here on a first load: the shell creates the page afterwards.
+    if (!router.lastSuccessfulNavigation()?.previousNavigation) return;
     const arrival: Subscription = router.events
       .pipe(
         filter((event: RouterEvent): event is Scroll => event instanceof Scroll),
@@ -113,7 +114,9 @@ export class ArrivalScroll {
   private hold(arrival: Scroll): void {
     const view: (Window & typeof globalThis) | null = this.browser.window as
       (Window & typeof globalThis) | null;
-    const { position, anchor }: Scroll = arrival;
+    // A history step to an entry older than this document has no stored position at all.
+    const position: Scroll['position'] = arrival.position ?? null;
+    const anchor: Scroll['anchor'] = arrival.anchor;
     if (view === null || typeof view.ResizeObserver !== 'function') return;
     if (position === null && anchor === null) return;
 

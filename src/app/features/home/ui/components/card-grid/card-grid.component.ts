@@ -101,15 +101,19 @@ export class HomeCardGrid {
    * Method reveal
    *
    * @description
-   * Scrolls the row to the card whose content takes the focus, while the row scrolls.
+   * Scrolls the row to the card whose content takes the focus from the keyboard, while the row
+   * scrolls. A press focuses a link too, but moving the card then would take the link away from
+   * under the pointer before the click.
    *
    * @param {FocusEvent} event - Focus event from the row or from one of its cards.
    */
   protected reveal(event: FocusEvent): void {
-    if (!this.scrolls()) return;
     const target: EventTarget | null = event.target;
+    if (!this.scrolls() || !(target instanceof Element) || !target.matches(':focus-visible')) {
+      return;
+    }
     Array.from(this.host.nativeElement.children)
-      .find((cell: Element): boolean => cell.contains(target as Node | null))
+      .find((cell: Element): boolean => cell.contains(target))
       ?.scrollIntoView({ block: 'nearest', inline: 'start' });
   }
 

@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, signal } from '@angular/core';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { type Event as RouterEvent, NavigationEnd, Router, Scroll } from '@angular/router';
 import { Subject } from 'rxjs';
@@ -33,23 +33,36 @@ describe('ArrivalScroll', () => {
    * @description
    * Renders the page and lets the router scroll to its target.
    *
-   * @param {[number, number] | null} position - Position a history step returns to.
+   * @param {[number, number] | null | undefined} position - Position a history step returns to,
+   * `undefined` when the router has none for that entry.
    * @param {string | null} anchor - Fragment of the link followed.
    * @param {boolean} navigated - Whether another page of the site was shown before.
    * @returns {Promise<ComponentFixture<Host>>} The rendered page.
    */
   async function arrive(
-    position: [number, number] | null,
+    position: [number, number] | null | undefined,
     anchor: string | null,
     navigated: boolean = true,
   ): Promise<ComponentFixture<Host>> {
     TestBed.configureTestingModule({
-      providers: [{ provide: Router, useValue: { navigated, events } }],
+      providers: [
+        {
+          provide: Router,
+          useValue: {
+            events,
+            // The router has navigated by the time the page exists, on a first load too.
+            navigated: true,
+            lastSuccessfulNavigation: signal({ previousNavigation: navigated ? {} : null }),
+          },
+        },
+      ],
     });
     const fixture: ComponentFixture<Host> = TestBed.createComponent(Host);
     document.body.append(fixture.nativeElement as HTMLElement);
     await fixture.whenStable();
-    events.next(new Scroll(new NavigationEnd(2, '/', '/'), position, anchor));
+    events.next(
+      new Scroll(new NavigationEnd(2, '/', '/'), position as [number, number] | null, anchor),
+    );
     return fixture;
   }
 
@@ -150,6 +163,15 @@ describe('ArrivalScroll', () => {
 
     expect(scrollTo).toHaveBeenCalledExactlyOnceWith({ left: 0, top: 9000, behavior: 'instant' });
     expect(scrollIntoView).not.toHaveBeenCalled();
+  });
+
+  it('returns to the section of a history entry the router has no position for', async () => {
+    await arrive(undefined, 'pricing');
+
+    grow?.();
+
+    expect(scrollIntoView).toHaveBeenCalledExactlyOnceWith({ behavior: 'instant' });
+    expect(scrollTo).not.toHaveBeenCalled();
   });
 
   it.each(['wheel', 'touchstart', 'pointerdown', 'keydown', 'click'])(

@@ -52,6 +52,34 @@ test.describe('on a phone', () => {
   }
 });
 
+test.describe('on a phone, with a finger', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+
+  test('tapping the link of a card that only peeks into view follows it', async ({ page }) => {
+    await page.goto('./');
+    await page.waitForLoadState('networkidle');
+    const link = page
+      .locator('section#templates')
+      .getByRole('link', { name: 'Start from this template: Marketing' });
+    // The sign-up page belongs to the web application: count the click instead of leaving.
+    await link.evaluate((anchor: HTMLElement) => {
+      anchor.scrollIntoView({ behavior: 'instant', block: 'center', inline: 'nearest' });
+      anchor.closest('cw-home-card-grid')?.scrollTo({ left: 0, behavior: 'instant' });
+      anchor.addEventListener('click', (event) => {
+        event.preventDefault();
+        anchor.dataset['followed'] = 'true';
+      });
+    });
+    const box = await link.boundingBox();
+    expect(box?.x ?? 390).toBeLessThan(380);
+    expect((box?.x ?? 0) + (box?.width ?? 0)).toBeGreaterThan(390);
+
+    await page.touchscreen.tap((box?.x ?? 0) + 4, (box?.y ?? 0) + (box?.height ?? 0) / 2);
+
+    await expect(link).toHaveAttribute('data-followed', 'true');
+  });
+});
+
 test.describe('on a phone, from the keyboard', () => {
   test.use({ viewport: { width: 390, height: 844 } });
 

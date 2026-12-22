@@ -38,7 +38,7 @@
       <div class="group/drawing min-[760px]:col-span-6 min-[900px]:col-span-3" cwInView>
         @defer (hydrate never) {
           <cw-home-detail-card>
-            <cw-home-drawing drawing [width]="512" [height]="276" [narrowWidth]="356"
+            <cw-home-drawing drawing [width]="512" [height]="276" [narrowWidth]="392"
               ><cw-home-goal-progress
             /></cw-home-drawing>
             <h3 i18n="@@home.platform.goals.title">Goals linked to tasks</h3>
@@ -95,7 +95,7 @@
               class="min-[760px]:max-[900px]:*:[--drawing-fit:var(--drawing-narrow)]"
               [width]="460"
               [height]="302"
-              [narrowWidth]="356"
+              [narrowWidth]="376"
               ><cw-home-automation-rules
             /></cw-home-drawing>
             <h3 i18n="@@home.platform.rules.title">Rules for repeated steps</h3>
@@ -119,20 +119,18 @@
         }
       </div>
     </cw-home-card-grid>
-    @defer (hydrate never) {
-      <p class="mt-16 flex justify-center">
-        <a
-          class="group/link inline-flex items-center gap-2 rounded-sm text-[15px] font-semibold focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-canvas focus-visible:outline-none max-[760px]:min-h-11"
-          routerLink="/"
-          fragment="compare"
-          ><span i18n="@@home.platform.compare">Compare with Linear and ClickUp</span
-          ><ng-icon
-            name="phosphorArrowRightBold"
-            size="14px"
-            class="shrink-0 text-primary transition-transform duration-250 ease-snap group-hover/link:translate-x-0.75 motion-reduce:transition-none"
-            aria-hidden="true"
-        /></a>
-      </p>
-    }
+    <p class="mt-16 flex justify-center">
+      <a
+        class="group/link inline-flex items-center gap-2 rounded-sm text-[15px] font-semibold focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-canvas focus-visible:outline-none max-[760px]:min-h-11"
+        routerLink="/"
+        fragment="compare"
+        ><span i18n="@@home.platform.compare">Compare with Linear and ClickUp</span
+        ><ng-icon
+          name="phosphorArrowRightBold"
+          size="14px"
+          class="shrink-0 text-primary transition-transform duration-250 ease-snap group-hover/link:translate-x-0.75 motion-reduce:transition-none"
+          aria-hidden="true"
+      /></a>
+    </p>
   </div>
 </section>

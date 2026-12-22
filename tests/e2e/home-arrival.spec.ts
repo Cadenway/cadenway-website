@@ -200,10 +200,47 @@ for (const { name, viewport, touch } of SIZES) {
       expect(Math.abs((await page.evaluate(() => window.scrollY)) - left)).toBeLessThanOrEqual(1);
     });
 
+    test('going back from a link of the footer returns to the footer', async ({ page }) => {
+      await page.goto('./');
+      await page.waitForLoadState('networkidle');
+      const link = page.getByRole('contentinfo').getByRole('link', { name: 'Help', exact: true });
+      await link.scrollIntoViewIfNeeded();
+      await pageComplete(page);
+      const left: number = (await link.boundingBox())?.y ?? -1;
+      await link.click();
+      await expect(page).toHaveURL(/\/en\/help$/u);
+
+      await page.goBack();
+
+      await expect(page).toHaveURL(/\/en\/$/u);
+      await pageComplete(page);
+      expect(Math.abs(((await link.boundingBox())?.y ?? -1) - left)).toBeLessThanOrEqual(1);
+    });
+
+    test('the first section link of a page load is not held in place afterwards', async ({
+      page,
+    }) => {
+      await page.goto('./');
+      await page.waitForLoadState('networkidle');
+      await followSectionLink(page, 'header', 'Pricing');
+      await expect(page).toHaveURL(/\/en\/#pricing$/u);
+      await expect.poll(async () => Math.abs(await sectionTop(page, 'pricing'))).toBeLessThan(2);
+
+      await grow(page);
+
+      expect(await sectionTop(page, 'pricing')).toBeGreaterThan(400);
+    });
+
     test('a visitor who scrolls after arriving is not pulled back', async ({ page }) => {
+      // The page lets go by itself after `ARRIVAL_HOLD_MS`, 5 s. Without that limit, the checks
+      // below only pass because the visitor scrolled, however slow the machine is.
+      await page.addInitScript(() => {
+        const schedule = window.setTimeout.bind(window);
+        window.setTimeout = ((handler: () => void, delay?: number) =>
+          delay === 5_000 ? 0 : schedule(handler, delay)) as typeof window.setTimeout;
+      });
       await page.goto('./help');
       await page.waitForLoadState('networkidle');
-      const arrived: number = Date.now();
       await followSectionLink(page, 'footer', 'Pricing');
       await pageComplete(page);
 
@@ -226,7 +263,32 @@ for (const { name, viewport, touch } of SIZES) {
 
       // The new block pushes the section further down, and the page does not scroll after it.
       expect(await sectionTop(page, 'pricing')).toBeGreaterThan(chosen + 400);
-      expect(Date.now() - arrived, 'checked while the hold would still run').toBeLessThan(5_000);
+    });
+
+    test.describe('with reduced motion', () => {
+      test.use({ reducedMotion: 'reduce' });
+
+      test('going back after the comparison link returns to that link', async ({ page }) => {
+        await page.goto('./');
+        await page.waitForLoadState('networkidle');
+        const link = page.getByRole('link', { name: 'Compare with Linear and ClickUp' });
+        await link.scrollIntoViewIfNeeded();
+        await pageComplete(page);
+        const left: number = await page.evaluate(() => window.scrollY);
+
+        await link.click();
+        await expect(page).toHaveURL(/\/en\/#compare$/u);
+        await expect
+          .poll(async () => Math.abs(await sectionTop(page, 'compare')))
+          .toBeLessThanOrEqual(1);
+
+        await page.goBack();
+
+        await expect(page).toHaveURL(/\/en\/$/u);
+        await expect
+          .poll(async () => Math.abs((await page.evaluate(() => window.scrollY)) - left))
+          .toBeLessThanOrEqual(1);
+      });
     });
   });
 }

@@ -133,6 +133,23 @@ describe('HomeViewsTabs', () => {
     expect(fixture.componentInstance.selected()).toBe('board');
   });
 
+  it('selects the tab of a replayed key, whose default action can no longer be prevented', async () => {
+    const event: KeyboardEvent = new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true });
+    Object.defineProperties(event, {
+      eventPhase: { value: 101 },
+      preventDefault: {
+        value: (): void => {
+          throw new Error('`preventDefault` called during event replay.');
+        },
+      },
+    });
+
+    tabs()[0].dispatchEvent(event);
+    await fixture.whenStable();
+
+    expect(fixture.componentInstance.selected()).toBe('gantt');
+  });
+
   it('keeps the focus where the visitor has moved it before a replayed key', async () => {
     const elsewhere: HTMLButtonElement = document.createElement('button');
     document.body.appendChild(elsewhere);

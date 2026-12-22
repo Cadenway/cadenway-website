@@ -13,7 +13,7 @@ import { AUTOMATION_RULES, type AutomationRule } from './automation-rules.consta
  * Component HomeAutomationRules
  *
  * @description
- * Picture of the automations of a workspace, 460 px wide and 356 px wide on a phone. The rules
+ * Picture of the automations of a workspace, 460 px wide and 376 px wide on a phone. The rules
  * arrive one after the other once in view.
  */
 @Component({
@@ -22,7 +22,7 @@ import { AUTOMATION_RULES, type AutomationRule } from './automation-rules.consta
   providers: [provideIcons({ phosphorBellBold, phosphorFlagBold, phosphorUserPlusBold })],
   host: {
     class:
-      'flex w-115 flex-col gap-4 rounded-xl border border-border bg-popover p-5 text-popover-foreground max-[900px]:w-89',
+      'flex w-115 flex-col gap-4 rounded-xl border border-border bg-popover p-5 text-popover-foreground max-[900px]:w-94',
   },
   templateUrl: './automation-rules.component.html',
 })

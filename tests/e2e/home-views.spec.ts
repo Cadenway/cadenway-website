@@ -1,6 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 
-import { expectClickBeforeScriptsReplayed } from './hydration';
+import { expectClickBeforeScriptsReplayed, holdScripts } from './hydration';
 
 const ROLES = ['Development', 'Product', 'Team lead'] as const;
 
@@ -92,6 +92,30 @@ test('a click on a role before the scripts run is replayed once', async ({ page 
     value: 'true',
   });
   await expectView(page, 1);
+});
+
+test('an arrow key pressed on a role before the scripts run is replayed once', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('console', (message) => {
+    if (message.type() === 'error') errors.push(message.text());
+  });
+  page.on('pageerror', (error) => errors.push(error.message));
+  const scripts = await holdScripts(page);
+  await page.goto('./', { waitUntil: 'commit' });
+  const tabs = page.locator('section#views').getByRole('tab');
+  await tabs.first().waitFor({ state: 'attached' });
+  await page.waitForFunction(
+    () => (window as unknown as { _ejsas?: Record<string, unknown> })._ejsas !== undefined,
+  );
+
+  await tabs.first().focus();
+  await page.keyboard.press('ArrowRight');
+  await expectView(page, 0);
+  scripts.release();
+
+  await expectView(page, 1);
+  await expect(tabs.nth(1)).toBeFocused();
+  expect(errors).toEqual([]);
 });
 
 test.describe('on a phone', () => {

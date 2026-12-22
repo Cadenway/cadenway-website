@@ -1,6 +1,15 @@
 import { Component } from '@angular/core';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
-import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+  type Mock,
+  type MockInstance,
+} from 'vitest';
 
 import { HomeCardGrid } from './card-grid.component';
 
@@ -95,25 +104,36 @@ describe('HomeCardGrid', () => {
     expect(row.hasAttribute('tabindex')).toBe(false);
   });
 
-  it('brings the whole card of a focused link into view while the row scrolls', async () => {
+  it('brings the whole card of a link focused from the keyboard into view while the row scrolls', async () => {
     const fixture: ComponentFixture<Host> = TestBed.createComponent(Host);
+    document.body.append(fixture.nativeElement as HTMLElement);
     await fixture.whenStable();
     const row: HTMLElement = (fixture.nativeElement as HTMLElement)
       .firstElementChild as HTMLElement;
     const card: Element = row.children[1];
     const scrollIntoView: Mock<Element['scrollIntoView']> = vi.fn<Element['scrollIntoView']>();
     card.scrollIntoView = scrollIntoView;
-    const focus: () => void = (): void => {
-      card.firstElementChild?.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+    const link: HTMLAnchorElement = card.firstElementChild as HTMLAnchorElement;
+    const keyboard: MockInstance<Element['matches']> = vi.spyOn(link, 'matches');
+    const focus: (visible: boolean) => void = (visible: boolean): void => {
+      keyboard.mockImplementation(
+        (selector: string): boolean => selector === ':focus-visible' && visible,
+      );
+      link.blur();
+      link.focus();
     };
 
-    focus();
+    focus(true);
     expect(scrollIntoView).not.toHaveBeenCalled();
 
     vi.spyOn(row, 'clientWidth', 'get').mockReturnValue(390);
     vi.spyOn(row, 'scrollWidth', 'get').mockReturnValue(900);
     resize?.();
-    focus();
+    // A press focuses the link as well: the card must stay under the pointer until the click.
+    focus(false);
+    expect(scrollIntoView).not.toHaveBeenCalled();
+
+    focus(true);
     expect(scrollIntoView).toHaveBeenCalledExactlyOnceWith({ block: 'nearest', inline: 'start' });
   });
 });

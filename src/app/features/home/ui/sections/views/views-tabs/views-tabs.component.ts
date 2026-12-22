@@ -19,6 +19,17 @@ import {
 import { HOME_VIEWS, type HomeView, type HomeViewKey, homeViewLabelId } from '../views.constants';
 
 /**
+ * Constant REPLAY_PHASE
+ *
+ * @description
+ * `eventPhase` Angular gives an event it replays after hydration. Calling `preventDefault` on such
+ * an event throws, since the browser has long finished with it.
+ *
+ * @type {number}
+ */
+const REPLAY_PHASE: number = 101;
+
+/**
  * Component HomeViewsTabs
  *
  * @description
@@ -114,7 +125,8 @@ export class HomeViewsTabs {
    *
    * @description
    * Selects the tab a key points to and moves the focus to it. A key pressed before the page
-   * hydrated is replayed later: the focus then stays where the visitor has moved it since.
+   * hydrated is replayed later: the focus then stays where the visitor has moved it since, and the
+   * browser's own action, already done, can no longer be prevented.
    *
    * @param {KeyboardEvent} event - The key pressed on a tab.
    */
@@ -132,7 +144,7 @@ export class HomeViewsTabs {
     };
     const target: number | undefined = targets[event.key];
     if (target === undefined) return;
-    event.preventDefault();
+    if (event.eventPhase !== REPLAY_PHASE) event.preventDefault();
     this.selected.set(this.views[target].key);
     const host: HTMLElement = this.host.nativeElement;
     if (host.contains(host.ownerDocument.activeElement)) {

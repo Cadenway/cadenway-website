@@ -22,7 +22,7 @@ import {
  *
  * @description
  * Picture of a goal and its key results, one of them counted from the tasks of a list. It is 512 px
- * wide, and 356 px wide on a phone. Its progress bars fill once in view.
+ * wide, and 392 px wide on a phone. Its progress bars fill once in view.
  */
 @Component({
   selector: 'cw-home-goal-progress',
@@ -37,7 +37,7 @@ import {
   ],
   host: {
     class:
-      'block w-lg overflow-hidden rounded-xl border border-border bg-card text-foreground max-[760px]:w-89',
+      'block w-lg overflow-hidden rounded-xl border border-border bg-card text-foreground max-[760px]:w-98',
   },
   templateUrl: './goal-progress.component.html',
 })

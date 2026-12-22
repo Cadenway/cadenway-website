@@ -1,7 +1,8 @@
 import { registerLocaleData } from '@angular/common';
 import localeFr from '@angular/common/locales/fr';
-import { LOCALE_ID } from '@angular/core';
+import { LOCALE_ID, signal } from '@angular/core';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
+import { Router } from '@angular/router';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { HomeFaqAccordion } from './faq-accordion.component';
@@ -182,6 +183,29 @@ describe('HomeFaqAccordion', () => {
       'a closed answer is searchable until found, or inert where the browser cannot search it',
     ).toBe(true);
   });
+
+  it.each([
+    { hash: '', open: [0] },
+    { hash: '#home-faq-cancel', open: [0, 9] },
+  ])(
+    'starts with the first answer and the one the address names after another page ("$hash")',
+    async ({ hash, open }: { hash: string; open: number[] }) => {
+      window.location.hash = hash;
+      TestBed.configureTestingModule({
+        providers: [
+          {
+            provide: Router,
+            useValue: { lastSuccessfulNavigation: signal({ previousNavigation: {} }) },
+          },
+        ],
+      });
+      const fixture: ComponentFixture<HomeFaqAccordion> = await accordionIn();
+      expect(openIndexes(fixture)).toEqual(open);
+
+      await settled(fixture);
+      expect(openIndexes(fixture)).toEqual(open);
+    },
+  );
 
   it('opens one answer at a time and closes it on a second click', async () => {
     vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue(
