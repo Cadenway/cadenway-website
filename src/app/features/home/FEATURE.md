@@ -70,7 +70,10 @@ The page follows the order of the `cw-website-sections` skill. Every section obe
   state keeps the same buttons and a version line of reserved height, so nothing shifts. Its links
   block has both `hydrate on viewport` and `on viewport` on the section: a page the router renders
   in the browser (back from Help) would otherwise create the block on idle and read the feed for a
-  visitor who never scrolls to it.
+  visitor who never scrolls to it. Its placeholder keeps the height of the block meanwhile.
+- **Arrival.** A page the router renders in the browser grows for a moment, while its deferred
+  drawings render. `ArrivalScroll`, a host directive of the page, holds the section or the position
+  the visitor came for until the page is complete or the visitor scrolls, clicks or types.
 
 ## Invariants
 

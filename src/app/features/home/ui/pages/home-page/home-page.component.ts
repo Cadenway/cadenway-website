@@ -1,6 +1,7 @@
 import { Component, inject } from '@angular/core';
 
 import { PageMetadata } from '@core/seo';
+import { ArrivalScroll } from '../../directives/arrival-scroll/arrival-scroll.directive';
 import { HomeClosing } from '../../sections/closing/closing.component';
 import { HomeDownload } from '../../sections/download/download.component';
 import { HomeFaq } from '../../sections/faq/faq.component';
@@ -20,7 +21,8 @@ import { HomeViews } from '../../sections/views/views.component';
  *
  * @description
  * The public landing page, inside the site shell that carries the navigation: its sections in page
- * order, starting with the hero.
+ * order, starting with the hero. `ArrivalScroll` keeps a visitor coming from another page on the
+ * section they asked for while the drawings render.
  */
 @Component({
   selector: 'cw-home-page',
@@ -39,6 +41,7 @@ import { HomeViews } from '../../sections/views/views.component';
     HomeNews,
     HomeClosing,
   ],
+  hostDirectives: [ArrivalScroll],
   templateUrl: './home-page.component.html',
 })
 export class HomePage {

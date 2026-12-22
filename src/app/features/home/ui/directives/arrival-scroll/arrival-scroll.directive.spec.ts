@@ -1,0 +1,176 @@
+import { Component } from '@angular/core';
+import { TestBed, type ComponentFixture } from '@angular/core/testing';
+import { type Event as RouterEvent, NavigationEnd, Router, Scroll } from '@angular/router';
+import { Subject } from 'rxjs';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { ARRIVAL_HOLD_MS } from './arrival-scroll.constants';
+import { ArrivalScroll } from './arrival-scroll.directive';
+
+/**
+ * Component Host
+ *
+ * @description
+ * A page with one section, as the home page.
+ */
+@Component({
+  imports: [ArrivalScroll],
+  template: '<main cwArrivalScroll><section id="pricing"></section></main>',
+})
+class Host {}
+
+describe('ArrivalScroll', () => {
+  let grow: (() => void) | undefined;
+  let disconnect: ReturnType<typeof vi.fn>;
+  let scrollIntoView: ReturnType<typeof vi.fn>;
+  let scrollTo: ReturnType<typeof vi.fn>;
+  let events: Subject<RouterEvent>;
+
+  /**
+   * Function arrive
+   *
+   * @description
+   * Renders the page and lets the router scroll to its target.
+   *
+   * @param {[number, number] | null} position - Position a history step returns to.
+   * @param {string | null} anchor - Fragment of the link followed.
+   * @param {boolean} navigated - Whether another page of the site was shown before.
+   * @returns {Promise<ComponentFixture<Host>>} The rendered page.
+   */
+  async function arrive(
+    position: [number, number] | null,
+    anchor: string | null,
+    navigated: boolean = true,
+  ): Promise<ComponentFixture<Host>> {
+    TestBed.configureTestingModule({
+      providers: [{ provide: Router, useValue: { navigated, events } }],
+    });
+    const fixture: ComponentFixture<Host> = TestBed.createComponent(Host);
+    document.body.append(fixture.nativeElement as HTMLElement);
+    await fixture.whenStable();
+    events.next(new Scroll(new NavigationEnd(2, '/', '/'), position, anchor));
+    return fixture;
+  }
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    grow = undefined;
+    events = new Subject<RouterEvent>();
+    disconnect = vi.fn();
+    scrollIntoView = vi.fn();
+    scrollTo = vi.fn();
+    vi.stubGlobal('scrollTo', scrollTo);
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        // #region Properties
+        /**
+         * Property disconnect
+         *
+         * @description
+         * Stops the observer.
+         *
+         * @type {ReturnType<typeof vi.fn>}
+         * @readonly
+         */
+        public readonly disconnect: ReturnType<typeof vi.fn> = disconnect;
+
+        /**
+         * Property observe
+         *
+         * @description
+         * Starts the observer.
+         *
+         * @type {ReturnType<typeof vi.fn>}
+         * @readonly
+         */
+        public readonly observe: ReturnType<typeof vi.fn> = vi.fn();
+        // #endregion
+
+        // #region Constructor
+        /**
+         * Constructor
+         *
+         * @description
+         * Keeps the callback for the test.
+         *
+         * @constructor
+         *
+         * @param {() => void} callback - Callback of the directive.
+         */
+        public constructor(callback: () => void) {
+          grow = callback;
+        }
+        // #endregion
+      },
+    );
+    // jsdom has no `scrollIntoView`.
+    Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', {
+      configurable: true,
+      value: scrollIntoView,
+    });
+  });
+
+  afterEach(() => {
+    TestBed.resetTestingModule();
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+    Reflect.deleteProperty(HTMLElement.prototype, 'scrollIntoView');
+  });
+
+  it('returns to the section of the link each time the page grows', async () => {
+    await arrive(null, 'pricing');
+
+    grow?.();
+    grow?.();
+
+    expect(scrollIntoView).toHaveBeenCalledTimes(2);
+    expect(scrollIntoView).toHaveBeenLastCalledWith({ behavior: 'instant' });
+    expect(scrollIntoView.mock.contexts[0]).toBe(document.getElementById('pricing'));
+  });
+
+  it('returns to the position a history step goes back to', async () => {
+    await arrive([0, 9000], null);
+
+    grow?.();
+
+    expect(scrollTo).toHaveBeenCalledExactlyOnceWith({ left: 0, top: 9000, behavior: 'instant' });
+    expect(scrollIntoView).not.toHaveBeenCalled();
+  });
+
+  it.each(['wheel', 'touchstart', 'pointerdown', 'keydown', 'click'])(
+    'lets go when the visitor takes over with %s',
+    async (type: string) => {
+      await arrive(null, 'pricing');
+      expect(disconnect).not.toHaveBeenCalled();
+
+      window.dispatchEvent(new Event(type));
+
+      expect(disconnect).toHaveBeenCalledOnce();
+    },
+  );
+
+  it('lets go after a few seconds, and when the page closes', async () => {
+    const fixture: ComponentFixture<Host> = await arrive(null, 'pricing');
+
+    vi.advanceTimersByTime(ARRIVAL_HOLD_MS - 1);
+    expect(disconnect).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1);
+    expect(disconnect).toHaveBeenCalledOnce();
+
+    fixture.destroy();
+    expect(disconnect).toHaveBeenCalledTimes(2);
+  });
+
+  it('leaves the first page load, a page opened at its top and later links alone', async () => {
+    await arrive(null, 'pricing', false);
+    expect(grow).toBeUndefined();
+
+    TestBed.resetTestingModule();
+    await arrive(null, null);
+    expect(grow).toBeUndefined();
+
+    events.next(new Scroll(new NavigationEnd(3, '/#pricing', '/#pricing'), null, 'pricing'));
+    expect(grow).toBeUndefined();
+  });
+});
