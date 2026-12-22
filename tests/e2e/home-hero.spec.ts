@@ -1,6 +1,4 @@
-import { expect, test } from '@playwright/test';
-
-import { expectEarlyClickAppliedOnce } from './hydration';
+import { devices, expect, test } from '@playwright/test';
 
 // The web application origin of the site under test: a local stack by default, the environment's
 // value (WEBAPP_ORIGIN of the container) when E2E_BASE_URL points at one.
@@ -9,7 +7,7 @@ const webappOrigin = process.env['E2E_WEBAPP_ORIGIN'] ?? 'http://app.cadenway.lo
 test.describe('without JavaScript', () => {
   test.use({ javaScriptEnabled: false });
 
-  test('the prerendered hero carries its copy, links, fine print and the window at rest', async ({
+  test('the prerendered hero carries its copy, links, fine print and the described board', async ({
     page,
   }) => {
     await page.goto('./');
@@ -19,98 +17,96 @@ test.describe('without JavaScript', () => {
       'Know where every task stands, without having to ask.',
     );
     await expect(hero).toHaveAttribute('aria-labelledby', 'home-hero-title');
-    await expect(hero.getByText('When someone changes a status, everyone sees it')).toBeVisible();
-    await expect(hero.getByRole('link', { name: 'Create a free workspace' })).toHaveAttribute(
+    await expect(
+      hero.getByText(
+        'Tasks, sprints, docs and goals in one place. When a status changes, the whole team sees it at once.',
+      ),
+    ).toBeVisible();
+    await expect(hero.getByRole('link', { name: /^Import/u })).toHaveAttribute(
+      'href',
+      '/en/#import',
+    );
+    await expect(hero.getByRole('link', { name: 'Download the app' })).toHaveAttribute(
+      'href',
+      '/en/#download',
+    );
+    await expect(hero.getByRole('link', { name: 'Start in the browser' })).toHaveAttribute(
       'href',
       `${webappOrigin}/en/signup`,
     );
-    await expect(hero.getByRole('link', { name: 'See the product' })).toHaveAttribute(
+    await expect(hero.getByText('Free for up to 10 members')).toBeVisible();
+    await expect(hero.getByRole('link', { name: 'Other platforms' })).toHaveAttribute(
       'href',
-      '/en/#views',
+      '/en/#download',
     );
     await expect(
-      hero.getByText(
-        'Free up to 10 members. Then €5 per member per month billed annually, or €6 billed monthly.',
-      ),
-    ).toBeVisible();
-    const figure = hero.locator('figure');
-    await expect(figure.locator('figcaption')).toHaveText(
-      'App preview: Inès, Hugo and Camille change statuses in sprint 14, and the list updates live.',
-    );
-    await expect(figure.getByRole('button', { name: 'Pause' })).toHaveAttribute(
-      'aria-pressed',
-      'false',
-    );
-    await expect(figure.getByText('Redesign the SSO sign-in screen')).toBeVisible();
+      hero.getByText(/Sprint 14 of the Atelier Nord team in the Board view/u),
+    ).toBeAttached();
+    const drawing = hero.locator('cw-home-drawing');
+    await expect(drawing).toBeVisible();
+    await expect(drawing).toHaveAttribute('aria-hidden', 'true');
+    await expect(drawing).toHaveAttribute('inert', '');
   });
 });
 
-test('the window replays a teammate change, and the pause button stops it', async ({ page }) => {
+for (const { system, device, call } of [
+  { system: 'Windows', device: devices['Desktop Chrome'], call: 'Download for Windows' },
+  {
+    system: 'macOS',
+    device: {
+      userAgent:
+        'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36',
+    },
+    call: 'Download for macOS',
+  },
+  { system: 'a phone', device: devices['iPhone 13'], call: 'Download the app' },
+]) {
+  test.describe(`on ${system}`, () => {
+    test.use({ userAgent: device.userAgent });
+
+    test('the hero and the final call name what the visitor can download', async ({ page }) => {
+      await page.goto('./');
+
+      for (const section of ['#top', '#start']) {
+        await expect(page.locator(`section${section} cw-home-desktop-call a`)).toHaveText(call);
+      }
+    });
+  });
+}
+
+test('the Other platforms link lands on the Download section', async ({ page }) => {
   await page.goto('./');
-  const figure = page.locator('section#top figure');
 
-  await expect(figure.getByText('Inès Roux').first()).toBeVisible({ timeout: 8_000 });
-  await expect(figure.getByText('moved CAD-475 to In testing')).toBeVisible({ timeout: 8_000 });
+  await page.locator('section#top').getByRole('link', { name: 'Other platforms' }).click();
 
-  const pause = figure.getByRole('button', { name: 'Pause' });
-  await pause.click();
-  const resume = figure.getByRole('button', { name: 'Resume the animation' });
-  await expect(resume).toHaveAttribute('aria-pressed', 'true');
-  const frozen = await figure.innerText();
-  await page.waitForTimeout(2_600);
-  expect(await figure.innerText()).toBe(frozen);
+  await expect(page).toHaveURL(/\/en\/#download$/u);
+  await expect(page.locator('#home-download-heading')).toBeInViewport();
+});
+
+test('the board lies back in perspective on a wide screen and is flat on a phone', async ({
+  page,
+}) => {
+  await page.goto('./');
+  const board = page.locator('section#top .site-tilt');
+  await expect(board).not.toHaveCSS('transform', 'none');
+
+  await page.setViewportSize({ width: 390, height: 844 });
+
+  await expect(board).toHaveCSS('transform', 'none');
+  await expect(board).toHaveCSS('animation-name', 'none');
 });
 
 test.describe('with reduced motion', () => {
   test.use({ reducedMotion: 'reduce' });
 
-  test('the window shows its settled state, with no control to play it', async ({ page }) => {
+  test('nothing in the hero moves', async ({ page }) => {
     await page.goto('./');
-    await page.waitForLoadState('networkidle');
-    const figure = page.locator('section#top figure');
 
-    await expect(figure.getByText('moved CAD-488 to In progress')).toBeVisible();
-    await expect(figure.getByText('3 min ago')).toHaveCount(3);
-    await expect(figure.getByRole('button')).toHaveCount(0);
-    await expect(figure.locator('figcaption')).toContainText('sprint 14');
-    const frozen: string = await figure.innerText();
-    await page.waitForTimeout(2_600);
-    expect(await figure.innerText()).toBe(frozen);
+    await expect(page.locator('section#top .site-tilt')).toHaveCSS('animation-name', 'none');
+    expect(
+      await page
+        .locator('section#top')
+        .evaluate((hero: Element) => hero.getAnimations({ subtree: true }).length),
+    ).toBe(0);
   });
-});
-
-test('a click on the pause button before the window hydrates is applied once, and the window stays still', async ({
-  page,
-}) => {
-  await expectEarlyClickAppliedOnce(page, {
-    path: './',
-    component: 'cw-home-live-window',
-    control: 'figure button[aria-pressed]',
-    attribute: 'aria-pressed',
-    value: 'true',
-  });
-
-  const live = page.locator('cw-home-live-window');
-  const frame = await live.innerText();
-  await page.waitForTimeout(2_700);
-  expect(await live.innerText(), 'the paused window does not advance').toBe(frame);
-
-  await page.locator('figure button[aria-pressed="true"]').click();
-  await expect
-    .poll(() => live.innerText(), { timeout: 8_000, message: 'the resumed window advances' })
-    .not.toBe(frame);
-});
-
-test('the phone-sized window keeps its height while the list regroups', async ({ page }) => {
-  await page.setViewportSize({ width: 375, height: 800 });
-  await page.goto('./');
-  const figure = page.locator('section#top figure');
-  const list = page.locator('cw-home-live-window > div').first();
-  const height = (): Promise<number> =>
-    figure.evaluate((element: Element) => element.getBoundingClientRect().height);
-
-  await expect(list.locator(':scope > div')).toHaveCount(3);
-  const before = await height();
-  await expect(list.locator(':scope > div')).toHaveCount(4, { timeout: 10_000 });
-  expect(await height()).toBe(before);
 });
