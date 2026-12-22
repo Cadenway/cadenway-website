@@ -73,13 +73,14 @@ The page follows the order of the `cw-website-sections` skill. Every section obe
   state keeps the same buttons and a version line of reserved height, so nothing shifts. Its links
   block has both `hydrate on viewport` and `on viewport` on the section: a page the router renders
   in the browser (back from Help) would otherwise create the block on idle and read the feed for a
-  visitor who never scrolls to it. Its placeholder keeps the height of the block meanwhile.
+  visitor who never scrolls to it. Its placeholder keeps the height of the block meanwhile, the same
+  in both languages: a history step to a position below it depends on it.
 - **Arrival.** A page the router renders in the browser grows for a moment, while its deferred
   drawings load and render. `ArrivalScroll`, a host directive of the page, holds the section or the
   position the visitor came for until nothing is left to load and the page has stopped growing, or
   until the visitor scrolls, clicks or types. A section drawn after the router looked for it
-  (`#compare`) takes the focus as it appears, however late the network brings it. What the visitor
-  unfolded must not change the height of the page they come back to: `UnfoldedParts`
+  (`#compare`) takes the focus as it appears, however late the network brings it. A link followed
+  within the page meanwhile keeps its smooth scroll. What the visitor unfolded must not change the height of the page they come back to: `UnfoldedParts`
   (`state/unfolded-parts`) keeps the open questions and the unfolded comparison while they visit
   another page.
 

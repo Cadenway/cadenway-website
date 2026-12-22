@@ -5,6 +5,7 @@ import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
+import { UnfoldedParts } from '../../../../state/unfolded-parts/unfolded-parts.service';
 import { HomeFaqAccordion } from './faq-accordion.component';
 import { HOME_FAQ_ENTRIES } from './faq-accordion.constants';
 
@@ -225,6 +226,44 @@ describe('HomeFaqAccordion', () => {
     await settled(second);
 
     expect(openIndexes(second)).toEqual([4]);
+  });
+
+  it.each([
+    { trigger: 'popstate', open: [] },
+    { trigger: 'imperative', open: [9] },
+  ])(
+    'leaves the question of the address closed on a step back, not after a link ($trigger)',
+    async ({ trigger: cause, open }: { trigger: string; open: number[] }) => {
+      window.location.hash = '#home-faq-cancel';
+      TestBed.configureTestingModule({
+        providers: [
+          {
+            provide: Router,
+            useValue: {
+              lastSuccessfulNavigation: signal({ previousNavigation: {}, trigger: cause }),
+            },
+          },
+        ],
+      });
+      TestBed.inject(UnfoldedParts).answers.set([]);
+
+      const fixture: ComponentFixture<HomeFaqAccordion> = TestBed.createComponent(HomeFaqAccordion);
+      await settled(fixture);
+
+      expect(openIndexes(fixture)).toEqual(open);
+    },
+  );
+
+  it('forgets the answers of a prerendered page left before they were closed', async () => {
+    const early: ComponentFixture<HomeFaqAccordion> = await accordionIn();
+    expect(openIndexes(early)).toEqual(allBut());
+    early.destroy();
+    expect(TestBed.inject(UnfoldedParts).answers()).toBeNull();
+
+    const late: ComponentFixture<HomeFaqAccordion> = TestBed.createComponent(HomeFaqAccordion);
+    await settled(late);
+    late.destroy();
+    expect(TestBed.inject(UnfoldedParts).answers()).toHaveLength(HOME_FAQ_ENTRIES.length);
   });
 
   it('opens one answer at a time and closes it on a second click', async () => {

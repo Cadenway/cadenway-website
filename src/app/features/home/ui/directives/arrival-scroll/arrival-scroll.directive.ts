@@ -18,10 +18,11 @@ import { ARRIVAL_HOLD_MS, ARRIVAL_RELEASE_EVENTS } from './arrival-scroll.consta
  * the focus that the router would have given it.
  *
  * It lets go as soon as the visitor scrolls, clicks or types. Another navigation within the page
- * that is still growing, such as a second step back, replaces the target. The arrival ends once the
- * page has kept its height for `ARRIVAL_HOLD_MS` with nothing left to load, however long the network
- * takes, whether the target could be reached or not. From then on nothing is held: a link within the
- * page scrolls to its section and stays out of the way of whatever changes the page later.
+ * that is still growing, such as a second step back, replaces the target. A link followed there
+ * keeps its smooth scroll when the page grows under it. The arrival ends once the page has kept its
+ * height for `ARRIVAL_HOLD_MS` with nothing left to load, however long the network takes, whether the
+ * target could be reached or not. From then on nothing is held: a link within the page scrolls to
+ * its section and stays out of the way of whatever changes the page later.
  *
  * It does nothing on the first page load, whose prerendered HTML holds every drawing.
  */
@@ -111,6 +112,18 @@ export class ArrivalScroll {
   private target: Scroll | null = null;
 
   /**
+   * Property behavior
+   *
+   * @description
+   * How the page goes to its target: at once for the arrival itself and for a history step, as the
+   * style sheet asks for a link followed within the page, whose smooth scroll would otherwise be cut
+   * short; `null` before the arrival.
+   *
+   * @type {ScrollBehavior | null}
+   */
+  private behavior: ScrollBehavior | null = null;
+
+  /**
    * Property loading
    *
    * @description
@@ -171,7 +184,10 @@ export class ArrivalScroll {
     }
     arrival.add(
       this.router.events.subscribe((event: RouterEvent) => {
-        if (event instanceof Scroll) this.target = event;
+        if (!(event instanceof Scroll)) return;
+        // Only a link has a `null` position: a history step without a stored one has `undefined`.
+        this.behavior = this.behavior !== null && event.position === null ? 'auto' : 'instant';
+        this.target = event;
       }),
     );
     arrival.add(
@@ -205,9 +221,8 @@ export class ArrivalScroll {
    * Method returnTo
    *
    * @description
-   * Scrolls to a target at once: the position the visitor left, or the section of the link, which
-   * takes the focus if nothing else has it. A section still to be drawn is left for the next change
-   * of height.
+   * Scrolls to a target: the position the visitor left, or the section of the link, which takes the
+   * focus if nothing else has it. A section still to be drawn is left for the next change of height.
    *
    * @param {Window} view - The browser window.
    * @param {Scroll} target - What the router scrolled to.
@@ -223,7 +238,7 @@ export class ArrivalScroll {
     const section: HTMLElement | null =
       target.anchor === null ? null : page.getElementById(target.anchor);
     if (section === null) return;
-    section.scrollIntoView({ behavior: 'instant' });
+    section.scrollIntoView({ behavior: this.behavior ?? 'instant' });
     if (page.activeElement === page.body) section.focus({ preventScroll: true });
   }
   // #endregion

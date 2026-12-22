@@ -11,7 +11,7 @@ import {
   viewChild,
   type WritableSignal,
 } from '@angular/core';
-import { Router } from '@angular/router';
+import { type Navigation, Router } from '@angular/router';
 import {
   CwAccordion,
   CwAccordionContent,
@@ -65,8 +65,8 @@ const SCROLL_SETTLE_MS: number = 150;
  *
  * A page the router renders in the browser, after another page of the site, has none of these
  * needs. It starts with the answers that were open when the visitor left it (`UnfoldedParts`), which
- * keeps the height of the page a history step returns to, or with the first one on a first visit,
- * and opens the one the address names.
+ * keeps the height of the page a history step returns to, or with the first one on a first visit. A
+ * link also opens the one the address names; a history step leaves it as the visitor did.
  *
  * From then on one question is open at a time: opening a question closes the others, and a second
  * click closes it. The brick keeps a closed answer `hidden="until-found"` where the browser
@@ -155,15 +155,15 @@ export class HomeFaqAccordion {
   private searchReveal: boolean = false;
 
   /**
-   * Property chosen
+   * Property navigation
    *
    * @description
-   * Whether the visitor has opened or closed a question, after which the first collapse no longer
-   * applies.
+   * The navigation that led to the page.
    *
-   * @type {boolean}
+   * @type {Navigation | null}
+   * @readonly
    */
-  private chosen: boolean = false;
+  private readonly navigation: Navigation | null = inject(Router).lastSuccessfulNavigation();
 
   /**
    * Property prerendered
@@ -175,8 +175,19 @@ export class HomeFaqAccordion {
    * @type {boolean}
    * @readonly
    */
-  private readonly prerendered: boolean =
-    !inject(Router).lastSuccessfulNavigation()?.previousNavigation;
+  private readonly prerendered: boolean = !this.navigation?.previousNavigation;
+
+  /**
+   * Property settled
+   *
+   * @description
+   * Whether the open questions are the ones the visitor is meant to find: the prerendered page has
+   * closed its answers, or the visitor has opened or closed one before that. The first collapse then
+   * no longer applies, and the open questions are worth keeping for the visitor's return.
+   *
+   * @type {boolean}
+   */
+  private settled: boolean = !this.prerendered;
 
   /**
    * Property unfolded
@@ -308,7 +319,7 @@ export class HomeFaqAccordion {
    * @description
    * Closes the answers of the prerendered page the visitor is not reading once the scroll position
    * settles after the first render in the browser; the server render keeps them all open. When the
-   * page closes, the open answers are kept for the visitor's return.
+   * page closes, the open answers are kept for the visitor's return, unless it closes before that.
    *
    * @constructor
    */
@@ -323,10 +334,10 @@ export class HomeFaqAccordion {
       destroyRef.onDestroy(() => {
         element.removeEventListener('beforematch', flagSearchReveal, { capture: true });
       });
-      if (this.prerendered) this.collapseOnceSettled(null);
+      this.collapseOnceSettled(null);
     });
     destroyRef.onDestroy(() => {
-      this.unfolded.answers.set(this.openEntries());
+      if (this.settled) this.unfolded.answers.set(this.openEntries());
     });
   }
   // #endregion
@@ -357,7 +368,7 @@ export class HomeFaqAccordion {
       ...next.filter((entry: string) => !current.includes(entry)),
     ];
     if (toggled.length === 0) return;
-    this.chosen = true;
+    this.settled = true;
     const revealed: boolean = this.searchReveal;
     this.searchReveal = false;
     const state: string[] = toggled.reduce(
@@ -384,7 +395,7 @@ export class HomeFaqAccordion {
    */
   private collapseOnceSettled(previous: number | null): void {
     const window: Window | null = this.browser.window;
-    if (this.chosen || window === null) return;
+    if (this.settled || window === null) return;
     if (window.scrollY === previous) {
       this.collapse();
       return;
@@ -405,7 +416,8 @@ export class HomeFaqAccordion {
    */
   private collapse(): void {
     const window: Window | null = this.browser.window;
-    if (this.chosen || window === null) return;
+    if (this.settled || window === null) return;
+    this.settled = true;
     const named: string | undefined = this.named();
     this.openEntries.update((open: string[]) =>
       open.filter(
@@ -422,15 +434,20 @@ export class HomeFaqAccordion {
    *
    * @description
    * Reads the questions the page starts with: all of them when it is prerendered, otherwise the
-   * ones the visitor left open, or the first one on a first visit, and the one the address names.
+   * ones the visitor left open, or the first one on a first visit, and the one the address names. A
+   * history step finds the ones the visitor left open and nothing else: they may have closed the
+   * question of the address since.
    *
    * @returns {HomeFaqEntryId[]} The questions, in page order.
    */
   private opening(): HomeFaqEntryId[] {
-    const left: readonly string[] = this.unfolded.answers() ?? HOME_FAQ_ENTRIES.slice(0, 1);
-    const named: string | undefined = this.named();
+    if (this.prerendered) return [...HOME_FAQ_ENTRIES];
+    const left: readonly string[] | null = this.unfolded.answers();
+    const named: string | undefined =
+      left !== null && this.navigation?.trigger === 'popstate' ? undefined : this.named();
     return HOME_FAQ_ENTRIES.filter(
-      (entry: HomeFaqEntryId) => this.prerendered || entry === named || left.includes(entry),
+      (entry: HomeFaqEntryId, index: number) =>
+        entry === named || (left?.includes(entry) ?? index === 0),
     );
   }
 

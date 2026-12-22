@@ -13,8 +13,8 @@ import { HomePricingPlans } from './pricing-plans/pricing-plans.component';
  * The pricing section of the home page (`#pricing`, labelled by its `h2`): the heading, the plans
  * with the billing switch and the seat calculator, then the comparison of Cadenway with Linear and
  * ClickUp (`#compare`). The heading is static. The plans hydrate on interaction, with the yearly
- * price and 12 members prerendered. The comparison hydrates on viewport, for the button that shows
- * all its rows on a phone.
+ * price and 12 members prerendered. The comparison hydrates on interaction too, for the button that
+ * shows all its rows on a phone.
  */
 @Component({
   selector: 'cw-home-pricing',

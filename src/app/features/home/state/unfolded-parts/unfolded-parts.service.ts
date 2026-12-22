@@ -28,7 +28,8 @@ export class UnfoldedParts {
    * Property answers
    *
    * @description
-   * The questions that were open when the visitor left the page, `null` until they have left it once.
+   * The questions that were open when the visitor left the page, `null` until they have left it once
+   * its prerendered answers were closed.
    *
    * @type {WritableSignal<readonly string[] | null>}
    * @readonly

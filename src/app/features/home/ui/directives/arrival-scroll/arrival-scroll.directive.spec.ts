@@ -250,6 +250,28 @@ describe('ArrivalScroll', () => {
     expect(scrollTo).toHaveBeenLastCalledWith({ left: 0, top: 400, behavior: 'instant' });
   });
 
+  it('leaves its smooth scroll to a link followed on a page that is still growing', async () => {
+    await arrive(null, 'pricing');
+    grow?.();
+
+    window.dispatchEvent(new Event('click'));
+    events.next(new Scroll(new NavigationEnd(3, '/#pricing', '/#pricing'), null, 'pricing'));
+    grow?.();
+
+    expect(scrollIntoView).toHaveBeenCalledTimes(2);
+    expect(scrollIntoView).toHaveBeenLastCalledWith({ behavior: 'auto' });
+
+    events.next(
+      new Scroll(
+        new NavigationEnd(4, '/#pricing', '/#pricing'),
+        undefined as unknown as null,
+        'pricing',
+      ),
+    );
+    grow?.();
+    expect(scrollIntoView).toHaveBeenLastCalledWith({ behavior: 'instant' });
+  });
+
   it('leaves a page opened at its top alone', async () => {
     await arrive(null, null);
 

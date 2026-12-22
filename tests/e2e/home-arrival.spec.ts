@@ -396,6 +396,39 @@ for (const { name, viewport, touch } of SIZES) {
       expect(await sectionTop(page, 'pricing')).toBeGreaterThan(400);
     });
 
+    test('a section link followed just after arriving scrolls smoothly, even if the page grows', async ({
+      page,
+    }) => {
+      await page.goto('./help');
+      await page.waitForLoadState('networkidle');
+      await followSectionLink(page, 'header', 'Product');
+      await expect(page).toHaveURL(/\/en\/#views$/u);
+      await pageComplete(page);
+
+      // The page grows as soon as the smooth scroll has begun, as when a drawing on its way renders.
+      const left: number = await page
+        .getByRole('contentinfo')
+        .getByRole('link', { name: 'Pricing', exact: true })
+        .evaluate(async (link: HTMLElement) => {
+          const frame = (): Promise<number> => new Promise((done) => requestAnimationFrame(done));
+          document.documentElement.style.overflowAnchor = 'none';
+          const from = window.scrollY;
+          link.click();
+          while (window.scrollY === from) await frame();
+          const block = document.createElement('div');
+          block.style.height = '500px';
+          document.querySelector('cw-home-page')?.prepend(block);
+          await frame();
+          await frame();
+          return document.querySelector('#pricing')?.getBoundingClientRect().top ?? 0;
+        });
+
+      expect(left, 'the page is still on its way').toBeGreaterThan(1_000);
+      await expect
+        .poll(async () => Math.abs(await sectionTop(page, 'pricing')))
+        .toBeLessThanOrEqual(1);
+    });
+
     test('a visitor who scrolls after arriving is not pulled back', async ({ page }) => {
       // The page lets go by itself after `ARRIVAL_HOLD_MS`, 5 s. Without that limit, the checks
       // below only pass because the visitor scrolled, however slow the machine is.
