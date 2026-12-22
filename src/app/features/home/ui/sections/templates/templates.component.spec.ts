@@ -1,5 +1,11 @@
 import { LOCALE_ID } from '@angular/core';
-import { DeferBlockBehavior, TestBed, type ComponentFixture } from '@angular/core/testing';
+import {
+  type ComponentFixture,
+  DeferBlockBehavior,
+  type DeferBlockFixture,
+  DeferBlockState,
+  TestBed,
+} from '@angular/core/testing';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { HomeTemplates } from './templates.component';
@@ -15,10 +21,12 @@ import { HomeTemplates } from './templates.component';
  */
 async function renderTemplates(localeId: string = 'en-US'): Promise<HTMLElement> {
   TestBed.configureTestingModule({
-    deferBlockBehavior: DeferBlockBehavior.Playthrough,
+    deferBlockBehavior: DeferBlockBehavior.Manual,
     providers: [{ provide: LOCALE_ID, useValue: localeId }],
   });
   const fixture: ComponentFixture<HomeTemplates> = TestBed.createComponent(HomeTemplates);
+  const blocks: DeferBlockFixture[] = await fixture.getDeferBlocks();
+  for (const block of blocks) await block.render(DeferBlockState.Complete);
   await fixture.whenStable();
   return fixture.nativeElement as HTMLElement;
 }

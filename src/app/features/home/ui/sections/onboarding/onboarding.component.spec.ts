@@ -1,4 +1,10 @@
-import { DeferBlockBehavior, TestBed, type ComponentFixture } from '@angular/core/testing';
+import {
+  type ComponentFixture,
+  DeferBlockBehavior,
+  type DeferBlockFixture,
+  DeferBlockState,
+  TestBed,
+} from '@angular/core/testing';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { HomeOnboarding } from './onboarding.component';
@@ -12,8 +18,10 @@ import { HomeOnboarding } from './onboarding.component';
  * @returns {Promise<HTMLElement>} The section's host element.
  */
 async function renderOnboarding(): Promise<HTMLElement> {
-  TestBed.configureTestingModule({ deferBlockBehavior: DeferBlockBehavior.Playthrough });
+  TestBed.configureTestingModule({ deferBlockBehavior: DeferBlockBehavior.Manual });
   const fixture: ComponentFixture<HomeOnboarding> = TestBed.createComponent(HomeOnboarding);
+  const blocks: DeferBlockFixture[] = await fixture.getDeferBlocks();
+  for (const block of blocks) await block.render(DeferBlockState.Complete);
   await fixture.whenStable();
   return fixture.nativeElement as HTMLElement;
 }
