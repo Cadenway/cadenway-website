@@ -40,7 +40,7 @@ test('at 320 px with text at 130%, the French menu actions stack and show their 
   const menu = page.getByRole('banner').locator('details');
   await menu.locator('summary').click();
 
-  for (const id of ['site.header.sign-in', 'site.header.create-workspace']) {
+  for (const id of ['site.header.sign-in', 'site.header.download-app']) {
     const action = menu.getByRole('link', { name: fr(id) });
     await expect(action).toBeVisible();
     expect(await action.evaluate((link) => link.scrollWidth <= link.clientWidth)).toBe(true);

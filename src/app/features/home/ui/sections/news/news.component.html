@@ -1,0 +1,43 @@
+<section
+  id="news"
+  class="py-14 outline-none min-[760px]:py-18"
+  tabindex="-1"
+  aria-labelledby="home-news-heading"
+>
+  @defer (hydrate never) {
+    <div class="mx-auto max-w-300 px-5 md:px-8">
+      <h2
+        id="home-news-heading"
+        class="site-reveal text-center text-[24px] leading-[1.5] font-semibold tracking-[-0.025em]"
+        i18n="@@home.news.heading"
+      >
+        What’s new
+      </h2>
+      <ul
+        class="site-reveal-stagger mt-6 grid min-[760px]:mt-10 min-[760px]:grid-cols-2 min-[760px]:gap-x-8 min-[760px]:gap-y-9 min-[1040px]:grid-cols-4 min-[1040px]:gap-x-10 [&>li]:flex [&>li]:flex-col [&>li]:items-center [&>li]:gap-2 [&>li]:border-t [&>li]:border-border [&>li]:py-5.5 [&>li]:text-center min-[760px]:[&>li]:pt-7 min-[760px]:[&>li]:pb-0"
+      >
+        @for (entry of entries; track entry.id) {
+          <li>
+            <h3 class="text-[16px] leading-[1.5] font-semibold tracking-[-0.015em]">
+              {{ entry.title }}
+            </h3>
+            <p class="max-w-[34ch] text-[14.5px] leading-[1.6] text-balance text-muted-foreground">
+              {{ entry.text }}
+            </p>
+            <p
+              class="text-[12.5px] leading-5 font-medium text-muted-foreground tabular-nums min-[760px]:mt-auto min-[760px]:pt-1"
+            >
+              @if (entry.month; as month) {
+                <time class="inline-block first-letter:uppercase" [attr.datetime]="month">{{
+                  monthLabel(month)
+                }}</time>
+              } @else {
+                <ng-container i18n="@@home.news.soon">Soon</ng-container>
+              }
+            </p>
+          </li>
+        }
+      </ul>
+    </div>
+  }
+</section>

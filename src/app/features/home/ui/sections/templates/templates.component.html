@@ -1,0 +1,102 @@
+<section
+  id="templates"
+  class="py-18 outline-none min-[760px]:py-30"
+  tabindex="-1"
+  aria-labelledby="home-templates-heading"
+>
+  <div class="mx-auto max-w-300 px-5 md:px-8">
+    @defer (hydrate never) {
+      <cw-home-section-heading>
+        <h2 id="home-templates-heading" i18n="@@home.templates.heading">
+          Start from a template, not a blank page.
+        </h2>
+        <p i18n="@@home.templates.lede">
+          Views, statuses and onboarding journeys are already in place. Everything stays editable.
+        </p>
+      </cw-home-section-heading>
+    }
+    <cw-home-card-grid role="group" aria-labelledby="home-templates-heading">
+      <div class="group/drawing min-[760px]:col-span-3 min-[1040px]:col-span-2" cwInView>
+        @defer (hydrate never) {
+          <cw-home-detail-card tall>
+            <cw-home-drawing drawing [width]="412" [height]="286">
+              <cw-home-template-board [columns]="sprint" />
+            </cw-home-drawing>
+            <h3 i18n="@@home.templates.sprint.title">Product sprint</h3>
+            <p i18n="@@home.templates.sprint.text">
+              List, Board and Gantt, two-week sprints, a limit on In progress.
+            </p>
+            <a
+              class="group/link inline-flex items-center gap-1.5 self-start rounded-sm text-[14px] font-semibold focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none max-[760px]:-mb-2 max-[760px]:min-h-11 min-[760px]:self-center min-[760px]:pt-1.5"
+              [href]="signUpAddress"
+              i18n-aria-label="@@home.templates.sprint.link"
+              aria-label="Start from this template: Product sprint"
+              ><span i18n="@@home.templates.start">Start from this template</span
+              ><ng-icon
+                name="phosphorArrowRightBold"
+                size="13px"
+                class="text-primary transition-[translate] duration-250 ease-snap group-hover/link:translate-x-[3px]"
+                aria-hidden="true"
+            /></a>
+          </cw-home-detail-card>
+        }
+      </div>
+      <div class="group/drawing min-[760px]:col-span-3 min-[1040px]:col-span-2" cwInView>
+        @defer (hydrate never) {
+          <cw-home-detail-card tall>
+            <cw-home-drawing
+              drawing
+              class="max-[760px]:mr-1 max-[760px]:-ml-1"
+              [width]="395"
+              [height]="243"
+              [minScale]="0.62"
+            >
+              <cw-home-template-schedule />
+            </cw-home-drawing>
+            <h3 i18n="@@home.templates.launch.title">Marketing launch</h3>
+            <p i18n="@@home.templates.launch.text">
+              The schedule in the Gantt and an approval before publishing.
+            </p>
+            <a
+              class="group/link inline-flex items-center gap-1.5 self-start rounded-sm text-[14px] font-semibold focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none max-[760px]:-mb-2 max-[760px]:min-h-11 min-[760px]:self-center min-[760px]:pt-1.5"
+              [href]="signUpAddress"
+              i18n-aria-label="@@home.templates.launch.link"
+              aria-label="Start from this template: Marketing launch"
+              ><span i18n="@@home.templates.start">Start from this template</span
+              ><ng-icon
+                name="phosphorArrowRightBold"
+                size="13px"
+                class="text-primary transition-[translate] duration-250 ease-snap group-hover/link:translate-x-[3px]"
+                aria-hidden="true"
+            /></a>
+          </cw-home-detail-card>
+        }
+      </div>
+      <div class="group/drawing min-[760px]:col-span-6 min-[1040px]:col-span-2" cwInView>
+        @defer (hydrate never) {
+          <cw-home-detail-card tall>
+            <cw-home-drawing drawing [width]="412" [height]="286">
+              <cw-home-template-board [columns]="hiring" />
+            </cw-home-drawing>
+            <h3 i18n="@@home.templates.hiring.title">Hiring</h3>
+            <p i18n="@@home.templates.hiring.text">
+              One board for every opening, one column per stage.
+            </p>
+            <a
+              class="group/link inline-flex items-center gap-1.5 self-start rounded-sm text-[14px] font-semibold focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none max-[760px]:-mb-2 max-[760px]:min-h-11 min-[760px]:self-center min-[760px]:pt-1.5"
+              [href]="signUpAddress"
+              i18n-aria-label="@@home.templates.hiring.link"
+              aria-label="Start from this template: Hiring"
+              ><span i18n="@@home.templates.start">Start from this template</span
+              ><ng-icon
+                name="phosphorArrowRightBold"
+                size="13px"
+                class="text-primary transition-[translate] duration-250 ease-snap group-hover/link:translate-x-[3px]"
+                aria-hidden="true"
+            /></a>
+          </cw-home-detail-card>
+        }
+      </div>
+    </cw-home-card-grid>
+  </div>
+</section>

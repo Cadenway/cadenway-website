@@ -1,28 +1,133 @@
 <section
   id="platform"
-  class="border-t border-border py-22 outline-none md:py-32"
+  class="py-18 outline-none min-[760px]:py-30"
   tabindex="-1"
   aria-labelledby="home-platform-heading"
 >
   <div class="mx-auto max-w-300 px-5 md:px-8">
     @defer (hydrate never) {
-      <div class="site-reveal mb-9 max-w-180 md:mb-14">
-        <h2
-          id="home-platform-heading"
-          class="text-[clamp(30px,3.5vw,46px)] leading-[1.08] font-semibold tracking-[-0.036em] text-balance"
-          i18n="@@home.platform.heading"
-        >
-          The rest of the work, right beside the tasks.
+      <cw-home-section-heading>
+        <h2 id="home-platform-heading" i18n="@@home.platform.heading">
+          The details that save you from chasing people.
         </h2>
-        <p
-          class="mt-4.5 max-w-[60ch] text-[17px] leading-[1.6] text-pretty text-muted-foreground"
-          i18n="@@home.platform.lede"
-        >
-          Specs, goals, notifications, automatic rules and the link to the code are part of
-          Cadenway. Nobody has to copy a task from one tool to another.
+        <p i18n="@@home.platform.lede">
+          Dependencies, goals, mentions and workload, tied to the same tasks.
         </p>
+      </cw-home-section-heading>
+    }
+    <cw-home-card-grid role="group" aria-labelledby="home-platform-heading">
+      <div class="group/drawing min-[760px]:col-span-3" cwInView>
+        @defer (hydrate never) {
+          <cw-home-detail-card>
+            <cw-home-drawing
+              drawing
+              class="max-[760px]:-mx-1"
+              [width]="580"
+              [height]="286"
+              [narrowWidth]="349"
+              [minScale]="0.62"
+              ><cw-home-dependency-gantt
+            /></cw-home-drawing>
+            <h3 i18n="@@home.platform.deps.title">What waits for what</h3>
+            <p i18n="@@home.platform.deps.text">
+              In the Gantt, an arrow links each task to the one it waits for.
+            </p>
+          </cw-home-detail-card>
+        }
       </div>
-      <cw-home-platform-index />
+      <div class="group/drawing min-[760px]:col-span-3" cwInView>
+        @defer (hydrate never) {
+          <cw-home-detail-card>
+            <cw-home-drawing drawing [width]="512" [height]="276" [narrowWidth]="356"
+              ><cw-home-goal-progress
+            /></cw-home-drawing>
+            <h3 i18n="@@home.platform.goals.title">Goals linked to tasks</h3>
+            <p i18n="@@home.platform.goals.text">
+              A key result counts the finished tasks and moves forward on its own.
+            </p>
+          </cw-home-detail-card>
+        }
+      </div>
+      <div class="group/drawing min-[760px]:col-span-3 min-[1040px]:col-span-2" cwInView>
+        @defer (hydrate never) {
+          <cw-home-detail-card>
+            <cw-home-drawing drawing [width]="320" [height]="357"
+              ><cw-home-mention-inbox
+            /></cw-home-drawing>
+            <h3 i18n="@@home.platform.mentions.title">Mentions in the right place</h3>
+            <p i18n="@@home.platform.mentions.text">
+              Mentions, status changes and assignments all reach the inbox.
+            </p>
+          </cw-home-detail-card>
+        }
+      </div>
+      <div class="group/drawing min-[760px]:col-span-3 min-[1040px]:col-span-2" cwInView>
+        @defer (hydrate never) {
+          <cw-home-detail-card>
+            <cw-home-drawing drawing [width]="300" [height]="278"
+              ><cw-home-sprint-workload
+            /></cw-home-drawing>
+            <h3 i18n="@@home.platform.workload.title">Everyone’s workload</h3>
+            <p i18n="@@home.platform.workload.text">
+              Each person’s open tasks, compared with their capacity.
+            </p>
+          </cw-home-detail-card>
+        }
+      </div>
+      <div class="group/drawing min-[760px]:col-span-3 min-[1040px]:col-span-2" cwInView>
+        @defer (hydrate never) {
+          <cw-home-detail-card>
+            <cw-home-drawing drawing [width]="272" [height]="348"
+              ><cw-home-column-limit
+            /></cw-home-drawing>
+            <h3 i18n="@@home.platform.limit.title">A limit per column</h3>
+            <p i18n="@@home.platform.limit.text">
+              The board flags the column that goes over its work in progress limit.
+            </p>
+          </cw-home-detail-card>
+        }
+      </div>
+      <div class="group/drawing min-[760px]:col-span-3" cwInView>
+        @defer (hydrate never) {
+          <cw-home-detail-card>
+            <cw-home-drawing drawing [width]="460" [height]="302" [narrowWidth]="356"
+              ><cw-home-automation-rules
+            /></cw-home-drawing>
+            <h3 i18n="@@home.platform.rules.title">Rules for repeated steps</h3>
+            <p i18n="@@home.platform.rules.text">
+              Notify, assign or change a priority when a task moves.
+            </p>
+          </cw-home-detail-card>
+        }
+      </div>
+      <div class="group/drawing min-[760px]:col-span-6 min-[1040px]:col-span-3" cwInView>
+        @defer (hydrate never) {
+          <cw-home-detail-card>
+            <cw-home-drawing drawing [width]="460" [height]="304" [narrowWidth]="356"
+              ><cw-home-document-editor
+            /></cw-home-drawing>
+            <h3 i18n="@@home.platform.documents.title">Documents beside the tasks</h3>
+            <p i18n="@@home.platform.documents.text">
+              Specs, meeting notes and wikis, in the space of the project.
+            </p>
+          </cw-home-detail-card>
+        }
+      </div>
+    </cw-home-card-grid>
+    @defer (hydrate never) {
+      <p class="mt-16 flex justify-center">
+        <a
+          class="group/link inline-flex items-center gap-2 rounded-sm text-[15px] font-semibold focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-canvas focus-visible:outline-none max-[760px]:min-h-11"
+          routerLink="/"
+          fragment="compare"
+          ><span i18n="@@home.platform.compare">Compare with Linear and ClickUp</span
+          ><ng-icon
+            name="phosphorArrowRightBold"
+            size="14px"
+            class="text-primary transition-transform duration-250 ease-snap group-hover/link:translate-x-0.75 motion-reduce:transition-none"
+            aria-hidden="true"
+        /></a>
+      </p>
     }
   </div>
 </section>

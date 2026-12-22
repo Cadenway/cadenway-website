@@ -7,19 +7,17 @@ import {
   type ComponentFixture,
   type DeferBlockFixture,
 } from '@angular/core/testing';
-import { By } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 
-import { SiteAccessibility } from '@core/accessibility';
+import { PLAN_CATALOG } from '../../../constants/plan-catalog/plan-catalog.constants';
 import { HomeHero } from './hero.component';
-import { HomeLiveWindow } from './live-window/live-window.component';
 
 /**
  * Function heroIn
  *
  * @description
- * Renders the hero for a locale and waits for it to settle.
+ * Renders the hero for a locale, its drawing included.
  *
  * @param {string} localeId - Locale id of the build.
  * @returns {Promise<HTMLElement>} The hero's host element.
@@ -30,6 +28,8 @@ async function heroIn(localeId: string): Promise<HTMLElement> {
   });
   const fixture: ComponentFixture<HomeHero> = TestBed.createComponent(HomeHero);
   await fixture.whenStable();
+  const blocks: DeferBlockFixture[] = await fixture.getDeferBlocks();
+  for (const block of blocks) await block.render(DeferBlockState.Complete);
   return fixture.nativeElement as HTMLElement;
 }
 
@@ -40,11 +40,6 @@ describe('HomeHero', () => {
 
   afterEach(() => {
     TestBed.resetTestingModule();
-    vi.unstubAllGlobals();
-    // jsdom has no `matchMedia`: restoring it leaves an own `undefined` property behind.
-    Reflect.deleteProperty(globalThis, 'matchMedia');
-    localStorage.clear();
-    document.documentElement.removeAttribute('data-reduced-motion');
   });
 
   it('is the top section, labelled by its heading', async () => {
@@ -57,170 +52,43 @@ describe('HomeHero', () => {
     expect(heading?.textContent.trim()).toBe(
       'Know where every task stands, without having to ask.',
     );
-    expect(hero.querySelector('p')?.textContent).toContain(
-      'When someone changes a status, everyone sees it at once',
+  });
+
+  it('leads to the import, the downloads and the other platforms on the page', async () => {
+    const hero: HTMLElement = await heroIn('en-US');
+    const links: string[] = Array.from(
+      hero.querySelectorAll('a[href^="/#"]'),
+      (link: Element) => link.getAttribute('href') ?? '',
     );
+
+    expect(links).toEqual(['/#import', '/#download', '/#download']);
   });
 
   it.each([
     ['en-US', 'http://app.cadenway.localhost/en/signup'],
     ['fr', 'http://app.cadenway.localhost/fr/signup'],
-  ])('leads the call to action to the sign-up screen in %s', async (localeId, href) => {
+  ])('opens the sign-up screen of the web application in %s', async (localeId, href) => {
     const hero: HTMLElement = await heroIn(localeId);
-    const cta: HTMLAnchorElement | null = hero.querySelector('a[href$="/signup"]');
+    const link: HTMLAnchorElement | null = hero.querySelector('a[href$="/signup"]');
 
-    expect(cta?.getAttribute('href')).toBe(href);
-    expect(cta?.textContent.trim()).toBe('Create a free workspace');
+    expect(link?.getAttribute('href')).toBe(href);
+    expect(link?.textContent.trim()).toBe('Start in the browser');
   });
 
-  it('links to the views section of the home page', async () => {
-    const hero: HTMLElement = await heroIn('en-US');
-    const link: HTMLAnchorElement | null = hero.querySelector('a[href="/#views"]');
-
-    expect(link?.textContent.trim()).toBe('See the product');
-    expect(link?.querySelector('ng-icon')?.getAttribute('aria-hidden')).toBe('true');
-  });
-
-  it.each([
-    [
-      'en-US',
-      'Free up to 10 members. Then €5 per member per month billed annually, or €6 billed monthly.',
-    ],
-    [
-      'fr',
-      'Free up to 10 members. Then 5 € per member per month billed annually, or 6 € billed monthly.',
-    ],
-  ])(
-    'reads the fine print from the plan catalog, with euros formatted in %s',
-    async (localeId, text) => {
-      const hero: HTMLElement = await heroIn(localeId);
-      const paragraphs: HTMLParagraphElement[] = Array.from(hero.querySelectorAll('p'));
-
-      expect(paragraphs.map((paragraph) => paragraph.textContent.trim())).toContain(text);
-    },
-  );
-
-  it('frames the demo in a figure with a hidden caption and decorative parts', async () => {
-    const hero: HTMLElement = await heroIn('en-US');
-    const figure: HTMLElement | null = hero.querySelector('figure');
-
-    expect(figure?.querySelector('figcaption')?.className).toContain('sr-only');
-    expect(figure?.querySelector('figcaption')?.textContent).toContain(
-      'Inès, Hugo and Camille change statuses in sprint 14',
+  it('reads the number of free members from the plan catalog', async () => {
+    expect((await heroIn('en-US')).textContent).toContain(
+      `Free for up to ${String(PLAN_CATALOG.free.limits.seatLimit)} members`,
     );
-    expect(figure?.querySelector('cw-home-live-sidebar')?.getAttribute('aria-hidden')).toBe('true');
-    expect(
-      figure?.querySelector('button[aria-pressed]')?.closest('[aria-hidden="true"]'),
-    ).toBeNull();
   });
 
-  it('passes a press on the pause button to the deferred live window', async () => {
-    TestBed.configureTestingModule({ providers: [provideRouter([])] });
-    vi.stubGlobal('matchMedia', () => ({
-      matches: false,
-      addEventListener: vi.fn(),
-      removeEventListener: vi.fn(),
-    }));
-    const fixture: ComponentFixture<HomeHero> = TestBed.createComponent(HomeHero);
-    const host: HTMLElement = fixture.nativeElement as HTMLElement;
-    await fixture.whenStable();
-    const blocks: DeferBlockFixture[] = await fixture.getDeferBlocks();
-    expect(host.querySelector('cw-home-live-window')).toBeNull();
+  it('describes its drawn window in words and hides the drawing', async () => {
+    const hero: HTMLElement = await heroIn('en-US');
+    const drawing: HTMLElement | null = hero.querySelector('cw-home-drawing');
 
-    host.querySelector<HTMLButtonElement>('button[aria-pressed]')?.click();
-    await fixture.whenStable();
-    await blocks[0]?.render(DeferBlockState.Complete);
-    const live: HomeLiveWindow = fixture.debugElement.query(By.directive(HomeLiveWindow))
-      .componentInstance as HomeLiveWindow;
-
-    expect(host.querySelector('button[aria-pressed]')?.getAttribute('aria-pressed')).toBe('true');
-    expect(host.querySelector('figure cw-home-live-window')).not.toBeNull();
-    expect(live.paused()).toBe(true);
-  });
-
-  it('settles the demo while the site setting reduces motion, with nothing to resume it', async () => {
-    TestBed.configureTestingModule({ providers: [provideRouter([])] });
-    vi.stubGlobal('matchMedia', () => ({
-      matches: false,
-      addEventListener: vi.fn(),
-      removeEventListener: vi.fn(),
-    }));
-    const fixture: ComponentFixture<HomeHero> = TestBed.createComponent(HomeHero);
-    const host: HTMLElement = fixture.nativeElement as HTMLElement;
-    await fixture.whenStable();
-    const button: () => HTMLButtonElement | null = () => host.querySelector('button[aria-pressed]');
-    expect(button()?.getAttribute('aria-pressed')).toBe('false');
-    expect(button()?.textContent.trim()).toBe('Pause');
-
-    TestBed.inject(SiteAccessibility).setSwitch('reducedMotion', true);
-    await fixture.whenStable();
-    expect(button()?.getAttribute('aria-pressed')).toBe('true');
-    expect(button()?.className).toContain('in-data-reduced-motion:hidden!');
-    expect(host.querySelector('figcaption')?.textContent).toContain('sprint 14');
-
-    TestBed.inject(SiteAccessibility).setSwitch('reducedMotion', false);
-    await fixture.whenStable();
-    expect(button()?.getAttribute('aria-pressed')).toBe('false');
-    expect(button()?.textContent.trim()).toBe('Pause');
-  });
-
-  it('keeps a pause the visitor chose through a motion preference cycle', async () => {
-    TestBed.configureTestingModule({ providers: [provideRouter([])] });
-    vi.stubGlobal('matchMedia', () => ({
-      matches: false,
-      addEventListener: vi.fn(),
-      removeEventListener: vi.fn(),
-    }));
-    const fixture: ComponentFixture<HomeHero> = TestBed.createComponent(HomeHero);
-    const host: HTMLElement = fixture.nativeElement as HTMLElement;
-    await fixture.whenStable();
-    const accessibility: SiteAccessibility = TestBed.inject(SiteAccessibility);
-    const button: () => HTMLButtonElement | null = () => host.querySelector('button[aria-pressed]');
-
-    button()?.click();
-    await fixture.whenStable();
-    expect(button()?.getAttribute('aria-pressed')).toBe('true');
-    accessibility.setSwitch('reducedMotion', true);
-    await fixture.whenStable();
-    expect(button()?.getAttribute('aria-pressed')).toBe('true');
-    accessibility.setSwitch('reducedMotion', false);
-    await fixture.whenStable();
-    expect(button()?.getAttribute('aria-pressed')).toBe('true');
-    expect(button()?.textContent.trim()).toBe('Resume the animation');
-
-    button()?.click();
-    await fixture.whenStable();
-    expect(button()?.getAttribute('aria-pressed')).toBe('false');
-  });
-
-  it('settles the demo under the device preference, with nothing to resume it, and plays after', async () => {
-    TestBed.configureTestingModule({ providers: [provideRouter([])] });
-    let reduce: (event: { matches: boolean }) => void = () => undefined;
-    vi.stubGlobal('matchMedia', (query: string) => ({
-      matches: query.includes('reduce'),
-      addEventListener: (_type: string, listener: (event: { matches: boolean }) => void) => {
-        reduce = listener;
-      },
-      removeEventListener: vi.fn(),
-    }));
-    const fixture: ComponentFixture<HomeHero> = TestBed.createComponent(HomeHero);
-    const host: HTMLElement = fixture.nativeElement as HTMLElement;
-    TestBed.inject(SiteAccessibility).sync();
-    await fixture.whenStable();
-    const button: () => HTMLButtonElement | null = () => host.querySelector('button[aria-pressed]');
-    const blocks: DeferBlockFixture[] = await fixture.getDeferBlocks();
-    await blocks[0]?.render(DeferBlockState.Complete);
-    const live: HomeLiveWindow = fixture.debugElement.query(By.directive(HomeLiveWindow))
-      .componentInstance as HomeLiveWindow;
-    expect(button()?.className).toContain('motion-reduce:hidden!');
-    expect(live.paused()).toBe(true);
-    button()?.click();
-    await fixture.whenStable();
-    expect(live.paused()).toBe(true);
-
-    reduce({ matches: false });
-    await fixture.whenStable();
-    expect(button()?.getAttribute('aria-pressed')).toBe('false');
-    expect(live.paused()).toBe(false);
+    expect(drawing?.getAttribute('aria-hidden')).toBe('true');
+    expect(drawing?.textContent).toContain('CAD-482');
+    expect(hero.querySelector('p.sr-only')?.textContent).toContain(
+      'one column per status, from Triage to In testing',
+    );
   });
 });

@@ -23,17 +23,21 @@ Source: `cw-website-sections` ([Claude](../.claude/skills/cw-website-sections/SK
 
 | #   | Section (anchor)               | Behavior                                                                                              |
 | --- | ------------------------------ | ----------------------------------------------------------------------------------------------------- |
-| 1   | Header                         | Anchor navigation with scroll-spy, theme toggle, mobile menu, Sign in, Create a workspace             |
-| 2   | Hero (`top`)                   | Live app window replaying status changes, with a pause button                                         |
-| 3   | Views (`views`)                | Tabs List, Board, Calendar, Gantt, Workload, Sheet                                                    |
-| 4   | Statuses (`statuses`)          | Ten statuses in three categories update a task card                                                   |
-| 5   | Keyboard (`keyboard`)          | Command palette and shortcuts                                                                         |
-| 6   | Platform (`platform`)          | Index of six capabilities with snippets                                                               |
-| 7   | Import (`import`)              | Trello, Jira, CSV mapping preview                                                                     |
-| 8   | Pricing (`pricing`, `compare`) | Monthly or yearly, Free, Team, Enterprise from the billing catalog, seat calculator, comparison table |
-| 9   | FAQ (`faq`)                    | Accordion                                                                                             |
-| 10  | Final call                     | Buttons                                                                                               |
-| 11  | Footer                         | Newsletter, Product, Resources and Legal columns                                                      |
+| 1   | Header                         | Section links with scroll-spy, Sign in, Download, mobile menu                                         |
+| 2   | Hero (`top`)                   | Download for the visitor's system or start in the browser; a sprint board where one card moves once   |
+| 3   | Views (`views`)                | Tabs Development, Product and Team lead: board, Gantt, team dashboard                                 |
+| 4   | Task (`task`)                  | One task from To do to Done, following the scroll on a large screen                                   |
+| 5   | Platform (`platform`)          | Seven cards with one drawn detail each                                                                |
+| 6   | Onboarding (`onboarding`)      | A project's onboarding journey                                                                        |
+| 7   | Download (`download`)          | Desktop application for macOS, Windows and Linux, from the update feed                                |
+| 8   | Import (`import`)              | Trello, Jira and CSV status mapping, then the three steps of a move                                   |
+| 9   | Templates (`templates`)        | Three template cards                                                                                  |
+| 10  | Trust (`security`)             | Hosting, export, two-step sign-in, SSO and audit log                                                  |
+| 11  | Pricing (`pricing`, `compare`) | Monthly or yearly, Free, Team, Enterprise from the billing catalog, seat calculator, comparison table |
+| 12  | FAQ (`faq`)                    | Accordion                                                                                             |
+| 13  | News (`news`)                  | The latest additions, by month                                                                        |
+| 14  | Final call                     | The hero's two buttons                                                                                |
+| 15  | Footer                         | Product, Switch from, Resources and Legal columns; language, accessibility settings, theme            |
 
 ## References
 

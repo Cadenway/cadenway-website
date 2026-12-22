@@ -1,0 +1,39 @@
+<cw-home-space-header view="board" />
+<span
+  class="flex min-h-0 flex-1 items-stretch gap-2 px-6 pb-6 [--board-row:140px] dark:[--card:var(--surface-muted)]"
+>
+  <cw-home-board-column status="triage" [count]="5">
+    @for (task of triage; track task.id) {
+      <cw-home-task-card [task]="task" />
+    }
+  </cw-home-board-column>
+  <cw-home-board-column status="backlog" [count]="0" closed />
+  <cw-home-board-column status="todo" [count]="25">
+    @for (task of todo; track task.id) {
+      <cw-home-task-card [task]="task" />
+    }
+  </cw-home-board-column>
+  <cw-home-board-column class="relative z-10" status="progress" [count]="18" [limit]="2">
+    <span class="relative z-10 block rounded-xl group-data-seen/drawing:animate-board-drag">
+      <cw-home-task-card [task]="dragged" />
+      <ng-icon
+        name="phosphorCursorFill"
+        size="20px"
+        class="absolute right-16 -bottom-1.5 text-foreground opacity-0 group-data-seen/drawing:animate-board-cursor"
+      />
+    </span>
+    @for (task of progress; track task.id) {
+      <cw-home-task-card class="group-data-seen/drawing:animate-board-close" [task]="task" />
+    }
+  </cw-home-board-column>
+  <cw-home-board-column status="review" [count]="9">
+    @for (task of review; track task.id) {
+      <cw-home-task-card class="group-data-seen/drawing:animate-board-open" [task]="task" />
+    }
+  </cw-home-board-column>
+  <cw-home-board-column status="testing" [count]="5">
+    @for (task of testing; track task.id) {
+      <cw-home-task-card [task]="task" />
+    }
+  </cw-home-board-column>
+</span>

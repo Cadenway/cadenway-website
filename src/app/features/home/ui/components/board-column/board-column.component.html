@@ -1,0 +1,44 @@
+@if (closed()) {
+  <ng-icon
+    name="phosphorArrowsOutLineHorizontalBold"
+    size="14px"
+    class="shrink-0 text-muted-foreground"
+  />
+  <cw-status-icon [status]="status()" />
+  <span class="text-xs font-medium text-muted-foreground">{{ count() }}</span>
+  <span class="font-medium [writing-mode:vertical-rl]">{{ label() }}</span>
+} @else {
+  <span class="flex h-7 shrink-0 items-center gap-2 pl-1.5">
+    <cw-status-icon [status]="status()" />
+    <span class="min-w-0 truncate text-sm font-medium">{{ label() }}</span>
+    <span
+      class="text-xs font-medium text-muted-foreground data-exceeded:text-grenat-text"
+      [attr.data-exceeded]="exceeded() ? '' : null"
+      >{{ countLabel() }}</span
+    >
+    <span class="ml-auto flex items-center text-muted-foreground">
+      <span class="flex size-6 items-center justify-center"
+        ><ng-icon name="phosphorPlusBold" size="14px"
+      /></span>
+      <span class="flex size-6 items-center justify-center"
+        ><ng-icon name="phosphorArrowsInLineHorizontalBold" size="14px"
+      /></span>
+    </span>
+  </span>
+  @if (exceeded()) {
+    <span class="flex items-center gap-1 px-1.5 text-xs font-medium text-grenat-text"
+      ><ng-icon name="phosphorWarningCircleFill" size="14px" class="text-destructive" /><span
+        i18n="@@home.sample.limit-exceeded"
+        >Limit of {{ limit() }} exceeded</span
+      ></span
+    >
+  }
+  <span class="flex min-h-0 flex-1 flex-col gap-2 [clip-path:inset(-4rem_-20rem_0)]"
+    ><ng-content
+  /></span>
+  <span class="flex h-8 shrink-0 items-center gap-1.5 px-2 text-sm text-muted-foreground"
+    ><ng-icon name="phosphorPlusBold" size="16px" /><span i18n="@@home.sample.add-task"
+      >Add a task</span
+    ></span
+  >
+}

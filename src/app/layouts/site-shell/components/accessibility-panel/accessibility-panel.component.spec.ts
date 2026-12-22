@@ -27,7 +27,7 @@ const ROOT_ATTRIBUTES: readonly string[] = [
  * Function openPanel
  *
  * @description
- * Renders the panel open for a locale and waits for the sheet to show.
+ * Renders the panel open for a locale and waits for the dialog to show.
  *
  * @param {string} localeId - Locale id of the build.
  * @returns {Promise<ComponentFixture<AccessibilityPanel>>} The settled panel fixture.
@@ -43,16 +43,16 @@ async function openPanel(
 }
 
 /**
- * Function sheet
+ * Function panel
  *
  * @description
- * The open sheet, rendered in the overlay container of the document.
+ * The open dialog, rendered in the overlay container of the document.
  *
  * @returns {HTMLElement} The dialog element.
  */
-function sheet(): HTMLElement {
+function panel(): HTMLElement {
   const dialog: HTMLElement | null = document.querySelector<HTMLElement>('[role="dialog"]');
-  if (dialog === null) throw new Error('The accessibility sheet is not open.');
+  if (dialog === null) throw new Error('The accessibility settings are not open.');
   return dialog;
 }
 
@@ -60,14 +60,14 @@ function sheet(): HTMLElement {
  * Function switchNamed
  *
  * @description
- * Finds a switch of the sheet by the start of its label.
+ * Finds a switch of the dialog by the start of its label.
  *
  * @param {string} name - The setting's name, as its label starts.
  * @returns {HTMLButtonElement} The switch.
  */
 function switchNamed(name: string): HTMLButtonElement {
   const label: HTMLLabelElement | undefined = Array.from(
-    sheet().querySelectorAll<HTMLLabelElement>('label'),
+    panel().querySelectorAll<HTMLLabelElement>('label'),
   ).find((entry: HTMLLabelElement) => entry.textContent.trim().startsWith(name));
   const control: HTMLButtonElement | null = label
     ? document.querySelector<HTMLButtonElement>(`#${label.htmlFor}`)
@@ -87,7 +87,7 @@ describe('AccessibilityPanel', () => {
   it('opens a dialog named by its title with the text sizes and one switch per setting', async () => {
     await openPanel();
 
-    const dialog: HTMLElement = sheet();
+    const dialog: HTMLElement = panel();
     const title: HTMLElement | null = document.getElementById(
       dialog.getAttribute('aria-labelledby') ?? '',
     );
@@ -103,9 +103,9 @@ describe('AccessibilityPanel', () => {
         (sample: HTMLElement) => [sample.textContent.trim(), sample.style.fontSize],
       ),
     ).toEqual([
-      ['Aa', '15px'],
-      ['Aa', '17px'],
-      ['Aa', '20px'],
+      ['Aa', '12px'],
+      ['Aa', '14px'],
+      ['Aa', '16px'],
     ]);
     expect(
       Array.from(dialog.querySelectorAll('h3'), (heading: Element) => heading.textContent.trim()),
@@ -130,7 +130,7 @@ describe('AccessibilityPanel', () => {
     switchNamed('Underline links').click();
     await fixture.whenStable();
 
-    Array.from(sheet().querySelectorAll<HTMLButtonElement>('button'))
+    Array.from(panel().querySelectorAll<HTMLButtonElement>('button'))
       .find((button: HTMLButtonElement) => button.textContent.trim() === 'Done')
       ?.click();
     await fixture.whenStable();
@@ -143,7 +143,7 @@ describe('AccessibilityPanel', () => {
     await openPanel('fr');
 
     expect(
-      Array.from(sheet().querySelectorAll('[role="radio"]'), (radio: Element) =>
+      Array.from(panel().querySelectorAll('[role="radio"]'), (radio: Element) =>
         radio.querySelector('span')?.textContent.trim(),
       ),
     ).toEqual(
@@ -156,11 +156,11 @@ describe('AccessibilityPanel', () => {
   it('applies and stores each setting at once, then resets them all', async () => {
     const fixture: ComponentFixture<AccessibilityPanel> = await openPanel();
     const reset: HTMLButtonElement | undefined = Array.from(
-      sheet().querySelectorAll<HTMLButtonElement>('button'),
+      panel().querySelectorAll<HTMLButtonElement>('button'),
     ).find((button: HTMLButtonElement) => button.textContent.trim() === 'Reset');
     expect(reset?.disabled).toBe(true);
 
-    Array.from(sheet().querySelectorAll<HTMLElement>('[role="radio"]'))
+    Array.from(panel().querySelectorAll<HTMLElement>('[role="radio"]'))
       .find((radio: HTMLElement) => radio.querySelector('span')?.textContent.trim() === '130%')
       ?.click();
     switchNamed('Increase contrast').click();
@@ -214,7 +214,7 @@ describe('AccessibilityPanel', () => {
   it('closes on its close button', async () => {
     const fixture: ComponentFixture<AccessibilityPanel> = await openPanel();
 
-    sheet().querySelector<HTMLButtonElement>('button[aria-label="Close"]')?.click();
+    panel().querySelector<HTMLButtonElement>('button[aria-label="Close"]')?.click();
     await fixture.whenStable();
     expect(fixture.componentInstance.open()).toBe(false);
   });

@@ -61,12 +61,14 @@ test.describe('without JavaScript', () => {
     await expect(closing.locator('p')).toHaveText(
       fr('home.closing.lede').replace('{$INTERPOLATION}', '10'),
     );
-    await expect(
-      closing.getByRole('link', { name: fr('home.closing.create-workspace') }),
-    ).toHaveAttribute('href', `${webappOrigin}/fr/signup`);
-    await expect(
-      closing.getByRole('link', { name: fr('home.closing.compare-tools') }),
-    ).toHaveAttribute('href', '/fr/#compare');
+    await expect(closing.getByRole('link', { name: fr('home.hero.browser') })).toHaveAttribute(
+      'href',
+      `${webappOrigin}/fr/signup`,
+    );
+    await expect(closing.locator('cw-home-desktop-call a')).toHaveAttribute(
+      'href',
+      '/fr/#download',
+    );
   });
 });
 

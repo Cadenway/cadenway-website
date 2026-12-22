@@ -1,0 +1,26 @@
+<span class="text-lg leading-none font-semibold" i18n="@@home.platform.documents.spec"
+  >Sprint 14 specification</span
+>
+<span class="text-sm leading-6" i18n="@@home.platform.documents.paragraph"
+  >Company accounts sign in through their identity provider. Everyone else can still use a
+  password.</span
+>
+<span class="flex h-6 items-center text-sm"
+  >/<span
+    class="ml-0.5 block h-4 w-[1.5px] bg-foreground group-data-seen/drawing:animate-caret-blink"
+  ></span
+></span>
+<span
+  class="flex w-64 flex-col rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-lg"
+>
+  @for (block of blocks; track block.icon) {
+    <span
+      class="flex items-center gap-2 rounded-md px-2 py-1.5 text-sm group-data-seen/drawing:animate-rise group-data-seen/drawing:[animation-delay:calc(var(--block-step)*120ms+200ms)] group-data-waiting/drawing:opacity-0 first:bg-selected"
+      [style.--block-step]="$index"
+    >
+      <ng-icon class="shrink-0 text-muted-foreground" size="16px" [name]="block.icon" />
+      <span class="flex-1">{{ block.name }}</span>
+      <span class="font-mono text-xs text-muted-foreground">{{ block.shortcut }}</span>
+    </span>
+  }
+</span>

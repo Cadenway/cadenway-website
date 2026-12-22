@@ -1,6 +1,7 @@
-import { LOCALE_ID } from '@angular/core';
+import { LOCALE_ID, PLATFORM_ID } from '@angular/core';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
+import { SiteAccessibility } from '@core/accessibility';
 import {
   LAZY_BRICK_STYLES_HREF,
   LAZY_BRICK_STYLES_SENTINEL,
@@ -8,7 +9,8 @@ import {
 } from '@core/browser';
 import { SiteConsent } from '@core/consent';
 import { PageMetadata } from '@core/seo';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { SiteTheme } from '@core/theme';
+import { afterEach, describe, expect, it, vi, type MockInstance } from 'vitest';
 
 import { SiteFooter } from './site-footer.component';
 
@@ -55,28 +57,47 @@ describe('SiteFooter language link', () => {
 });
 
 describe('SiteFooter links', () => {
-  it('leads to the home page, its section anchors, the help page and the legal pages', async () => {
+  it('lists the home sections, the help page and the legal pages under four headings', async () => {
     TestBed.configureTestingModule({
       providers: [provideRouter([]), { provide: LOCALE_ID, useValue: 'en-US' }],
     });
     const fixture: ComponentFixture<SiteFooter> = TestBed.createComponent(SiteFooter);
     await fixture.whenStable();
+    const host: HTMLElement = fixture.nativeElement as HTMLElement;
 
-    const hrefs: (string | null)[] = Array.from(
-      (fixture.nativeElement as HTMLElement).querySelectorAll('a:not([hreflang])'),
-    ).map((link: Element) => link.getAttribute('href'));
-    expect(hrefs).toEqual([
-      '/',
-      '/#views',
-      '/#statuses',
-      '/#platform',
-      '/#pricing',
-      '/#import',
-      '/#compare',
-      '/help',
-      '/privacy',
-      '/terms',
-      '/en/privacy#privacy-cookies',
+    expect(host.querySelector('a[href="/"]')?.getAttribute('aria-label')).toBe('Cadenway, home');
+    const columns: [string | undefined, string[]][] = Array.from(
+      host.querySelectorAll('nav'),
+      (column: HTMLElement): [string | undefined, string[]] => [
+        host.querySelector(`#${column.getAttribute('aria-labelledby') ?? ''}`)?.textContent.trim(),
+        Array.from(
+          column.querySelectorAll('a'),
+          (link: HTMLAnchorElement) =>
+            `${link.textContent.trim()} ${link.getAttribute('href') ?? ''}`,
+        ),
+      ],
+    );
+    expect(columns).toEqual([
+      [
+        'Product',
+        [
+          'Views by role /#views',
+          'Tasks and code /#task',
+          'Onboarding journeys /#onboarding',
+          'Desktop app /#download',
+          'Templates /#templates',
+          'Pricing /#pricing',
+        ],
+      ],
+      [
+        'Switch from',
+        ['Jira /#import', 'Trello /#import', 'Linear /#compare', 'ClickUp /#compare'],
+      ],
+      [
+        'Resources',
+        ['What’s new /#news', 'Security and data /#security', 'Comparison /#compare', 'Help /help'],
+      ],
+      ['Legal', ['Privacy /privacy', 'Terms of use /terms', 'Cookies /en/privacy#privacy-cookies']],
     ]);
   });
 
@@ -199,5 +220,141 @@ describe('SiteFooter Cookies link', () => {
     expect(consent.preferencesOpening.failed()).toBe(true);
     expect(consent.preferencesOpen()).toBe(false);
     expect(TestBed.inject(Router).url).toBe('/');
+  });
+});
+
+/**
+ * Function footerOn
+ *
+ * @description
+ * Renders the footer in English, in a browser or during prerender, and waits for it to settle.
+ *
+ * @param {'browser' | 'server'} platform - Platform id the footer runs on.
+ * @returns {Promise<ComponentFixture<SiteFooter>>} The settled footer fixture.
+ */
+async function footerOn(
+  platform: 'browser' | 'server' = 'browser',
+): Promise<ComponentFixture<SiteFooter>> {
+  TestBed.configureTestingModule({
+    providers: [
+      provideRouter([]),
+      { provide: LOCALE_ID, useValue: 'en-US' },
+      { provide: PLATFORM_ID, useValue: platform },
+    ],
+  });
+  const fixture: ComponentFixture<SiteFooter> = TestBed.createComponent(SiteFooter);
+  await fixture.whenStable();
+  return fixture;
+}
+
+/**
+ * Function buttonNamed
+ *
+ * @description
+ * Finds a button of the footer by its accessible name.
+ *
+ * @param {ComponentFixture<SiteFooter>} fixture - The footer fixture.
+ * @param {string} name - The button's accessible name.
+ * @returns {HTMLButtonElement} The button.
+ */
+function buttonNamed(fixture: ComponentFixture<SiteFooter>, name: string): HTMLButtonElement {
+  const button: HTMLButtonElement | null = (
+    fixture.nativeElement as HTMLElement
+  ).querySelector<HTMLButtonElement>(`button[aria-label="${name}"]`);
+  if (button === null) throw new Error(`The footer has no ${name} button.`);
+  return button;
+}
+
+describe('SiteFooter theme and accessibility settings', () => {
+  afterEach(() => {
+    for (const link of document.head.querySelectorAll(`link[href^="${LAZY_BRICK_STYLES_HREF}"]`)) {
+      link.remove();
+    }
+    document.documentElement.removeAttribute('data-theme');
+    document.documentElement.removeAttribute('data-contrast');
+    localStorage.clear();
+    vi.restoreAllMocks();
+    TestBed.resetTestingModule();
+  });
+
+  it('switches the theme and names the next one', async () => {
+    const fixture: ComponentFixture<SiteFooter> = await footerOn();
+    const toggle: HTMLButtonElement = buttonNamed(fixture, 'Switch to dark theme');
+
+    toggle.click();
+    await fixture.whenStable();
+
+    expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
+    expect(toggle.getAttribute('aria-label')).toBe('Switch to light theme');
+  });
+
+  it('starts the theme reveal from the center of the toggle', async () => {
+    const fixture: ComponentFixture<SiteFooter> = await footerOn();
+    const switchTheme: MockInstance<SiteTheme['toggle']> = vi
+      .spyOn(TestBed.inject(SiteTheme), 'toggle')
+      .mockImplementation(() => undefined);
+    const toggle: HTMLButtonElement = buttonNamed(fixture, 'Switch to dark theme');
+    vi.spyOn(toggle, 'getBoundingClientRect').mockReturnValue(new DOMRect(100, 10, 32, 36));
+
+    toggle.click();
+
+    expect(switchTheme).toHaveBeenCalledExactlyOnceWith({ x: 116, y: 28 });
+  });
+
+  it('offers the accessibility settings next to the theme toggle, both only once hydrated', async () => {
+    const prerendered: ComponentFixture<SiteFooter> = await footerOn('server');
+    expect(buttonNamed(prerendered, 'Accessibility settings').disabled).toBe(true);
+    expect(buttonNamed(prerendered, 'Switch to dark theme').disabled).toBe(true);
+    TestBed.resetTestingModule();
+
+    const fixture: ComponentFixture<SiteFooter> = await footerOn();
+    const button: HTMLButtonElement = buttonNamed(fixture, 'Accessibility settings');
+    expect(button.disabled).toBe(false);
+    expect(button.getAttribute('aria-haspopup')).toBe('dialog');
+    expect(button.nextElementSibling).toBe(buttonNamed(fixture, 'Switch to dark theme'));
+    expect(buttonNamed(fixture, 'Switch to dark theme').disabled).toBe(false);
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
+  });
+
+  it('loads and opens the accessibility settings on demand, then applies a setting', async () => {
+    const fixture: ComponentFixture<SiteFooter> = await footerOn();
+    const button: HTMLButtonElement = buttonNamed(fixture, 'Accessibility settings');
+
+    button.click();
+    await fixture.whenStable();
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
+    expect(button.getAttribute('aria-busy')).toBe('true');
+    await loadBrickStyles();
+    await fixture.whenStable();
+    const dialog: HTMLElement | null = document.querySelector<HTMLElement>('[role="dialog"]');
+    expect(dialog).not.toBeNull();
+    expect(button.getAttribute('aria-expanded')).toBe('true');
+    expect(button.getAttribute('aria-busy')).toBeNull();
+
+    dialog?.querySelector<HTMLButtonElement>('#site-accessibility-contrast')?.click();
+    await fixture.whenStable();
+    expect(document.documentElement.getAttribute('data-contrast')).toBe('more');
+  });
+
+  it('offers to reload the page when the accessibility settings cannot load', async () => {
+    const fixture: ComponentFixture<SiteFooter> = await footerOn();
+    const host: HTMLElement = fixture.nativeElement as HTMLElement;
+    expect(host.querySelector('[role="alert"]')).toBeNull();
+
+    buttonNamed(fixture, 'Accessibility settings').click();
+    TestBed.inject(SiteAccessibility).panelOpening.markCodeFailed();
+    await fixture.whenStable();
+
+    const alert: Element | null = host.querySelector('[role="alert"]');
+    expect(alert?.textContent).toContain('The accessibility settings could not load.');
+    expect(alert?.querySelector('button')?.textContent.trim()).toBe('Reload the page');
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
+  });
+
+  it('reads the stored accessibility settings once hydrated', async () => {
+    localStorage.setItem('cadenway-accessibility', JSON.stringify({ contrast: true }));
+    await footerOn();
+
+    expect(document.documentElement.getAttribute('data-contrast')).toBe('more');
   });
 });

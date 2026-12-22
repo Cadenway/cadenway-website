@@ -124,6 +124,23 @@ function total(fixture: ComponentFixture<HomePricingPlans>): string {
 }
 
 /**
+ * Function paragraphs
+ *
+ * @description
+ * Texts of a plan card before its action: audience, price and terms.
+ *
+ * @param {ComponentFixture<HomePricingPlans>} fixture - The plans fixture.
+ * @param {string} plan - The plan of the card.
+ * @returns {string[]} One text per paragraph.
+ */
+function paragraphs(fixture: ComponentFixture<HomePricingPlans>, plan: string): string[] {
+  return Array.from(
+    find(fixture, `[aria-labelledby="home-pricing-plan-${plan}"]`).querySelectorAll('p'),
+    text,
+  );
+}
+
+/**
  * Function typeSeats
  *
  * @description
@@ -153,30 +170,39 @@ describe('HomePricingPlans', () => {
     TestBed.resetTestingModule();
   });
 
-  it('heads the section and names the plans from the catalog in its lede', async () => {
+  it('names the plans from the catalog, in cards labelled by their names', async () => {
     const fixture: ComponentFixture<HomePricingPlans> = await plansIn();
-
-    expect(text(find(fixture, 'h2#home-pricing-title'))).toBe('Pricing');
-    expect(text(find(fixture, 'h2 + p'))).toBe(
-      'The Free plan costs nothing for up to 10 members, with no time limit. Beyond that, the Team plan costs a single price per member, with every view and no add-on modules.',
+    const cards: Element[] = Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll('article'),
     );
-    expect(
-      Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('article h3'), text),
-    ).toEqual(['Free', 'Team', 'Enterprise']);
+
+    expect(cards.map((card: Element) => text(card.querySelector('h3') ?? card))).toEqual([
+      'Free',
+      'Team',
+      'Enterprise',
+    ]);
+    for (const card of cards) {
+      expect(card.getAttribute('aria-labelledby')).toBe(card.querySelector('h3')?.id);
+    }
   });
 
   it('starts on yearly billing with 12 members', async () => {
     const fixture: ComponentFixture<HomePricingPlans> = await plansIn();
     const group: HTMLElement = find(fixture, '[role="radiogroup"]');
 
-    expect(group.getAttribute('aria-label')).toBe('Billing');
+    expect(group.getAttribute('aria-label')).toBe('Billing period');
     expect(billingButton(fixture, 'month').getAttribute('aria-checked')).toBe('false');
     expect(billingButton(fixture, 'year').getAttribute('aria-checked')).toBe('true');
-    expect(text(billingButton(fixture, 'year'))).toBe('Yearly 2 months free');
+    expect(text(billingButton(fixture, 'year'))).toBe('Yearly');
+    expect(text(fixture.nativeElement as HTMLElement)).toContain(
+      '2 months free with yearly billing',
+    );
     expect(text(find(fixture, '[aria-labelledby="home-pricing-plan-team"] b'))).toBe('€5');
-    expect(text(fixture.nativeElement as HTMLElement)).toContain('Billed €60 per member per year.');
+    expect(text(find(fixture, '[aria-labelledby="home-pricing-plan-team"]'))).toContain(
+      '€5 per member per month',
+    );
     expect(seatInput(fixture).value).toBe('12');
-    expect(total(fixture)).toBe('12 members: €720 per year, i.e. €60 per month.');
+    expect(total(fixture)).toBe('members · €720 per year');
   });
 
   it('switches the Team price and the total to monthly billing and back', async () => {
@@ -188,13 +214,12 @@ describe('HomePricingPlans', () => {
     expect(billingButton(fixture, 'month').getAttribute('aria-checked')).toBe('true');
     expect(billingButton(fixture, 'year').getAttribute('aria-checked')).toBe('false');
     expect(text(find(fixture, '[aria-labelledby="home-pricing-plan-team"] b'))).toBe('€6');
-    expect(text(fixture.nativeElement as HTMLElement)).toContain('Billed monthly, no commitment.');
-    expect(total(fixture)).toBe('12 members: €72 per month.');
+    expect(total(fixture)).toBe('members · €72 per month');
 
     billingButton(fixture, 'year').click();
     await fixture.whenStable();
 
-    expect(total(fixture)).toBe('12 members: €720 per year, i.e. €60 per month.');
+    expect(total(fixture)).toBe('members · €720 per year');
   });
 
   it('names the calculator field and its buttons, and describes the field by the live total', async () => {
@@ -202,7 +227,7 @@ describe('HomePricingPlans', () => {
     const input: HTMLInputElement = seatInput(fixture);
     const buttons: HTMLButtonElement[] = seatButtons(fixture);
 
-    expect(text(find(fixture, 'label[for="home-pricing-seats"]'))).toBe('Members');
+    expect(input.getAttribute('aria-label')).toBe('Members');
     expect(input.getAttribute('inputmode')).toBe('numeric');
     expect(input.getAttribute('aria-describedby')).toBe('home-pricing-seats-total');
     expect(input.getAttribute('aria-valuemin')).toBe('1');
@@ -221,12 +246,12 @@ describe('HomePricingPlans', () => {
 
     buttons[1]?.click();
     await fixture.whenStable();
-    expect(total(fixture)).toBe('13 members: €780 per year, i.e. €65 per month.');
+    expect(total(fixture)).toBe('members · €780 per year');
 
     buttons[0]?.click();
     buttons[0]?.click();
     await fixture.whenStable();
-    expect(total(fixture)).toBe('11 members: €660 per year, i.e. €55 per month.');
+    expect(total(fixture)).toBe('members · €660 per year');
 
     input.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', cancelable: true }));
     await fixture.whenStable();
@@ -241,18 +266,18 @@ describe('HomePricingPlans', () => {
     const fixture: ComponentFixture<HomePricingPlans> = await plansIn();
 
     await typeSeats(fixture, '5000');
-    expect(total(fixture)).toBe('5,000 members: €300,000 per year, i.e. €25,000 per month.');
+    expect(total(fixture)).toBe('members · €300,000 per year');
 
     await typeSeats(fixture, '9999');
     expect(seatInput(fixture).value).toBe('5000');
-    expect(total(fixture)).toBe('5,000 members: €300,000 per year, i.e. €25,000 per month.');
+    expect(total(fixture)).toBe('members · €300,000 per year');
 
     await typeSeats(fixture, '1');
-    expect(total(fixture)).toBe('1 member: €60 per year, i.e. €5 per month.');
+    expect(total(fixture)).toBe('member · €60 per year');
 
     await typeSeats(fixture, '');
     expect(seatInput(fixture).value).toBe('1');
-    expect(total(fixture)).toBe('1 member: €60 per year, i.e. €5 per month.');
+    expect(total(fixture)).toBe('member · €60 per year');
   });
 
   it('formats the amounts for the French build', async () => {
@@ -262,7 +287,7 @@ describe('HomePricingPlans', () => {
 
     expect(text(find(fixture, '[aria-labelledby="home-pricing-plan-team"] b'))).toBe('5 €');
     expect(text(find(fixture, '[aria-labelledby="home-pricing-plan-free"] b'))).toBe('0 €');
-    expect(total(fixture)).toBe('5 000 members: 300 000 € per year, i.e. 25 000 € per month.');
+    expect(total(fixture)).toBe('members · 300\u202f000\u00a0€ per year');
   });
 
   it('leads each plan to its next step', async () => {
@@ -287,7 +312,16 @@ describe('HomePricingPlans', () => {
     );
 
     expect(lists).toEqual([
-      ['10 members', '5 GB of storage', 'All views and documents'],
+      [
+        '10 members',
+        '5 GB of storage',
+        'Every view, with Gantt and Workload',
+        'Documents and wikis',
+        'Onboarding journeys per project',
+        'Time in each status',
+        'Work in progress limit per column',
+        'Audit log',
+      ],
       [
         'Everything in Free, plus:',
         'Unlimited members, free guests',
@@ -306,7 +340,7 @@ describe('HomePricingPlans', () => {
     const checks: Element[] = Array.from(
       (fixture.nativeElement as HTMLElement).querySelectorAll('article li ng-icon'),
     );
-    expect(checks).toHaveLength(11);
+    expect(checks).toHaveLength(16);
     for (const check of checks) {
       expect(check.getAttribute('aria-hidden')).toBe('true');
       expect(check.classList).toContain('text-jade');
@@ -317,20 +351,23 @@ describe('HomePricingPlans', () => {
   it('highlights the Team card and prices the other plans', async () => {
     const fixture: ComponentFixture<HomePricingPlans> = await plansIn();
 
-    const team: string = find(fixture, '[aria-labelledby="home-pricing-plan-team"]').className;
-    expect(team).toContain('border-primary');
-    expect(team).toContain('ring-primary');
-    expect(find(fixture, '[aria-labelledby="home-pricing-plan-free"]').className).toContain(
-      'border-line-strong',
+    const fills: string[] = ['free', 'team', 'enterprise'].map(
+      (plan: string) => find(fixture, `[aria-labelledby="home-pricing-plan-${plan}"]`).className,
     );
-    expect(text(find(fixture, '[aria-labelledby="home-pricing-plan-free"]'))).toContain(
-      '€0 No time limit, no card.',
-    );
-    expect(text(find(fixture, '[aria-labelledby="home-pricing-plan-enterprise"] b'))).toBe(
+    expect(fills.map((fill: string) => fill.includes('ring-primary'))).toEqual([
+      false,
+      true,
+      false,
+    ]);
+    expect(paragraphs(fixture, 'free')).toEqual([
+      'For a team of up to 10 people.',
+      '€0',
+      'No time limit, no card.',
+    ]);
+    expect(paragraphs(fixture, 'enterprise')).toEqual([
+      'For organizations with compliance requirements.',
       'On quote',
-    );
-    expect(text(find(fixture, '[aria-labelledby="home-pricing-plan-enterprise"]'))).toContain(
-      'On quote Annual contract, sized to the organization.',
-    );
+      'Annual contract, sized to the organization.',
+    ]);
   });
 });

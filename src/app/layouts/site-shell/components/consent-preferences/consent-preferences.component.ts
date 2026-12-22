@@ -16,7 +16,6 @@ import { Router } from '@angular/router';
 import { CwAlert, CwAlertDescription } from '@cadenway/ui/components/alert';
 import { CwBadge } from '@cadenway/ui/components/badge';
 import { CwButton } from '@cadenway/ui/components/button';
-import { CwCard } from '@cadenway/ui/components/card';
 import {
   CwDialog,
   CwDialogClose,
@@ -48,15 +47,15 @@ const PRIVACY_COOKIES_FRAGMENT: string = 'privacy-cookies';
  *
  * @description
  * The cookie preferences, a modal dialog (`cw-dialog`) opened by the footer's Cookies link or the
- * banner's Customize, its code loaded the first time it opens. Its body sits on the canvas, as in
- * the mockup's cookie dialog (`Vitrine.dc.html`), with each section's rows in a bordered list
- * (`cw-card`). One switch per non-essential category, each starting at the visitor's valid answer
+ * banner's Customize, its code loaded the first time it opens, laid out as the mockup's cookie
+ * dialog (`Vitrine.dc.html`): each section is a heading over rows separated by a rule. One switch
+ * per non-essential category, each starting at the visitor's valid answer
  * and otherwise off (nothing ticked in advance), with Reject all, Accept all and Save my choices,
  * Reject and Accept in the same variant; then the read-only list of the strictly necessary cookies
  * and storage entries, marked Always active, each with its kind, purpose and lifetime. In a browser
  * that cannot store a grant safely (`SiteConsent.grantsStorable` false, no Web Locks API), the
- * switches stay off and disabled under a short note. While no category is declared, it says so in
- * a card and only lists those items, with a link to the cookies section of the privacy policy
+ * switches stay off and disabled under a short note. While no category is declared, it says so and
+ * only lists those items, with a link to the cookies section of the privacy policy
  * and Close. A plain click on that link closes the dialog first and goes there once the dialog has
  * released the page's scroll lock, so the section ends in view; a modified click stays native. The dialog is named by its title; focus moves into it, stays inside, and returns
  * to the link or button that opened it. When an answer removed that trigger (the banner's
@@ -69,7 +68,6 @@ const PRIVACY_COOKIES_FRAGMENT: string = 'privacy-cookies';
     CwAlertDescription,
     CwBadge,
     CwButton,
-    CwCard,
     CwDialog,
     CwDialogClose,
     CwDialogDescription,

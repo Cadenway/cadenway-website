@@ -1,43 +1,53 @@
-<section class="border-t border-border py-22 md:py-32" aria-labelledby="home-closing-title">
-  @defer (hydrate never) {
-    <div
-      class="site-reveal mx-auto grid max-w-300 grid-cols-[minmax(0,1fr)] items-end gap-8 px-5 md:px-8 min-[1000px]:grid-cols-[minmax(0,1fr)_auto] min-[1000px]:gap-10"
+<section
+  id="start"
+  class="py-18 outline-none min-[760px]:py-30"
+  tabindex="-1"
+  aria-labelledby="home-closing-title"
+>
+  <div class="mx-auto flex max-w-300 flex-col items-center px-5 text-center md:px-8">
+    <span
+      class="group/drawing relative size-12 min-[760px]:size-14 [&>cw-status-icon]:absolute [&>cw-status-icon]:inset-0 [&>cw-status-icon]:size-full"
+      aria-hidden="true"
+      cwInView
     >
-      <div>
-        <h2
-          id="home-closing-title"
-          class="text-[clamp(30px,3.5vw,46px)] leading-[1.08] font-semibold tracking-[-0.036em] text-balance"
-          i18n="@@home.closing.title"
-        >
-          Try it on your next sprint.
-        </h2>
-        <p
-          class="mt-4.5 max-w-[60ch] text-[17px] leading-[1.6] text-pretty text-muted-foreground"
-          i18n="@@home.closing.lede"
-        >
-          Import a Trello, Jira or CSV export, invite the team and work through a sprint in
-          Cadenway. Free up to {{ freeSeats }} members.
-        </p>
-      </div>
-      <div class="flex flex-wrap items-center gap-x-4.5 gap-y-2.5">
-        <a
-          cwButton
-          size="lg"
-          class="basis-full min-[760px]:basis-auto"
-          [href]="signUpAddress"
-          i18n="@@home.closing.create-workspace"
-          >Create a free workspace</a
-        >
-        <a
-          cwButton
-          variant="outline"
-          size="lg"
-          routerLink="/"
-          fragment="compare"
-          i18n="@@home.closing.compare-tools"
-          >Compare with Linear and ClickUp</a
-        >
-      </div>
+      @defer (hydrate never) {
+        <cw-status-icon
+          status="progress"
+          class="opacity-0 transition-opacity duration-300 group-data-waiting/drawing:opacity-100"
+        />
+        <cw-status-icon
+          status="done"
+          class="group-data-seen/drawing:animate-pop group-data-waiting/drawing:opacity-0"
+        />
+      }
+    </span>
+    @defer (hydrate never) {
+      <h2
+        id="home-closing-title"
+        class="site-reveal mt-7 max-w-[18ch] text-[clamp(34px,4.6vw,64px)] leading-[1.04] font-semibold tracking-[-0.042em] text-balance"
+        i18n="@@home.closing.title"
+      >
+        Try it on your next sprint.
+      </h2>
+      <p
+        class="mt-5 max-w-[64ch] text-[17px] leading-[1.6] text-balance text-muted-foreground"
+        i18n="@@home.closing.lede"
+      >
+        Import from Trello, Jira or CSV, invite the team and start a sprint. Free for up to
+        {{ freeSeats }} members.
+      </p>
+    }
+    <div class="mt-9 flex w-full flex-wrap items-center justify-center gap-2.5 min-[760px]:gap-3.5">
+      <cw-home-desktop-call />
+      <a
+        cwButton
+        variant="outline"
+        size="lg"
+        class="w-full min-[760px]:w-auto"
+        [href]="signUpAddress"
+        ><span i18n="@@home.hero.browser">Start in the browser</span
+        ><ng-icon name="phosphorArrowRightBold" size="1rem" aria-hidden="true"
+      /></a>
     </div>
-  }
+  </div>
 </section>

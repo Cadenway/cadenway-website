@@ -27,20 +27,15 @@
 @source '../node_modules/@cadenway/ui/fesm2022/cadenway-ui-components-badge.mjs';
 @source '../node_modules/@cadenway/ui/fesm2022/cadenway-ui-components-kbd.mjs';
 @source '../node_modules/@cadenway/ui/fesm2022/cadenway-ui-components-priority-icon.mjs';
-@source '../node_modules/@cadenway/ui/fesm2022/cadenway-ui-components-meter.mjs';
 @source '../node_modules/@cadenway/ui/fesm2022/cadenway-ui-components-status-icon.mjs';
 @source '../node_modules/@cadenway/ui/fesm2022/cadenway-ui-components-number-field.mjs';
-@source '../node_modules/@cadenway/ui/fesm2022/cadenway-ui-components-tabs.mjs';
-@source '../node_modules/@cadenway/ui/fesm2022/cadenway-ui-components-table.mjs';
-@source '../node_modules/@cadenway/ui/fesm2022/cadenway-ui-components-skeleton.mjs';
 @source '../node_modules/@cadenway/ui/fesm2022/cadenway-ui-components-empty.mjs';
 @source '../node_modules/@cadenway/ui/fesm2022/cadenway-ui-components-accordion.mjs';
 @source '../node_modules/@cadenway/ui/fesm2022/cadenway-ui-components-alert.mjs';
-@source '../node_modules/@cadenway/ui/fesm2022/cadenway-ui-components-chart.mjs';
-@source '../node_modules/@cadenway/ui/fesm2022/cadenway-ui-components-checkbox.mjs';
 @source '../node_modules/@cadenway/ui/fesm2022/cadenway-ui-components-field.mjs';
 @source '../node_modules/@cadenway/ui/fesm2022/cadenway-ui-components-input.mjs';
 @source '../node_modules/@cadenway/ui/fesm2022/cadenway-ui-components-select.mjs';
+@source '../node_modules/@cadenway/ui/fesm2022/cadenway-ui-components-switch.mjs';
 @source '../node_modules/@cadenway/ui/fesm2022/cadenway-ui-components-textarea.mjs';
 @source '../node_modules/@cadenway/ui/fesm2022/cadenway-ui-components-toggle.mjs';
 @source '../node_modules/@cadenway/ui/fesm2022/cadenway-ui-components-toggle-group.mjs';
@@ -93,21 +88,26 @@ body {
 }
 
 /*
- * The header with enlarged text (SiteHeader): at the design size its Create a workspace link
- * leaves the row below 24rem and its section links give way to the menu below 64rem. A larger text
- * size, the readable font and the text spacing each widen every label, in any combination, so
- * while one is on (`data-enlarged`, set by SiteAccessibility and the inline script of
- * `index.html`) both leave the row below 80rem, where the widest combination (French, 130%,
- * readable font and text spacing) still fits; the menu then shows and keeps every link. The row
- * keeps its logo, its two icon buttons, Sign in from 40rem and the menu, which fit at any width.
+ * The header with enlarged text (SiteHeader): at the design size its section links give way to the
+ * menu below 1000 px and its Download link leaves the row below 384 px. A larger text size, the
+ * readable font and the text spacing each widen every label, in any combination, so while one is on
+ * (`data-enlarged`, set by SiteAccessibility and the inline script of `index.html`) the menu takes
+ * over below 88rem and Download leaves below 28rem, where the widest combination (French, 130%,
+ * readable font and text spacing) still fits. The menu keeps every link.
  */
-@media (width < 80rem) {
-  [data-enlarged] :is(.site-header-nav, .site-header-cta) {
+@media (width < 88rem) {
+  [data-enlarged] .site-header-nav {
     display: none;
   }
 
   [data-enlarged] .site-header-menu {
     display: block;
+  }
+}
+
+@media (width < 28rem) {
+  [data-enlarged] .site-header-cta {
+    display: none;
   }
 }
 
@@ -140,6 +140,28 @@ body {
   }
 }
 
+/*
+ * Drawn screens (`HomeDrawing`): parts of the application drawn at fixed sizes and scaled as one
+ * picture, hidden from assistive technologies and described beside it. The text settings would break
+ * their layout without making them easier to read, so a drawing keeps the design sizes under every
+ * one of them: the text size, the text spacing and the readable font are reset below. The theme and
+ * the increased contrast apply to it like to the rest of the page.
+ */
+[data-drawing] {
+  --site-scale: 1;
+  --spacing: 4px;
+  --text-xs: 12px;
+  --text-xs--line-height: 16px;
+  --text-sm: 13px;
+  --text-sm--line-height: 20px;
+  --text-base: 14px;
+  --text-base--line-height: 20px;
+  --text-lg: 16px;
+  --text-lg--line-height: 24px;
+  --text-2xl: 20px;
+  --text-2xl--line-height: 28px;
+}
+
 /* Increased contrast: secondary text and every rule take the main text color. */
 :root[data-contrast='more'],
 :root[data-contrast='more'] [data-theme] {
@@ -166,14 +188,20 @@ body {
 }
 
 /* Text spacing: the values of WCAG 1.4.12 (line 1.5, paragraph 2em, letter 0.12em, word 0.16em). */
-[data-text-spacing] body * {
+[data-text-spacing] body :not([data-drawing], [data-drawing] *) {
   line-height: 1.5;
   letter-spacing: 0.12em;
   word-spacing: 0.16em;
 }
 
-[data-text-spacing] p:not(:last-child) {
+[data-text-spacing] p:not(:last-child, [data-drawing] *) {
   margin-block-end: 2em;
+}
+
+/* Letter and word spacing are inherited, so a drawing sets its own back. */
+[data-text-spacing] [data-drawing] {
+  letter-spacing: normal;
+  word-spacing: normal;
 }
 
 /*
@@ -238,10 +266,206 @@ body {
 }
 
 /*
- * The text caret of a static input preview (the command palette of the keyboard section): a hard
- * on and off blink that stops after four seconds with the caret shown, so the decoration never
- * needs a pause control (WCAG 2.2.2). It is used behind `motion-safe:`, so a visitor who asked to
- * reduce motion sees a steady caret.
+ * The hero's window lies back in perspective from 760 px, and straightens while the page scrolls
+ * where scroll-driven animations exist and motion is allowed.
+ */
+@media (width >= 760px) {
+  .site-tilt {
+    transform: rotateX(16deg) scale(0.97);
+    transform-origin: 50% 0;
+  }
+
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      :root:not([data-reduced-motion]) .site-tilt {
+        animation: site-tilt linear both;
+        animation-timeline: view();
+        animation-range: entry 60% cover 70%;
+      }
+    }
+  }
+}
+
+@keyframes site-tilt {
+  from {
+    transform: rotateX(30deg) scale(0.92) translateY(32px);
+  }
+
+  to {
+    transform: rotateX(8deg) scale(1);
+  }
+}
+
+/*
+ * The window of the views section rises and straightens as it enters the viewport, like the mockup's,
+ * then lies flat. Its content never fades, as with the other reveals.
+ */
+@keyframes site-window {
+  from {
+    transform: perspective(1600px) translateY(3.5rem) rotateX(11deg) scale(0.95);
+  }
+}
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    :root:not([data-reduced-motion]) .site-window {
+      transform-origin: 50% 0;
+      animation: site-window ease-out both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 80%;
+    }
+  }
+}
+
+/*
+ * Tile: the fill of the cards that show a detail of the product, one step darker than the page in the
+ * light theme, where the page is already grey, and the muted surface in the dark one.
+ */
+:root,
+[data-theme] {
+  --tile: color-mix(in oklab, var(--ink) 4%, var(--canvas));
+}
+
+:root[data-theme='dark'],
+[data-theme='dark'] {
+  --tile: var(--surface-muted);
+}
+
+@theme inline {
+  --color-tile: var(--tile);
+}
+
+/*
+ * Width a drawing is given, in pixels: registered, so the container unit it is set with is resolved
+ * before the scale divides it (`HomeDrawing`).
+ */
+@property --drawing-available {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+
+/*
+ * Animations of the drawn screens. `InView` sets `data-waiting` then `data-seen` on an ancestor marked
+ * `group/drawing`; the drawings read them with `group-data-waiting/drawing:` and
+ * `group-data-seen/drawing:`. Each one plays once, ends on the drawing's resting state and lasts less
+ * than five seconds, so none needs a pause control (WCAG 2.2.2). `InView` sets nothing when motion is
+ * to be reduced.
+ */
+@theme {
+  --animate-grow-x: grow-x 0.8s var(--ease-snap) both;
+  --animate-grow-y: grow-y 0.8s var(--ease-snap) both;
+  --animate-rise: rise 0.5s var(--ease-snap) both;
+  --animate-pop: pop 0.4s var(--ease-snap) both;
+  --animate-draw: draw 1s var(--ease-snap) both;
+  --animate-board-drag: board-drag 3.6s cubic-bezier(0.45, 0, 0.2, 1) 0.6s both;
+  --animate-board-cursor: board-cursor 3.6s ease 0.6s both;
+  --animate-board-close: board-close 3.6s ease 0.6s both;
+  --animate-board-open: board-open 3.6s ease 0.6s both;
+
+  @keyframes grow-x {
+    from {
+      scale: 0 1;
+    }
+  }
+
+  @keyframes grow-y {
+    from {
+      scale: 1 0;
+    }
+  }
+
+  @keyframes rise {
+    from {
+      opacity: 0;
+      translate: 0 10px;
+    }
+  }
+
+  @keyframes pop {
+    from {
+      opacity: 0;
+      scale: 0.8;
+    }
+  }
+
+  @keyframes draw {
+    from {
+      stroke-dashoffset: 1;
+    }
+  }
+
+  @keyframes board-drag {
+    0%,
+    8% {
+      translate: none;
+      rotate: none;
+      scale: none;
+      box-shadow: none;
+    }
+
+    20% {
+      translate: 0 -6px;
+      rotate: -1.5deg;
+      scale: 1.03;
+      box-shadow: 0 30px 50px -20px var(--shadow-ambient);
+    }
+
+    68% {
+      translate: 280px -30px;
+      rotate: -1.5deg;
+      scale: 1.03;
+      box-shadow: 0 30px 50px -20px var(--shadow-ambient);
+    }
+
+    80%,
+    100% {
+      translate: 280px -24px;
+      rotate: none;
+      scale: none;
+      box-shadow: none;
+    }
+  }
+
+  @keyframes board-cursor {
+    0%,
+    80% {
+      opacity: 1;
+    }
+
+    100% {
+      opacity: 0;
+    }
+  }
+
+  @keyframes board-close {
+    0%,
+    24% {
+      translate: none;
+    }
+
+    40%,
+    100% {
+      translate: 0 calc(var(--board-row) * -1);
+    }
+  }
+
+  @keyframes board-open {
+    0%,
+    44% {
+      translate: none;
+    }
+
+    60%,
+    100% {
+      translate: 0 var(--board-row);
+    }
+  }
+}
+
+/*
+ * The text caret of a drawn editor: a hard on and off blink that stops after four seconds with the
+ * caret shown.
  */
 @theme {
   --animate-caret-blink: caret-blink 1s steps(1) 4;
@@ -250,5 +474,169 @@ body {
     50% {
       opacity: 0;
     }
+  }
+}
+
+/*
+ * The Task section (`HomeTask`): the task panel is prerendered in all its states and the wrapper's
+ * `data-step` shows one of them. A part with `data-on` fades in at the steps it names, from the offset
+ * its utilities give it, and keeps its place at the others; a part with `data-swap` takes no place at
+ * the others.
+ */
+.site-story [data-on] {
+  visibility: hidden;
+  opacity: 0;
+  transition:
+    opacity 0.25s ease,
+    translate 0.45s var(--ease-snap),
+    scale 0.45s var(--ease-snap),
+    visibility 0s linear 0.25s;
+}
+
+.site-story[data-step='todo'] [data-on~='todo'],
+.site-story[data-step='progress'] [data-on~='progress'],
+.site-story[data-step='review'] [data-on~='review'],
+.site-story[data-step='done'] [data-on~='done'] {
+  visibility: visible;
+  opacity: 1;
+  translate: none;
+  scale: none;
+  transition-delay: 0.08s, 0.08s, 0.08s, 0s;
+}
+
+.site-story[data-step='todo'] [data-swap]:not([data-swap='todo']),
+.site-story[data-step='progress'] [data-swap]:not([data-swap='progress']),
+.site-story[data-step='review'] [data-swap]:not([data-swap='review']),
+.site-story[data-step='done'] [data-swap]:not([data-swap='done']) {
+  display: none;
+}
+
+/*
+ * From 760 px the panel is one picture of 1136 by 528 px, scaled to its box; a phone lays it out at the
+ * width of the page instead. `--drawing-available` is registered with the drawn screens above.
+ */
+@media (width >= 760px) {
+  .site-story-box {
+    container-type: inline-size;
+  }
+
+  .site-story-picture {
+    --drawing-available: 100cqw;
+    --story-scale: min(1, tan(atan2(var(--drawing-available), 1136px)));
+
+    position: relative;
+    left: 50%;
+    width: 1136px;
+    height: calc(528px * var(--story-scale));
+    margin-left: -568px;
+    transform: scale(var(--story-scale));
+    transform-origin: 50% 0;
+  }
+}
+
+/* The marks are displayed, and so followed, only while the panel is pinned. */
+.site-story-mark {
+  display: none;
+}
+
+/*
+ * The panel pinned under the steps while the page scrolls along a tall track, one stretch of it per
+ * step. Only where the scroll can carry the story: a screen, a script to follow it, a window wide and
+ * tall enough to read the panel but not so tall that the pinned part would float in it, motion
+ * allowed and the text at its design size. In every other case nothing is pinned, the track is as tall
+ * as its content and the steps are plain buttons.
+ *
+ * `--story-height` is the height of the pinned part: the steps with the space under them, then the
+ * panel at the largest scale that fits the page's column and the height left below the header. The
+ * pinned part is centered in that height.
+ */
+@media screen and (scripting: enabled) and (width >= 1040px) and (588px <= height <= 1400px) and (aspect-ratio >= 9/10) and (prefers-reduced-motion: no-preference) {
+  :root:not([data-reduced-motion], [data-enlarged]) {
+    .site-story {
+      container-type: inline-size;
+    }
+
+    .site-story-track {
+      --story-header: calc(3.75rem + 1px);
+      --story-stretch: 47.5svh;
+      --story-height: min(
+        112.25px + min(528px, (100cqw - 4rem) * 528 / 1136),
+        100svh - var(--story-header) - 40px
+      );
+      --story-margin: calc((100svh - var(--story-header) - var(--story-height)) / 2);
+      --story-top: calc(var(--story-header) + var(--story-margin));
+
+      position: relative;
+      height: calc(var(--story-height) + 4 * var(--story-stretch));
+      view-timeline: --site-story block;
+      view-timeline-inset: var(--story-top) var(--story-margin);
+    }
+
+    .site-story-stage {
+      position: sticky;
+      top: var(--story-top);
+      display: flex;
+      flex-direction: column;
+      height: var(--story-height);
+    }
+
+    .site-story-box {
+      container-type: size;
+      flex: 1 1 0;
+      min-height: 0;
+    }
+
+    .site-story-picture {
+      --drawing-available: min(100cqw, 100cqh * 1136 / 528);
+    }
+
+    /*
+     * The mark of a step crosses the middle of the viewport when its stretch of the track begins. Its
+     * lower edge is half a viewport below the middle of the stretch, so bringing it to the bottom of
+     * the viewport stops the page there. The first mark starts a viewport earlier: the first step
+     * shows before the section comes into view.
+     */
+    .site-story-mark {
+      position: absolute;
+      top: calc(50svh - var(--story-top) + var(--story-position) * var(--story-stretch));
+      left: 0;
+      display: block;
+      width: 1px;
+      height: calc(50svh + var(--story-stretch) / 2);
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .site-story-mark:first-child {
+      top: calc(-50svh - var(--story-top));
+      height: calc(150svh + var(--story-stretch) / 2);
+    }
+
+    /* The line of a step fills with the scroll; without scroll timelines it fills with the step. */
+    @supports (animation-timeline: view()) {
+      .site-story-fill {
+        animation: site-story-fill linear both;
+        animation-timeline: --site-story;
+        animation-range: contain calc(var(--story-position) * 25%) contain
+          calc((var(--story-position) + 1) * 25%);
+      }
+    }
+  }
+}
+
+/* Forced colors drop the token backgrounds: a system color keeps the lines that tell the step. */
+@media (forced-colors: active) {
+  .site-story-fill {
+    background-color: CanvasText;
+  }
+}
+
+@keyframes site-story-fill {
+  from {
+    scale: 0 1;
+  }
+
+  to {
+    scale: 1 1;
   }
 }

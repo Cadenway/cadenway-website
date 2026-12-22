@@ -214,7 +214,7 @@ describe('SiteAccessibility', () => {
     expect(rootAttributes()).toEqual({ 'data-contrast': 'more' });
   });
 
-  it('keeps the settings held in memory when a new page header syncs again', () => {
+  it('keeps the settings held in memory when a new page shell syncs again', () => {
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
       throw new DOMException('denied', 'SecurityError');
     });

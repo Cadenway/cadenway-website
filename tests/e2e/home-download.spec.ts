@@ -45,10 +45,13 @@ test.describe('without JavaScript', () => {
     const section = page.locator('section#download');
 
     await expect(section.getByRole('heading', { level: 2 })).toHaveText(
-      'Cadenway on your computer',
+      'Cadenway on your computer.',
     );
-    await expect(section).toContainText('The desktop application opens your workspace');
+    await expect(section).toContainText('Your workspace in its own window');
     await expect(section.getByRole('heading', { level: 3 })).toHaveText([
+      'System notifications',
+      'Unread badge',
+      'Global shortcut',
       'macOS',
       'Windows',
       'Linux',

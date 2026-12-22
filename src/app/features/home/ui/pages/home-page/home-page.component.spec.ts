@@ -24,18 +24,21 @@ describe('HomePage', () => {
     ).toEqual([
       'CW-HOME-HERO',
       'CW-HOME-VIEWS',
-      'CW-HOME-STATUSES',
-      'CW-HOME-KEYBOARD',
+      'CW-HOME-TASK',
       'CW-HOME-PLATFORM',
+      'CW-HOME-ONBOARDING',
       'CW-HOME-DOWNLOAD',
       'CW-HOME-IMPORT',
+      'CW-HOME-TEMPLATES',
+      'CW-HOME-TRUST',
       'CW-HOME-PRICING',
       'CW-HOME-FAQ',
+      'CW-HOME-NEWS',
       'CW-HOME-CLOSING',
     ]);
     expect(TestBed.inject(Title).getTitle()).toBe('Cadenway, project management for teams');
     expect(TestBed.inject(Meta).getTag('name="description"')?.content).toBe(
-      'Cadenway brings together your team’s tasks, sprints, specs and goals. When someone changes a status, everyone sees it at once, and almost everything can be done from the keyboard.',
+      'Cadenway brings your team’s tasks, sprints, docs and goals together. When a status changes, the whole team sees it at once. For macOS, Windows, Linux and the web.',
     );
   });
 });

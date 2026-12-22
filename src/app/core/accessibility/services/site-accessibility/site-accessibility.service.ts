@@ -143,7 +143,7 @@ export class SiteAccessibility {
    *
    * @description
    * The opening of the settings panel: its code and the brick stylesheet under one deadline,
-   * abandoned on a route change (`PanelOpening`). The header shows `PanelLoadError` while
+   * abandoned on a route change (`PanelOpening`). The footer shows `PanelLoadError` while
    * `failed()`.
    *
    * @type {PanelOpening}
@@ -238,7 +238,7 @@ export class SiteAccessibility {
    * (the `storage` event) without writing them back, and the system's motion preference. Another
    * tab's change replaces only the stored part: this tab's changes not stored yet stay on top
    * (`overlay`). Call it from `afterNextRender`, as often as needed: it does nothing during
-   * prerender, and later calls do nothing, so a page that mounts a new header keeps the settings
+   * prerender, and later calls do nothing, so a page that mounts a new shell keeps the settings
    * held in memory (a browser that refuses storage keeps them for the visit).
    */
   public sync(): void {

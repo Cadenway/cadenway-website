@@ -152,7 +152,7 @@ test('a stylesheet that stalls while the visitor types a contact message keeps t
   const released = new Promise<void>((resolve) => {
     release = resolve;
   });
-  await page.route('**/views-bricks.css', async (route) => {
+  await page.route('**/lazy-bricks.css', async (route) => {
     await released;
     await route.continue();
   });
@@ -190,7 +190,7 @@ test('a stylesheet that stalls while the visitor types a contact message keeps t
     .poll(() =>
       page.evaluate(
         () =>
-          document.querySelector<HTMLLinkElement>('link[href="views-bricks.css"]')?.sheet !== null,
+          document.querySelector<HTMLLinkElement>('link[href="lazy-bricks.css"]')?.sheet !== null,
       ),
     )
     .toBe(true);
@@ -226,7 +226,7 @@ test('preferences that load after the visitor moved to the contact message never
   const released = new Promise<void>((resolve) => {
     release = resolve;
   });
-  await page.route('**/views-bricks.css', async (route) => {
+  await page.route('**/lazy-bricks.css', async (route) => {
     await released;
     await route.continue();
   });
@@ -261,7 +261,7 @@ test('on the privacy page, a timed-out Cookies click shows the alert and the nex
   const released = new Promise<void>((resolve) => {
     release = resolve;
   });
-  await page.route('**/views-bricks.css', async (route) => {
+  await page.route('**/lazy-bricks.css', async (route) => {
     await released;
     await route.continue();
   });
@@ -283,7 +283,7 @@ test('on the privacy page, a timed-out Cookies click shows the alert and the nex
     .poll(() =>
       page.evaluate(
         () =>
-          document.querySelector<HTMLLinkElement>('link[href="views-bricks.css"]')?.sheet !== null,
+          document.querySelector<HTMLLinkElement>('link[href="lazy-bricks.css"]')?.sheet !== null,
       ),
     )
     .toBe(true);
@@ -335,7 +335,7 @@ test('preferences still loading when the visitor follows Privacy from Home never
   const released = new Promise<void>((resolve) => {
     release = resolve;
   });
-  await page.route('**/views-bricks.css', async (route) => {
+  await page.route('**/lazy-bricks.css', async (route) => {
     await released;
     await route.continue();
   });

@@ -13,6 +13,11 @@ import { CwButton, type CwButtonVariant } from '@cadenway/ui/components/button';
 import { BrowserEnvironment } from '@core/browser';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { phosphorDownloadSimpleBold } from '@ng-icons/phosphor-icons/bold';
+import {
+  phosphorAppleLogoFill,
+  phosphorLinuxLogoFill,
+  phosphorWindowsLogoFill,
+} from '@ng-icons/phosphor-icons/fill';
 
 import { DesktopReleaseFeed } from '../../../../data-access/desktop-release-feed/desktop-release-feed.service';
 import {
@@ -248,7 +253,14 @@ interface NavigatorWithClientHints {
 @Component({
   selector: 'cw-home-download-links',
   imports: [CwBadge, CwButton, NgIcon],
-  providers: [provideIcons({ phosphorDownloadSimpleBold })],
+  providers: [
+    provideIcons({
+      phosphorAppleLogoFill,
+      phosphorDownloadSimpleBold,
+      phosphorLinuxLogoFill,
+      phosphorWindowsLogoFill,
+    }),
+  ],
   templateUrl: './download-links.component.html',
 })
 export class HomeDownloadLinks {

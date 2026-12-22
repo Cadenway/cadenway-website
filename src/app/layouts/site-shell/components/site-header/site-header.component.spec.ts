@@ -3,13 +3,6 @@ import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { afterEach, describe, expect, it, vi, type MockInstance } from 'vitest';
 
-import {
-  LAZY_BRICK_STYLES_HREF,
-  LAZY_BRICK_STYLES_SENTINEL,
-  LAZY_BRICK_STYLES_VERSION,
-} from '@core/browser';
-import { SiteTheme } from '@core/theme';
-
 import { SiteHeader } from './site-header.component';
 
 /**
@@ -73,36 +66,8 @@ async function openMenu(fixture: ComponentFixture<SiteHeader>): Promise<HTMLDeta
   return details;
 }
 
-/**
- * Function loadBrickStyles
- *
- * @description
- * Fires the load of the lazy bricks' stylesheet, which the test DOM never fetches, then lets the
- * panel waiting for it open.
- *
- * @returns {Promise<void>} Settles once the waiting code has run.
- */
-async function loadBrickStyles(): Promise<void> {
-  document.documentElement.style.setProperty(
-    LAZY_BRICK_STYLES_SENTINEL,
-    String(LAZY_BRICK_STYLES_VERSION),
-  );
-  for (const link of document.head.querySelectorAll(`link[href^="${LAZY_BRICK_STYLES_HREF}"]`)) {
-    link.dispatchEvent(new Event('load'));
-  }
-  await new Promise<void>((resolve) => {
-    setTimeout(resolve);
-  });
-}
-
 describe('SiteHeader', () => {
   afterEach(() => {
-    for (const link of document.head.querySelectorAll(`link[href^="${LAZY_BRICK_STYLES_HREF}"]`)) {
-      link.remove();
-    }
-    document.documentElement.removeAttribute('data-theme');
-    document.documentElement.removeAttribute('data-contrast');
-    localStorage.clear();
     document.documentElement.style.overflow = '';
     vi.unstubAllGlobals();
     TestBed.resetTestingModule();
@@ -111,18 +76,25 @@ describe('SiteHeader', () => {
   it.each([
     ['en-US', 'en'],
     ['fr', 'fr'],
-  ])('in %s leads sign-in and sign-up to the web application in %s', async (localeId, segment) => {
+  ])('in %s leads Sign in to the web application in %s', async (localeId, segment) => {
     const fixture: ComponentFixture<SiteHeader> = await headerIn(localeId);
     const hrefs: (string | null)[] = Array.from(
       (fixture.nativeElement as HTMLElement).querySelectorAll('a[href^="http"]'),
     ).map((link: Element) => link.getAttribute('href'));
 
-    expect(new Set(hrefs)).toEqual(
-      new Set([
-        `http://app.cadenway.localhost/${segment}/login`,
-        `http://app.cadenway.localhost/${segment}/signup`,
-      ]),
+    expect(new Set(hrefs)).toEqual(new Set([`http://app.cadenway.localhost/${segment}/login`]));
+  });
+
+  it('leads Download, in the row and in the menu, to the desktop app section', async () => {
+    const fixture: ComponentFixture<SiteHeader> = await headerIn('en-US');
+    const names: string[] = Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLAnchorElement>(
+        'a[cwButton][href="/#download"]',
+      ),
+      (link: HTMLAnchorElement) => link.textContent.trim(),
     );
+
+    expect(names).toEqual(['Download', 'Download the app']);
   });
 
   it('links the logo to the home page with an accessible name', async () => {
@@ -132,80 +104,6 @@ describe('SiteHeader', () => {
     );
 
     expect(home?.getAttribute('aria-label')).toBe('Cadenway, home');
-  });
-
-  it('switches the theme and names the next one', async () => {
-    const fixture: ComponentFixture<SiteHeader> = await headerIn('en-US');
-    const toggle: HTMLButtonElement | null = (
-      fixture.nativeElement as HTMLElement
-    ).querySelector<HTMLButtonElement>('button[aria-label="Switch to dark theme"]');
-
-    toggle?.click();
-    await fixture.whenStable();
-
-    expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
-    expect(toggle?.getAttribute('aria-label')).toBe('Switch to light theme');
-  });
-
-  it('starts the theme reveal from the center of the toggle', async () => {
-    const fixture: ComponentFixture<SiteHeader> = await headerIn('en-US');
-    const switchTheme: MockInstance<SiteTheme['toggle']> = vi
-      .spyOn(TestBed.inject(SiteTheme), 'toggle')
-      .mockImplementation(() => undefined);
-    const toggle: HTMLButtonElement | null = (
-      fixture.nativeElement as HTMLElement
-    ).querySelector<HTMLButtonElement>('button[aria-label="Switch to dark theme"]');
-    if (toggle === null) throw new Error('The header has no theme toggle.');
-    vi.spyOn(toggle, 'getBoundingClientRect').mockReturnValue(new DOMRect(100, 10, 32, 36));
-
-    toggle.click();
-
-    expect(switchTheme).toHaveBeenCalledExactlyOnceWith({ x: 116, y: 28 });
-  });
-
-  it('offers the accessibility settings next to the theme toggle, only once hydrated', async () => {
-    const prerendered: ComponentFixture<SiteHeader> = await headerIn('en-US', 'server');
-    const label: string = 'button[aria-label="Accessibility settings"]';
-    expect(
-      (prerendered.nativeElement as HTMLElement).querySelector<HTMLButtonElement>(label)?.disabled,
-    ).toBe(true);
-    TestBed.resetTestingModule();
-
-    const fixture: ComponentFixture<SiteHeader> = await headerIn('en-US');
-    const button: HTMLButtonElement | null = (
-      fixture.nativeElement as HTMLElement
-    ).querySelector<HTMLButtonElement>(label);
-    expect(button?.disabled).toBe(false);
-    expect(button?.getAttribute('aria-haspopup')).toBe('dialog');
-    expect(button?.nextElementSibling?.getAttribute('aria-label')).toBe('Switch to dark theme');
-    expect(document.querySelector('[role="dialog"]')).toBeNull();
-  });
-
-  it('loads and opens the accessibility settings on demand, then applies a setting', async () => {
-    const fixture: ComponentFixture<SiteHeader> = await headerIn('en-US');
-    const button: HTMLButtonElement | null = (
-      fixture.nativeElement as HTMLElement
-    ).querySelector<HTMLButtonElement>('button[aria-label="Accessibility settings"]');
-
-    button?.click();
-    await fixture.whenStable();
-    expect(document.querySelector('[role="dialog"]')).toBeNull();
-    await loadBrickStyles();
-    await fixture.whenStable();
-    const dialog: HTMLElement | null = document.querySelector<HTMLElement>('[role="dialog"]');
-    expect(dialog).not.toBeNull();
-    expect(button?.getAttribute('aria-expanded')).toBe('true');
-
-    dialog?.querySelector<HTMLButtonElement>('#site-accessibility-contrast')?.click();
-    await fixture.whenStable();
-    expect(document.documentElement.getAttribute('data-contrast')).toBe('more');
-  });
-
-  it('reads the stored accessibility settings once hydrated', async () => {
-    localStorage.setItem('cadenway-accessibility', JSON.stringify({ contrast: true }));
-    await headerIn('en-US');
-
-    expect(document.documentElement.getAttribute('data-contrast')).toBe('more');
   });
 
   it('follows the opened menu and locks the page scroll, under one summary name', async () => {
@@ -269,6 +167,21 @@ describe('SiteHeader', () => {
     expect(document.activeElement).toBe(summary);
   });
 
+  it('closes the menu when the visitor presses the scrim, which is not a keyboard stop', async () => {
+    const fixture: ComponentFixture<SiteHeader> = await headerIn('en-US');
+    const details: HTMLDetailsElement = await openMenu(fixture);
+    const scrim: HTMLButtonElement | null = details.querySelector<HTMLButtonElement>('button');
+    expect(scrim?.tabIndex).toBe(-1);
+    expect(scrim?.getAttribute('aria-hidden')).toBe('true');
+
+    scrim?.click();
+    await fixture.whenStable();
+
+    expect(details.open).toBe(false);
+    expect(document.documentElement.style.overflow).toBe('');
+    expect(document.activeElement).toBe(details.querySelector('summary'));
+  });
+
   it('prerenders a closed menu that holds the sign-in link, and the section links, none current', async () => {
     const fixture: ComponentFixture<SiteHeader> = await headerIn('en-US', 'server');
     const host: HTMLElement = fixture.nativeElement as HTMLElement;
@@ -283,62 +196,78 @@ describe('SiteHeader', () => {
     expect(details.querySelector('a[href$="/en/login"]')).not.toBeNull();
     expect(sections).toEqual([
       'Product /#views',
-      'Platform /#platform',
-      'Import /#import',
+      'Onboarding /#onboarding',
+      'Desktop app /#download',
       'Pricing /#pricing',
       'FAQ /#faq',
       'Product /#views',
-      'Platform /#platform',
-      'Import /#import',
+      'Onboarding /#onboarding',
+      'Desktop app /#download',
       'Pricing /#pricing',
       'FAQ /#faq',
     ]);
     expect(host.querySelector('[aria-current]')).toBeNull();
   });
 
-  it('marks Product current when the views section crosses the middle of the viewport', async () => {
-    let notify: IntersectionObserverCallback = () => undefined;
-    const observed: Element[] = [];
-    vi.stubGlobal(
-      'IntersectionObserver',
-      class {
-        public constructor(callback: IntersectionObserverCallback) {
-          notify = callback;
-        }
+  it.each([
+    ['views', 'Product'],
+    ['task', 'Product'],
+    ['platform', 'Product'],
+    ['onboarding', 'Onboarding'],
+    ['download', 'Desktop app'],
+    ['import', 'Desktop app'],
+    ['templates', 'Desktop app'],
+    ['security', 'Pricing'],
+    ['pricing', 'Pricing'],
+    ['faq', 'FAQ'],
+    ['news', 'FAQ'],
+  ])(
+    'while the %s section crosses the middle of the viewport, marks %s current',
+    async (id, label) => {
+      let notify: IntersectionObserverCallback = () => undefined;
+      const observed: Element[] = [];
+      vi.stubGlobal(
+        'IntersectionObserver',
+        class {
+          public constructor(callback: IntersectionObserverCallback) {
+            notify = callback;
+          }
 
-        public observe(element: Element): void {
-          observed.push(element);
-        }
+          public observe(element: Element): void {
+            observed.push(element);
+          }
 
-        public disconnect(): void {
-          observed.length = 0;
-        }
-      },
-    );
-    vi.stubGlobal('matchMedia', (query: string) => ({
-      matches: false,
-      media: query,
-      addEventListener: (): void => undefined,
-      removeEventListener: (): void => undefined,
-    }));
-    const views: HTMLElement = document.createElement('section');
-    views.id = 'views';
-    document.body.appendChild(views);
-    const fixture: ComponentFixture<SiteHeader> = await headerIn('en-US');
-    const product: () => HTMLAnchorElement | null = (): HTMLAnchorElement | null =>
-      (fixture.nativeElement as HTMLElement).querySelector<HTMLAnchorElement>(
-        'nav a[href="/#views"]',
+          public disconnect(): void {
+            observed.length = 0;
+          }
+        },
       );
-    expect(observed).toEqual([views]);
-    expect(product()?.getAttribute('aria-current')).toBeNull();
+      vi.stubGlobal('matchMedia', (query: string) => ({
+        matches: false,
+        media: query,
+        addEventListener: (): void => undefined,
+        removeEventListener: (): void => undefined,
+      }));
+      const section: HTMLElement = document.createElement('section');
+      section.id = id;
+      document.body.appendChild(section);
+      const fixture: ComponentFixture<SiteHeader> = await headerIn('en-US');
+      const current: () => string[] = (): string[] =>
+        Array.from(
+          (fixture.nativeElement as HTMLElement).querySelectorAll('nav a[aria-current="location"]'),
+          (link: Element) => link.textContent.trim(),
+        );
+      expect(observed).toEqual([section]);
+      expect(current()).toEqual([]);
 
-    notify(
-      [{ isIntersecting: true, target: views } as unknown as IntersectionObserverEntry],
-      {} as IntersectionObserver,
-    );
-    await fixture.whenStable();
+      notify(
+        [{ isIntersecting: true, target: section } as unknown as IntersectionObserverEntry],
+        {} as IntersectionObserver,
+      );
+      await fixture.whenStable();
 
-    expect(product()?.getAttribute('aria-current')).toBe('location');
-    views.remove();
-  });
+      expect(current()).toEqual([label, label]);
+      section.remove();
+    },
+  );
 });

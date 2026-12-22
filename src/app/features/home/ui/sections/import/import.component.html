@@ -1,113 +1,129 @@
 <section
   id="import"
-  class="border-t border-border py-22 outline-none md:py-32"
+  class="py-18 outline-none min-[760px]:py-30"
   tabindex="-1"
   aria-labelledby="home-import-heading"
 >
-  <div
-    class="mx-auto grid max-w-300 grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] grid-rows-[auto_1fr] items-start gap-x-14 px-5 md:px-8 max-[1000px]:grid-cols-1 max-[1000px]:grid-rows-none max-[1000px]:gap-x-0"
-  >
+  <div class="mx-auto max-w-300 px-5 md:px-8">
     @defer (hydrate never) {
-      <div class="site-reveal col-start-1 row-start-1">
-        <h2
-          id="home-import-heading"
-          class="text-[clamp(30px,3.5vw,46px)] leading-[1.08] font-semibold tracking-[-0.036em] text-balance"
-          i18n="@@home.import.heading"
-        >
-          Arrive with your history.
+      <cw-home-section-heading>
+        <h2 id="home-import-heading" i18n="@@home.import.heading">
+          Leave your old tool in three weeks.
         </h2>
-        <p
-          class="mt-4.5 max-w-[60ch] text-[17px] leading-[1.6] text-pretty text-muted-foreground"
-          i18n="@@home.import.lede"
-        >
-          Drop a Trello or Jira export, or any CSV file with a header row. Cadenway matches the
-          statuses and the people on its own, then everything is created at once.
+        <p i18n="@@home.import.lede">
+          Statuses and people are matched on import, then everything is created at once.
         </p>
-      </div>
+      </cw-home-section-heading>
     }
-
-    @defer (hydrate on interaction) {
-      <div class="site-reveal col-start-1 row-start-2">
-        <cw-toggle-group
-          class="mt-7"
-          variant="outline"
-          spacing="1"
-          [ariaLabel]="sourcesLabel"
-          [value]="selected()"
-          (valueChange)="select($event)"
-        >
-          @for (item of sources; track item.key) {
-            <button cwToggleGroupItem [value]="item.key">
-              <ng-icon [name]="item.icon" aria-hidden="true" /><span>{{ item.label }}</span>
-            </button>
-          }
-        </cw-toggle-group>
-      </div>
-
-      @let current = source();
-      <div
-        class="site-reveal col-start-2 row-span-2 row-start-1 overflow-hidden rounded-[14px] border border-line-strong bg-background shadow-[0_1px_2px_var(--shadow-contact)] max-[1000px]:col-start-1 max-[1000px]:row-span-1 max-[1000px]:row-start-3 max-[1000px]:mt-8 [&_ng-icon]:[--ng-icon__size:1rem]"
-        aria-live="polite"
-        data-import-preview
-      >
-        <div class="flex items-center gap-3 border-b border-line px-5 py-4.5">
-          <span
-            class="inline-flex size-9.5 shrink-0 items-center justify-center rounded-[9px] bg-muted [&_ng-icon]:[--ng-icon__size:18px]!"
-            ><ng-icon [name]="current.icon" aria-hidden="true"
-          /></span>
-          <span class="min-w-0">
-            <b class="block text-base font-semibold">{{ current.file }}</b>
-            <small class="text-sm text-muted-foreground">{{ current.summary }}</small>
-          </span>
-          <span cwBadge tone="success" class="ml-auto max-[760px]:hidden!"
-            ><ng-icon name="phosphorCheckBold" aria-hidden="true" /><span i18n="@@home.import.ready"
-              >Analysis ready</span
-            ></span
-          >
-        </div>
-        <div class="px-5 pt-2 pb-3.5">
-          <div
-            class="grid grid-cols-[minmax(0,1fr)_24px_minmax(0,1fr)] gap-2.5 pt-2.5 pb-1.5 text-xs font-medium text-muted-foreground"
-          >
-            <span>{{ current.sourceHeading }}</span
-            ><span></span><span i18n="@@home.import.target">In Cadenway</span>
-          </div>
-          @for (row of current.rows; track row.from) {
-            <div
-              class="grid min-h-10.5 grid-cols-[minmax(0,1fr)_24px_minmax(0,1fr)] items-center gap-2.5 border-t border-line py-2 text-base max-[760px]:text-sm"
-            >
-              <code
-                class="font-mono text-sm break-all text-muted-foreground min-[760px]:truncate"
-                >{{ row.from }}</code
-              >
-              <ng-icon
-                class="text-muted-foreground"
-                name="phosphorArrowRightBold"
-                aria-hidden="true"
-              />
-              <span class="inline-flex min-w-0 items-center gap-1.75">
-                @if (row.kind === 'status') {
-                  <cw-status-icon [status]="row.status" />
-                } @else {
-                  <span class="inline-flex" aria-hidden="true"
-                    ><cw-avatar size="xs" [name]="row.to"
-                  /></span>
-                }
-                <span class="min-w-0 wrap-anywhere min-[760px]:truncate">{{ row.to }}</span>
-              </span>
-            </div>
-          }
-        </div>
+    <div
+      class="group/drawing site-reveal mt-8 rounded-[18px] bg-tile p-4 min-[760px]:mt-16 min-[760px]:px-10 min-[760px]:py-12"
+      cwInView
+    >
+      @defer (hydrate never) {
+        <p class="sr-only" i18n="@@home.import.description">
+          Example of a Jira import of 1,240 tasks: Open and To Do become To do, In Progress becomes
+          In progress, Code Review becomes In review and Done stays Done.
+        </p>
         <div
-          class="flex items-center gap-3 border-t border-line bg-muted px-5 py-3.5 text-sm text-muted-foreground max-[760px]:flex-wrap"
+          class="mx-auto max-w-190 overflow-hidden rounded-xl border border-border bg-card text-foreground shadow-[0_1px_2px_var(--shadow-contact),0_24px_48px_-28px_var(--shadow-ambient)]"
+          aria-hidden="true"
+          data-drawing
+          inert
         >
-          <span>{{ current.note }}</span>
-          <span
-            class="ml-auto inline-flex h-8.5 items-center justify-center rounded-xl bg-foreground px-3 text-base font-medium whitespace-nowrap text-background max-[760px]:ml-0 max-[760px]:w-full"
-            >{{ current.action }}</span
+          <div class="flex h-12 items-center gap-2.5 border-b border-border px-4">
+            <ng-icon
+              name="phosphorFileCsvBold"
+              size="16px"
+              class="shrink-0 text-muted-foreground"
+            />
+            <span class="min-w-0 flex-1 truncate text-sm font-semibold" i18n="@@home.import.file"
+              >jira-export.csv</span
+            >
+            <span
+              class="shrink-0 text-xs text-muted-foreground tabular-nums"
+              i18n="@@home.import.count"
+              >1,240 tasks</span
+            >
+          </div>
+          <div
+            class="grid grid-cols-[minmax(0,1fr)_36px_minmax(0,1.1fr)] gap-y-3.5 px-3 pt-3.5 pb-4 text-[13px] max-[360px]:text-xs max-[360px]:grid-cols-[minmax(0,1fr)_24px_minmax(0,1.15fr)] min-[760px]:grid-cols-[minmax(0,1fr)_132px_minmax(0,1fr)] min-[760px]:px-6 min-[760px]:pt-5 min-[760px]:pb-7 min-[760px]:text-[13.5px]"
           >
+            <span
+              class="text-[12.5px] leading-[1.5] font-medium text-muted-foreground"
+              i18n="@@home.import.source"
+              >In Jira</span
+            >
+            <span
+              class="col-start-3 text-[12.5px] leading-[1.5] font-medium text-muted-foreground"
+              i18n="@@home.import.target"
+              >In Cadenway</span
+            >
+            <ul class="flex flex-col gap-3">
+              @for (source of sources; track source.name) {
+                <li
+                  class="flex h-8 items-center gap-1.5 rounded-xl bg-muted px-2 text-muted-foreground min-[760px]:gap-2 min-[760px]:px-2.5"
+                >
+                  <span class="min-w-0 flex-1 truncate">{{ source.name }}</span>
+                  <span class="shrink-0 text-xs tabular-nums max-[360px]:hidden">{{
+                    source.count
+                  }}</span>
+                </li>
+              }
+            </ul>
+            <svg
+              class="h-52 w-full fill-none stroke-line-control stroke-[1.5] transition-[clip-path] delay-350 duration-900 ease-in-out [clip-path:inset(0)] group-data-waiting/drawing:transition-none group-data-waiting/drawing:[clip-path:inset(0_100%_0_0)]"
+              viewBox="0 0 100 208"
+              preserveAspectRatio="none"
+              focusable="false"
+            >
+              @for (link of links; track link) {
+                <path [attr.d]="link" vector-effect="non-scaling-stroke" />
+              }
+            </svg>
+            <ul class="flex flex-col justify-center gap-3">
+              @for (target of targets; track target.status) {
+                <li
+                  class="flex h-8 items-center gap-1.5 rounded-xl border border-input bg-background px-2 max-[360px]:px-1.5 transition-opacity delay-1000 duration-400 group-data-waiting/drawing:opacity-0 group-data-waiting/drawing:transition-none min-[760px]:gap-2 min-[760px]:px-2.5"
+                >
+                  <cw-status-icon [status]="target.status" />
+                  <span class="min-w-0 flex-1 truncate font-medium">{{
+                    labels[target.status]
+                  }}</span>
+                  <span
+                    class="shrink-0 text-xs text-muted-foreground tabular-nums max-[360px]:hidden"
+                    >{{ target.count }}</span
+                  >
+                </li>
+              }
+            </ul>
+          </div>
         </div>
-      </div>
+      }
+    </div>
+    @defer (hydrate never) {
+      <ol
+        class="site-reveal mt-9 grid gap-x-8 min-[760px]:mt-16 min-[760px]:grid-cols-3 min-[1040px]:gap-x-10 [&>li]:flex [&>li]:flex-col [&>li]:items-center [&>li]:gap-2 [&>li]:border-t [&>li]:border-line [&>li]:py-5.5 [&>li]:text-center min-[760px]:[&>li]:pt-7 min-[760px]:[&>li]:pb-0 [&_h3]:text-[16px] [&_h3]:leading-[1.5] [&_h3]:font-semibold [&_h3]:tracking-[-0.015em] [&_ng-icon]:mb-1.5 [&_p]:max-w-[34ch] [&_p]:text-[14.5px] [&_p]:leading-[1.6] [&_p]:text-balance [&_p]:text-muted-foreground"
+      >
+        <li>
+          <ng-icon name="phosphorFileCsvBold" size="20px" aria-hidden="true" />
+          <h3 i18n="@@home.import.step.import.title">Import what you have</h3>
+          <p i18n="@@home.import.step.import.text">Trello, Jira or CSV, up to 5,000 tasks.</p>
+        </li>
+        <li>
+          <ng-icon name="phosphorFlagBold" size="20px" aria-hidden="true" />
+          <h3 i18n="@@home.import.step.pilot.title">Pilot one sprint</h3>
+          <p i18n="@@home.import.step.pilot.text">
+            One team tries Cadenway while the others carry on.
+          </p>
+        </li>
+        <li>
+          <ng-icon name="phosphorUsersBold" size="20px" aria-hidden="true" />
+          <h3 i18n="@@home.import.step.invite.title">Invite everyone</h3>
+          <p i18n="@@home.import.step.invite.text">
+            The old tool stays <span class="inline-block">read-only,</span> for its history.
+          </p>
+        </li>
+      </ol>
     }
   </div>
 </section>

@@ -1,45 +1,7 @@
-import {
-  type ComponentFixture,
-  DeferBlockBehavior,
-  type DeferBlockFixture,
-  DeferBlockState,
-  TestBed,
-} from '@angular/core/testing';
+import { DeferBlockBehavior, TestBed, type ComponentFixture } from '@angular/core/testing';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { HomeImport } from './import.component';
-
-/**
- * Interface RenderedImport
- *
- * @description
- * The rendered section: its host element and its fixture.
- */
-interface RenderedImport {
-  // #region Properties
-  /**
-   * Property host
-   *
-   * @description
-   * Host element of the section.
-   *
-   * @type {HTMLElement}
-   * @readonly
-   */
-  readonly host: HTMLElement;
-
-  /**
-   * Property fixture
-   *
-   * @description
-   * Fixture that settles the section after a click.
-   *
-   * @type {ComponentFixture<HomeImport>}
-   * @readonly
-   */
-  readonly fixture: ComponentFixture<HomeImport>;
-  // #endregion
-}
 
 /**
  * Function renderImport
@@ -47,43 +9,35 @@ interface RenderedImport {
  * @description
  * Renders the section with every `@defer` block complete, as the prerendered page shows it.
  *
- * @returns {Promise<RenderedImport>} The section's host element and its fixture.
+ * @returns {Promise<HTMLElement>} The section's host element.
  */
-async function renderImport(): Promise<RenderedImport> {
-  TestBed.configureTestingModule({ deferBlockBehavior: DeferBlockBehavior.Manual });
+async function renderImport(): Promise<HTMLElement> {
+  TestBed.configureTestingModule({ deferBlockBehavior: DeferBlockBehavior.Playthrough });
   const fixture: ComponentFixture<HomeImport> = TestBed.createComponent(HomeImport);
-  const blocks: DeferBlockFixture[] = await fixture.getDeferBlocks();
-  for (const block of blocks) await block.render(DeferBlockState.Complete);
   await fixture.whenStable();
-  return { host: fixture.nativeElement as HTMLElement, fixture };
+  return fixture.nativeElement as HTMLElement;
 }
 
 /**
- * Function sourceButtons
+ * Function statuses
  *
  * @description
- * Lists the source options, in order.
+ * Reads a column of the picture.
  *
  * @param {HTMLElement} host - The section's host element.
- * @returns {HTMLButtonElement[]} The buttons of the source group.
+ * @param {number} column - Position of the column, 0 for Jira and 1 for Cadenway.
+ * @returns {[string, number][]} Each status of the column with its number of tasks.
  */
-function sourceButtons(host: HTMLElement): HTMLButtonElement[] {
-  return Array.from(host.querySelectorAll<HTMLButtonElement>('[role="radiogroup"] button'));
-}
-
-/**
- * Function preview
- *
- * @description
- * Finds the mapping preview.
- *
- * @param {HTMLElement} host - The section's host element.
- * @returns {HTMLElement} The preview.
- */
-function preview(host: HTMLElement): HTMLElement {
-  const element: HTMLElement | null = host.querySelector<HTMLElement>('[data-import-preview]');
-  if (element === null) throw new Error('The section has no preview.');
-  return element;
+function statuses(host: HTMLElement, column: number): [string, number][] {
+  return Array.from(
+    host.querySelectorAll('[inert] ul')[column].querySelectorAll('li'),
+    (row: Element): [string, number] => {
+      const cells: string[] = Array.from(row.querySelectorAll('span'), (cell: Element) =>
+        cell.textContent.trim(),
+      );
+      return [cells[0] ?? '', Number(cells[1])];
+    },
+  );
 }
 
 describe('HomeImport', () => {
@@ -92,67 +46,61 @@ describe('HomeImport', () => {
   });
 
   it('is the import section, labelled by its heading', async () => {
-    const { host }: RenderedImport = await renderImport();
+    const host: HTMLElement = await renderImport();
     const heading: HTMLElement | null = host.querySelector('h2');
 
-    expect(heading?.textContent.trim()).toBe('Arrive with your history.');
+    expect(heading?.textContent.trim()).toBe('Leave your old tool in three weeks.');
     expect(host.querySelector('section#import')?.getAttribute('aria-labelledby')).toBe(heading?.id);
-    expect(host.textContent).toContain('Cadenway matches the statuses and the people on its own');
   });
 
-  it('offers Trello, Jira and CSV as a single choice with Jira checked, and announces the preview', async () => {
-    const { host }: RenderedImport = await renderImport();
-    const group: HTMLElement | null = host.querySelector('[role="radiogroup"]');
+  it('gives every task of the export a Cadenway status', async () => {
+    const host: HTMLElement = await renderImport();
+    const total: (rows: [string, number][]) => number = (rows: [string, number][]) =>
+      rows.reduce((sum: number, row: [string, number]) => sum + row[1], 0);
 
-    expect(group?.getAttribute('aria-label')).toBe('Source tool');
-    expect(
-      sourceButtons(host).map((button: HTMLButtonElement) => button.textContent.trim()),
-    ).toEqual(['Trello', 'Jira', 'CSV']);
-    expect(
-      sourceButtons(host).map((button: HTMLButtonElement) => button.getAttribute('aria-checked')),
-    ).toEqual(['false', 'true', 'false']);
-    expect(preview(host).getAttribute('aria-live')).toBe('polite');
-    expect(preview(host).textContent).toContain('jira-export-cad.csv');
-    expect(preview(host).textContent).toContain('Analysis ready');
-    expect(preview(host).querySelector('[cwBadge]')?.getAttribute('data-tone')).toBe('success');
-    expect(preview(host).textContent).toContain('Hugo Dubois');
-    expect(preview(host).textContent).toContain('Import 912 tasks');
+    expect(statuses(host, 0).map((row: [string, number]) => row[0])).toEqual([
+      'Open',
+      'To Do',
+      'In Progress',
+      'Code Review',
+      'Done',
+    ]);
+    expect(statuses(host, 1)).toEqual([
+      ['To do', 730],
+      ['In progress', 64],
+      ['In review', 27],
+      ['Done', 419],
+    ]);
+    expect(total(statuses(host, 0))).toBe(1240);
+    expect(total(statuses(host, 1))).toBe(1240);
+    expect(host.querySelector('[inert]')?.textContent).toContain('1,240 tasks');
   });
 
-  it('switches the preview to the clicked source and checks it alone', async () => {
-    const { host, fixture }: RenderedImport = await renderImport();
-
-    sourceButtons(host)[0].click();
-    await fixture.whenStable();
-
-    expect(
-      sourceButtons(host).map((button: HTMLButtonElement) => button.getAttribute('aria-checked')),
-    ).toEqual(['true', 'false', 'false']);
-    const rows: string[] = Array.from(preview(host).querySelectorAll('code')).map((code: Element) =>
-      code.textContent.trim(),
+  it('joins each Jira status to the Cadenway status it becomes', async () => {
+    const host: HTMLElement = await renderImport();
+    const ends: string[] = Array.from(
+      host.querySelectorAll('[inert] path[vector-effect]'),
+      (line: Element) => line.getAttribute('d')?.split(' ').at(-1) ?? '',
     );
-    expect(rows).toEqual(['Backlog', 'To do', 'Doing', 'Review', 'Done']);
-    expect(preview(host).textContent).toContain('atelier-nord-product.json');
-    expect(preview(host).textContent).toContain('Import 486 tasks');
+
+    expect(ends).toEqual(['38', '38', '82', '126', '170']);
   });
 
-  it('promises no comments for a generic CSV file', async () => {
-    const { host, fixture }: RenderedImport = await renderImport();
+  it('hides the picture from assistive technologies and says the mapping instead', async () => {
+    const host: HTMLElement = await renderImport();
 
-    sourceButtons(host)[2].click();
-    await fixture.whenStable();
+    expect(host.querySelector('[inert]')?.getAttribute('aria-hidden')).toBe('true');
+    expect(host.querySelector('p.sr-only')?.textContent).toContain('Open and To Do become To do');
+  });
 
-    expect(preview(host).textContent).toContain(
-      'Recognized columns: title, status, due date, assignee.',
+  it('lists the three steps of a move, with the sources and the limit of an import', async () => {
+    const host: HTMLElement = await renderImport();
+
+    expect(
+      Array.from(host.querySelectorAll('ol h3'), (title: Element) => title.textContent.trim()),
+    ).toEqual(['Import what you have', 'Pilot one sprint', 'Invite everyone']);
+    expect(host.querySelector('ol li p')?.textContent.trim()).toBe(
+      'Trello, Jira or CSV, up to 5,000 tasks.',
     );
-    expect(preview(host).textContent.toLowerCase()).not.toContain('comment');
-    expect(preview(host).textContent).toContain('Camille Martin');
-  });
-
-  it('draws the import button without making it a control', async () => {
-    const { host }: RenderedImport = await renderImport();
-
-    expect(preview(host).querySelector('button, a')).toBeNull();
-    expect(preview(host).textContent).toContain('Import 912 tasks');
   });
 });

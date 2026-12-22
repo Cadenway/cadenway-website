@@ -149,7 +149,7 @@ test.describe('without JavaScript', () => {
       'href',
       '/en/#pricing',
     );
-    await expect(footer.getByRole('link', { name: 'Security' })).toHaveAttribute(
+    await expect(footer.getByRole('link', { name: 'Comparison' })).toHaveAttribute(
       'href',
       '/en/#compare',
     );

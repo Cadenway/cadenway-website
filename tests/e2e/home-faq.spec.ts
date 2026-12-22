@@ -44,7 +44,7 @@ test.describe('without JavaScript', () => {
     await expect(answers.nth(5)).toContainText('your tasks remain exportable as CSV');
   });
 
-  test('the prerendered final call links to sign-up and to the comparison with Linear and ClickUp', async ({
+  test('the prerendered final call links to the Download section and to sign-up', async ({
     page,
   }) => {
     await page.goto('./');
@@ -53,14 +53,15 @@ test.describe('without JavaScript', () => {
     await expect(closing.getByRole('heading', { level: 2 })).toHaveText(
       'Try it on your next sprint.',
     );
-    await expect(closing.getByText('Free up to 10 members.')).toBeVisible();
-    await expect(closing.getByRole('link', { name: 'Create a free workspace' })).toHaveAttribute(
+    await expect(closing.getByText('Free for up to 10 members.')).toBeVisible();
+    await expect(closing.getByRole('link', { name: 'Start in the browser' })).toHaveAttribute(
       'href',
       `${webappOrigin}/en/signup`,
     );
-    await expect(
-      closing.getByRole('link', { name: 'Compare with Linear and ClickUp' }),
-    ).toHaveAttribute('href', '/en/#compare');
+    await expect(closing.locator('cw-home-desktop-call a')).toHaveAttribute(
+      'href',
+      '/en/#download',
+    );
   });
 });
 

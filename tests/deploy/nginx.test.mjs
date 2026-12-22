@@ -232,11 +232,11 @@ test('the French build is revalidated while the English build stays immutable', 
   assert.doesNotMatch(frenchBlock, /immutable/);
   assert.match(englishBlock, /add_header Cache-Control 'public, max-age=31536000, immutable';/);
 });
-test('the unhashed views stylesheet is revalidated in both builds, ahead of the immutable rule', () => {
+test('the unhashed lazy stylesheet is revalidated in both builds, ahead of the immutable rule', () => {
   const config = read('deploy/nginx.conf.template');
-  const lazy = config.indexOf('location ~* ^/(?:en|fr)/views-bricks\\.css$ {');
+  const lazy = config.indexOf('location ~* ^/(?:en|fr)/lazy-bricks\\.css$ {');
   const english = config.indexOf('location ~* ^/en/.+\\.(?:js|css)$ {');
-  assert.ok(lazy >= 0, 'views-bricks.css needs its own location');
+  assert.ok(lazy >= 0, 'lazy-bricks.css needs its own location');
   assert.ok(english > lazy, 'it must come before the immutable English location');
   const block = /\{([^}]*)\}/.exec(config.slice(lazy))?.[1] ?? '';
   assert.match(block, /add_header Cache-Control 'no-cache';/);

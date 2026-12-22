@@ -1,0 +1,150 @@
+<span class="flex h-4.25 items-center gap-1 text-xs text-muted-foreground">
+  <span
+    class="mr-0.5 flex size-4 items-center justify-center rounded-[3px] border border-border text-amethyste"
+    ><ng-icon name="phosphorRocketFill" size="10px"
+  /></span>
+  <span i18n="@@home.sample.nav.product">Product</span>
+  <ng-icon name="phosphorCaretRightBold" size="12px" />
+  <span class="text-foreground">{{ sprint }}</span>
+</span>
+<span class="flex flex-col gap-2">
+  <span class="flex items-start gap-4">
+    <span class="flex min-w-0 flex-1 flex-col gap-1">
+      <span class="flex items-center gap-2">
+        <span
+          class="flex size-8 shrink-0 items-center justify-center rounded-lg border border-border text-amethyste"
+          ><ng-icon name="phosphorLightningBold" size="18px"
+        /></span>
+        <span class="text-2xl font-semibold tracking-tight">{{ sprint }}</span>
+        <span class="flex size-7 items-center justify-center"
+          ><ng-icon name="phosphorStarFill" size="16px"
+        /></span>
+      </span>
+      <span class="text-muted-foreground" i18n="@@home.sample.sprint-summary"
+        >Sprint from Nov 3 to 17 · 98 tasks · 25% complete</span
+      >
+      <span class="flex items-center gap-1.5 text-muted-foreground">
+        <ng-icon name="phosphorTargetBold" size="16px" class="shrink-0" />
+        <span class="truncate" i18n="@@home.sample.sprint-goal"
+          >Ship SSO sign-in and the organization quotas page.</span
+        >
+        <span
+          class="ml-1 flex h-6 shrink-0 items-center gap-1 px-1.5 text-xs font-medium text-primary"
+          ><ng-icon name="phosphorChartLineDownBold" size="14px" /><span
+            i18n="@@home.sample.sprint-report"
+            >Sprint report</span
+          ></span
+        >
+      </span>
+    </span>
+    <span class="flex items-center gap-2">
+      <span class="flex -space-x-1">
+        @for (person of people; track person) {
+          <cw-avatar [name]="person" size="sm" ring="background" />
+        }
+      </span>
+      <span class="flex h-8 items-center gap-1.5 rounded-lg border border-input px-2.5 font-medium"
+        ><ng-icon name="phosphorUsersBold" size="16px" /><span i18n="@@home.sample.share"
+          >Share</span
+        ></span
+      >
+      <span class="flex size-8 items-center justify-center"
+        ><ng-icon name="phosphorDotsThreeBold" size="16px"
+      /></span>
+    </span>
+  </span>
+  <span class="flex gap-4 border-b border-border font-medium text-muted-foreground">
+    <span class="flex h-9 items-center gap-1.5 px-1"
+      ><ng-icon name="phosphorListBulletsBold" size="16px" /><span i18n="@@home.sample.view.list"
+        >List</span
+      ></span
+    >
+    <span
+      class="-mb-px flex h-9 items-center gap-1.5 border-b-2 border-transparent px-1 data-current:border-foreground data-current:text-foreground"
+      [attr.data-current]="view() === 'board' ? '' : null"
+      ><ng-icon
+        [name]="view() === 'board' ? 'phosphorKanbanFill' : 'phosphorKanbanBold'"
+        size="16px"
+        class="in-data-current:text-primary"
+      /><span i18n="@@home.sample.view.board">Board</span></span
+    >
+    <span
+      class="-mb-px flex h-9 items-center gap-1.5 border-b-2 border-transparent px-1 data-current:border-foreground data-current:text-foreground"
+      [attr.data-current]="view() === 'gantt' ? '' : null"
+      ><ng-icon
+        [name]="
+          view() === 'gantt' ? 'phosphorChartBarHorizontalFill' : 'phosphorChartBarHorizontalBold'
+        "
+        size="16px"
+        class="in-data-current:text-primary"
+      /><span i18n="@@home.sample.view.gantt">Gantt</span></span
+    >
+    <span class="flex h-9 items-center gap-1 px-1.5 text-xs"
+      ><ng-icon name="phosphorPlusBold" size="14px" /><span i18n="@@home.sample.view.add"
+        >View</span
+      ></span
+    >
+  </span>
+</span>
+<span class="flex items-center gap-2 font-medium">
+  <span class="flex h-8 items-center gap-1.5 rounded-md border border-input px-2">
+    <span class="size-2.5 rotate-45 rounded-[2px] border-[1.5px] border-current"></span>
+    <span i18n="@@home.sample.toolbar.milestones">Milestones</span>
+    <span
+      class="rounded-full bg-secondary px-1.5 text-xs leading-5 font-medium text-muted-foreground"
+      >4</span
+    >
+  </span>
+  <span class="flex h-8 items-center gap-1.5 rounded-lg border border-input px-2.5"
+    ><ng-icon name="phosphorFunnelSimpleBold" size="16px" /><span
+      i18n="@@home.sample.toolbar.filter"
+      >Filter</span
+    ></span
+  >
+  <span class="-ml-1 flex h-8 items-center gap-1.5 rounded-lg border border-input px-2.5"
+    ><ng-icon name="phosphorSortAscendingBold" size="16px" /><span i18n="@@home.sample.toolbar.sort"
+      >Sort</span
+    ></span
+  >
+  @if (view() === 'board') {
+    <span class="-ml-1 flex h-8 items-center gap-1.5 rounded-lg border border-input px-2.5"
+      ><ng-icon name="phosphorColumnsBold" size="16px" /><span i18n="@@home.sample.toolbar.columns"
+        >Columns</span
+      ></span
+    >
+  } @else {
+    <span class="-ml-1 flex h-8 items-center gap-1.5 rounded-lg border border-input px-2.5"
+      ><ng-icon name="phosphorStackBold" size="16px" /><span i18n="@@home.sample.toolbar.group"
+        >Group: status</span
+      ></span
+    >
+  }
+  <span
+    class="ml-auto flex h-8 w-56 items-center gap-2 rounded-lg border border-input px-2.5 font-normal text-muted-foreground"
+    ><ng-icon name="phosphorMagnifyingGlassBold" size="16px" /><span
+      i18n="@@home.sample.toolbar.search"
+      >Search</span
+    ></span
+  >
+  <span class="flex h-8 items-center gap-1.5 rounded-lg bg-foreground px-2.5 text-background"
+    ><ng-icon name="phosphorPlusBold" size="16px" /><span i18n="@@home.sample.toolbar.create"
+      >Create a task</span
+    ></span
+  >
+</span>
+<span class="flex items-center gap-2 pb-3">
+  <span class="flex h-7 items-center gap-1.5 px-2 font-medium text-muted-foreground"
+    ><ng-icon name="phosphorPlusBold" size="16px" /><span i18n="@@home.sample.toolbar.filter-one"
+      >Filter</span
+    ></span
+  >
+  <span class="text-xs text-muted-foreground" i18n="@@home.sample.toolbar.no-filter"
+    >No filter · 98 tasks</span
+  >
+  <span class="flex h-7 items-center gap-1.5 rounded-md border border-input px-2.5 font-medium"
+    ><ng-icon name="phosphorTreeStructureBold" size="16px" /><span
+      i18n="@@home.sample.toolbar.subtasks"
+      >Subtasks<span class="text-muted-foreground">: collapsed</span></span
+    ></span
+  >
+</span>

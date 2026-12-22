@@ -28,9 +28,10 @@ test.describe('without JavaScript', () => {
       'href',
       `${webappOrigin}/fr/login`,
     );
-    await expect(
-      banner.getByRole('link', { name: fr('site.header.create-workspace') }),
-    ).toHaveAttribute('href', `${webappOrigin}/fr/signup`);
+    await expect(banner.getByRole('link', { name: fr('site.header.download') })).toHaveAttribute(
+      'href',
+      '/fr/#download',
+    );
     await expect(
       page.getByRole('link', { name: fr('site.shell.skip-to-content') }),
     ).toHaveAttribute('href', '/fr/help#main');
@@ -51,13 +52,15 @@ test('the French skip link stays on the French page', async ({ page }) => {
   await expect(page.getByRole('main')).toBeFocused();
 });
 
-test('the French header names its controls in French', async ({ page }) => {
+test('the French shell names its controls in French', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('./');
   await page.waitForLoadState('networkidle');
   const banner = page.getByRole('banner');
 
-  await expect(banner.getByRole('button', { name: fr('site.header.theme-to-dark') })).toBeVisible();
+  const footer = page.getByRole('contentinfo');
+  await expect(footer.getByRole('button', { name: fr('site.header.theme-to-dark') })).toBeVisible();
+  await expect(footer.getByRole('button', { name: fr('site.header.accessibility') })).toBeVisible();
   const summary = banner.locator('summary');
   await expect(summary).toHaveAttribute('aria-label', fr('site.header.menu'));
   await summary.click();

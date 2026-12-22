@@ -98,7 +98,7 @@ test.describe('without JavaScript', () => {
     await expect(page.getByText(fr('home.pricing.note'))).toBeVisible();
 
     const footer = page.getByRole('contentinfo');
-    await expect(footer.getByRole('link', { name: fr('site.footer.security') })).toHaveAttribute(
+    await expect(footer.getByRole('link', { name: fr('site.footer.compare') })).toHaveAttribute(
       'href',
       '/fr/#compare',
     );

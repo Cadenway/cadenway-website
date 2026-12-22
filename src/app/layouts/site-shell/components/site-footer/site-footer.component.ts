@@ -1,38 +1,83 @@
-import { Component, computed, inject, type Signal } from '@angular/core';
+import {
+  afterNextRender,
+  Component,
+  computed,
+  inject,
+  signal,
+  type Signal,
+  type WritableSignal,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { CwButton } from '@cadenway/ui/components/button';
 import { CwLogo } from '@cadenway/ui/components/logo';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { flagFr, flagGb } from '@ng-icons/flag-icons';
+import {
+  phosphorMoonBold,
+  phosphorPersonArmsSpreadBold,
+  phosphorSunBold,
+} from '@ng-icons/phosphor-icons/bold';
 
+import { SiteAccessibility } from '@core/accessibility';
+import { BrowserEnvironment, type PanelOpening } from '@core/browser';
 import { SiteConsent } from '@core/consent';
 import { DEFAULT_SITE_LOCALE, PageMetadata, SITE_LOCALES } from '@core/seo';
+import { SiteTheme, themeOriginOf } from '@core/theme';
 import {
-  SITE_FOOTER_LINKS,
-  type SiteFooterLink,
+  SITE_FOOTER_COLUMNS,
+  type SiteFooterColumn,
 } from '../../constants/site-sections/site-sections.constants';
+import { PanelCodeFailed } from '../../directives/panel-code-failed/panel-code-failed.directive';
+import { AccessibilityPanel } from '../accessibility-panel/accessibility-panel.component';
+import { PanelLoadError } from '../panel-load-error/panel-load-error.component';
 
 /**
  * Component SiteFooter
  *
  * @description
- * Footer of every public page: the logo back to the home page, then three link columns: Product
- * and Resources list home anchors from `SITE_FOOTER_LINKS` (Product is hidden while it has none),
- * Resources ends with the help page, and Legal holds the privacy policy at `/privacy` and the terms
- * at `/terms`, then the Cookies link. The Cookies link opens the cookie preferences
+ * Footer of every public page: the logo back to the home page, then the link columns of
+ * `SITE_FOOTER_COLUMNS` (home sections, the help page, the privacy policy and the terms). The Legal
+ * column ends with the Cookies link, which opens the cookie preferences
  * (`SiteConsent.openPreferences()`) in place; without scripts, or opened in a new tab, it leads to
- * the cookies section of the privacy policy. The bottom line carries the copyright and a
- * language link to the same page in the other locale. The language link names the other language in that language,
- * taken from the platform (`Intl.DisplayNames`), so no catalog carries it (`lang` and `hreflang`
- * carry its code), after the language's flag drawn as the web application draws it (`flagFr`
- * and `flagGb` of `@ng-icons/flag-icons`, the set and version `@cadenway/icons` registers, provided
- * here alone so the rest of that set stays out of the bundle; hidden from assistive technologies), and is a plain link, since each locale is a separate build. The static server
- * remembers the locale of every page it serves in the `cw_locale` cookie, which the bare root reads,
- * so the choice holds without JavaScript.
+ * the cookies section of the privacy policy.
+ *
+ * The bottom row carries the copyright, then the site's tools: the language link, the Accessibility
+ * settings button and the theme toggle.
+ *
+ * The language link leads to the same page in the other locale. It names the other language in that
+ * language, taken from the platform (`Intl.DisplayNames`), so no catalog carries it (`lang` and
+ * `hreflang` carry its code), after the language's flag drawn as the web application draws it
+ * (`flagFr` and `flagGb` of `@ng-icons/flag-icons`, the set and version `@cadenway/icons`
+ * registers, provided here alone so the rest of that set stays out of the bundle; hidden from
+ * assistive technologies), and is a plain link, since each locale is a separate build. The static
+ * server remembers the locale of every page it serves in the `cw_locale` cookie, which the bare
+ * root reads, so the choice holds without JavaScript.
+ *
+ * Both buttons stay disabled until the footer is hydrated. The Accessibility settings button opens
+ * `AccessibilityPanel`, whose code (a `@defer` block on the first opening) never loads with the
+ * page; `SiteAccessibility` reads the stored settings the inline script of `index.html` already
+ * applied. The theme toggle names the theme it switches to, once `SiteTheme` knows the applied one.
  */
 @Component({
   selector: 'cw-site-footer',
-  imports: [RouterLink, CwLogo, NgIcon],
-  providers: [provideIcons({ flagFr, flagGb })],
+  imports: [
+    RouterLink,
+    CwButton,
+    CwLogo,
+    NgIcon,
+    AccessibilityPanel,
+    PanelLoadError,
+    PanelCodeFailed,
+  ],
+  providers: [
+    provideIcons({
+      flagFr,
+      flagGb,
+      phosphorMoonBold,
+      phosphorPersonArmsSpreadBold,
+      phosphorSunBold,
+    }),
+  ],
   templateUrl: './site-footer.component.html',
 })
 export class SiteFooter {
@@ -49,43 +94,28 @@ export class SiteFooter {
   private readonly metadata: PageMetadata = inject(PageMetadata);
 
   /**
-   * Property productLinks
+   * Property columns
    *
    * @description
-   * Home anchors listed in the Product column.
+   * The link columns, in display order.
    *
-   * @type {readonly SiteFooterLink[]}
+   * @type {readonly SiteFooterColumn[]}
    * @readonly
    */
-  protected readonly productLinks: readonly SiteFooterLink[] = SITE_FOOTER_LINKS.filter(
-    (link: SiteFooterLink) => link.column === 'product',
-  );
-
-  /**
-   * Property resourceLinks
-   *
-   * @description
-   * Home anchors listed in the Resources column, before the help page.
-   *
-   * @type {readonly SiteFooterLink[]}
-   * @readonly
-   */
-  protected readonly resourceLinks: readonly SiteFooterLink[] = SITE_FOOTER_LINKS.filter(
-    (link: SiteFooterLink) => link.column === 'resources',
-  );
+  protected readonly columns: readonly SiteFooterColumn[] = SITE_FOOTER_COLUMNS;
 
   /**
    * Property linkClass
    *
    * @description
-   * Classes shared by the footer links: body text that turns to the primary color on hover, with a
-   * visible focus ring.
+   * Classes shared by the links of the columns: muted text that turns to the main text color on
+   * hover, with a visible focus ring; on a phone each one fills the column's width, 44 px high.
    *
    * @type {string}
    * @readonly
    */
   protected readonly linkClass: string =
-    'rounded-sm transition-colors hover:text-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none';
+    'flex min-h-11 items-center rounded-sm transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none min-[760px]:inline';
 
   /**
    * Property year
@@ -176,6 +206,111 @@ export class SiteFooter {
   protected readonly otherLocaleHref: Signal<string> = computed(() =>
     this.metadata.pathIn(this.otherLocale, this.metadata.path()),
   );
+
+  /**
+   * Property theme
+   *
+   * @description
+   * Theme of the site, switched by the toggle.
+   *
+   * @type {SiteTheme}
+   * @readonly
+   */
+  private readonly theme: SiteTheme = inject(SiteTheme);
+
+  /**
+   * Property themeLabel
+   *
+   * @description
+   * Accessible name of the theme toggle: the theme it switches to.
+   *
+   * @type {Signal<string>}
+   * @readonly
+   */
+  protected readonly themeLabel: Signal<string> = computed(() =>
+    this.theme.theme() === 'dark'
+      ? $localize`:@@site.header.theme-to-light:Switch to light theme`
+      : $localize`:@@site.header.theme-to-dark:Switch to dark theme`,
+  );
+
+  /**
+   * Property accessibility
+   *
+   * @description
+   * The accessibility settings, synchronized once hydrated.
+   *
+   * @type {SiteAccessibility}
+   * @readonly
+   */
+  private readonly accessibility: SiteAccessibility = inject(SiteAccessibility);
+
+  /**
+   * Property accessibilityOpen
+   *
+   * @description
+   * Whether the accessibility settings are open; the panel binds it two-way.
+   *
+   * @type {WritableSignal<boolean>}
+   * @readonly
+   */
+  protected readonly accessibilityOpen: WritableSignal<boolean> = signal(false);
+
+  /**
+   * Property opening
+   *
+   * @description
+   * The opening of the settings panel (`SiteAccessibility.panelOpening`): the `@defer` trigger, the
+   * busy state of the button and the load error alert.
+   *
+   * @type {PanelOpening}
+   * @readonly
+   */
+  protected readonly opening: PanelOpening = this.accessibility.panelOpening;
+
+  /**
+   * Property accessibilityLoadError
+   *
+   * @description
+   * What the alert above the buttons says when the settings panel's code fails to load.
+   *
+   * @type {string}
+   * @readonly
+   */
+  protected readonly accessibilityLoadError: string = $localize`:@@site.accessibility.load-error:The accessibility settings could not load. Reload the page to try again.`;
+
+  /**
+   * Property ready
+   *
+   * @description
+   * Whether the footer is hydrated in a browser. The Accessibility settings button and the theme
+   * toggle stay disabled until then, so the prerendered page (or one whose scripts fail) never
+   * offers a button that does nothing.
+   *
+   * @type {WritableSignal<boolean>}
+   * @readonly
+   */
+  protected readonly ready: WritableSignal<boolean> = signal(false);
+  // #endregion
+
+  // #region Constructor
+  /**
+   * Constructor
+   *
+   * @description
+   * Reads the theme and the accessibility settings the page already applies, then enables both
+   * buttons, after the first render in a browser.
+   *
+   * @constructor
+   */
+  public constructor() {
+    const browser: BrowserEnvironment = inject(BrowserEnvironment);
+    afterNextRender(() => {
+      if (!browser.isBrowser) return;
+      this.theme.sync();
+      this.accessibility.sync();
+      this.ready.set(true);
+    });
+  }
   // #endregion
 
   // #region Methods
@@ -200,6 +335,35 @@ export class SiteFooter {
     event.preventDefault();
     if (this.consent.preferencesOpening.busy()) return;
     await this.consent.openPreferences();
+  }
+
+  /**
+   * Method toggleTheme
+   *
+   * @description
+   * Switches the site between light and dark, the reveal growing from the center of the toggle, as
+   * the web application's theme toggle does.
+   *
+   * @param {MouseEvent} event - The press of the toggle, by pointer or keyboard.
+   */
+  protected toggleTheme(event: MouseEvent): void {
+    this.theme.toggle(themeOriginOf(event.currentTarget));
+  }
+
+  /**
+   * Method openAccessibility
+   *
+   * @description
+   * Opens the accessibility settings once the panel's code and the brick stylesheet are ready
+   * (`opening`); the first time, its code starts loading at once. While they load the button is
+   * busy and a press does nothing more; when they are not ready in time an alert offers to reload
+   * the page, and another press tries again. A route change meanwhile cancels the opening.
+   *
+   * @returns {Promise<void>} Settles once the panel is open, or once the attempt ended.
+   */
+  protected async openAccessibility(): Promise<void> {
+    if (this.opening.busy()) return;
+    if (await this.opening.open()) this.accessibilityOpen.set(true);
   }
   // #endregion
 }

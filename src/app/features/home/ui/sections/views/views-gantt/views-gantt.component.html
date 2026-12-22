@@ -1,24 +1,210 @@
-<cw-timeline
-  class="h-full"
-  scale="day"
-  [items]="items"
-  [range]="range"
-  [today]="today"
-  [ariaLabel]="ganttLabel"
-  [nameColumnWidth]="nameColumnWidth()"
-  fillWidth
-  readonly
->
-  <ng-template cwTimelineName let-item>
-    <cw-status-icon [status]="item.status ?? 'todo'" [milestone]="item.milestone ?? false" />
-    @if (!item.milestone) {
-      <span class="shrink-0 font-mono text-xs text-muted-foreground max-[760px]:hidden">{{
-        item.id
-      }}</span>
-    }
-    <span
-      class="min-w-0 truncate max-[760px]:line-clamp-2 max-[760px]:text-xs max-[760px]:leading-4 max-[760px]:whitespace-normal"
-      >{{ item.name }}</span
-    >
-  </ng-template>
-</cw-timeline>
+<cw-home-app-window current="space">
+  <span class="flex min-w-0 flex-1 flex-col overflow-hidden">
+    <cw-home-space-header view="gantt" />
+    <span class="flex min-h-0 flex-1 flex-col gap-2 px-6 pb-6 whitespace-nowrap">
+      <span class="flex flex-col gap-2">
+        <span class="flex items-center gap-2">
+          <span class="text-base font-semibold tabular-nums">{{ period }}</span>
+          <span class="text-xs text-muted-foreground" i18n="@@home.views.gantt.hint"
+            >Drag a bar to move it, its edges to change the dates.</span
+          >
+        </span>
+        <span class="flex items-center gap-2 font-medium min-[760px]:ml-auto">
+          <span
+            class="flex h-7 items-center gap-1.5 rounded-md border border-line-control bg-selected px-2.5"
+            ><ng-icon name="phosphorFlowArrowBold" size="16px" /><span
+              i18n="@@home.views.gantt.dependencies"
+              >Dependencies</span
+            ></span
+          >
+          <span
+            class="flex h-7 items-center gap-0.5 rounded-lg bg-muted p-0.5 text-xs text-muted-foreground dark:border dark:border-border"
+          >
+            <span
+              class="flex h-6 items-center rounded-md border border-border bg-background px-2 text-foreground dark:bg-secondary"
+              i18n="@@home.views.gantt.scale-day"
+              >Day</span
+            >
+            <span class="px-2.25" i18n="@@home.views.gantt.scale-week">Week</span>
+            <span class="px-2.25" i18n="@@home.views.gantt.scale-month">Month</span>
+          </span>
+          <span class="flex items-center gap-0.5">
+            <span class="flex size-7 items-center justify-center text-muted-foreground"
+              ><ng-icon name="phosphorMagnifyingGlassMinusBold" size="16px"
+            /></span>
+            <span
+              class="min-w-24 text-center text-xs font-normal text-muted-foreground tabular-nums"
+              i18n="@@home.views.gantt.zoom"
+              >Day · 100%</span
+            >
+            <span class="flex size-7 items-center justify-center text-muted-foreground"
+              ><ng-icon name="phosphorMagnifyingGlassPlusBold" size="16px"
+            /></span>
+            <span class="flex h-7 items-center gap-1.5 px-2"
+              ><ng-icon name="phosphorArrowsOutLineHorizontalBold" size="16px" /><span
+                i18n="@@home.views.gantt.fit"
+                >Fit</span
+              ></span
+            >
+          </span>
+          <span class="flex items-center gap-1">
+            <span
+              class="flex h-7 items-center rounded-md border border-input px-2.5"
+              i18n="@@home.sample.today"
+              >Today</span
+            >
+            <span class="flex size-7 items-center justify-center text-muted-foreground"
+              ><ng-icon name="phosphorCaretLeftBold" size="16px"
+            /></span>
+            <span class="flex size-7 items-center justify-center text-muted-foreground"
+              ><ng-icon name="phosphorCaretRightBold" size="16px"
+            /></span>
+          </span>
+        </span>
+      </span>
+      <span
+        class="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border border-border bg-background"
+      >
+        <span class="flex shrink-0 border-b border-border">
+          <span
+            class="flex w-72 shrink-0 items-end justify-between border-r border-border px-3 pb-2 text-xs font-medium text-muted-foreground"
+          >
+            <span i18n="@@home.views.gantt.task">Task</span
+            ><span i18n="@@home.views.gantt.duration-header">Duration</span>
+          </span>
+          <span class="min-w-0 flex-1 overflow-hidden">
+            <span class="flex w-max flex-col max-[760px]:translate-x-(--gantt-scroll)">
+              <span class="flex h-7 border-b border-border">
+                @for (month of months; track month.label) {
+                  <span
+                    class="flex shrink-0 items-center border-border px-2 text-xs font-medium not-first:border-l"
+                    [style.width.px]="month.width"
+                    ><span class="inline-block first-letter:uppercase">{{
+                      month.label
+                    }}</span></span
+                  >
+                }
+              </span>
+              <span class="flex h-8">
+                @for (day of days; track day.date) {
+                  <span
+                    class="flex w-8 shrink-0 flex-col items-center justify-center gap-0.5 text-[10px] leading-none text-muted-foreground"
+                  >
+                    {{ weekdays[$index] }}
+                    <span
+                      class="flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[11px] leading-none font-medium text-foreground tabular-nums data-today:bg-foreground data-today:text-background data-weekend:not-data-today:text-muted-foreground"
+                      [attr.data-weekend]="day.weekend ? '' : null"
+                      [attr.data-today]="day.today ? '' : null"
+                      >{{ day.number }}</span
+                    >
+                  </span>
+                }
+              </span>
+            </span>
+          </span>
+        </span>
+        <span class="relative flex-1">
+          <span class="absolute inset-y-0 right-0 left-72 overflow-hidden">
+            <span
+              class="absolute inset-0 flex *:border-border/30 max-[760px]:translate-x-(--gantt-scroll) *:data-weekend:bg-muted/50 *:data-week-start:border-border/60"
+            >
+              @for (day of days; track day.date) {
+                <span
+                  class="w-8 shrink-0 border-l"
+                  [attr.data-weekend]="day.weekend ? '' : null"
+                  [attr.data-week-start]="day.weekStart ? '' : null"
+                ></span>
+              }
+              @for (milestone of milestones; track milestone) {
+                <span
+                  class="absolute inset-y-0 origin-top -translate-x-1/2 animate-grow-y border-l border-dashed border-primary/40!"
+                  [style.left.px]="milestone"
+                  [style.animation-delay.ms]="800 + 120 * $index"
+                ></span>
+              }
+              <span
+                class="absolute inset-y-0 w-px origin-top -translate-x-1/2 animate-grow-y bg-primary"
+                [style.left.px]="today"
+                [style.animation-delay.ms]="800 + 120 * milestones.length"
+              ></span>
+            </span>
+          </span>
+          <span class="relative flex h-9 border-b border-border bg-muted">
+            <span class="flex w-72 shrink-0 items-center gap-2 border-r border-border px-3.5">
+              <ng-icon name="phosphorCaretRightBold" size="14px" class="text-muted-foreground" />
+              <cw-status-icon status="triage" />
+              <span class="font-medium">{{ triageLabel }}</span>
+              <span class="text-xs text-muted-foreground tabular-nums">5</span>
+            </span>
+          </span>
+          <span class="relative flex h-9 border-b border-border bg-muted">
+            <span class="flex w-72 shrink-0 items-center gap-2 border-r border-border px-3.5">
+              <ng-icon name="phosphorCaretDownBold" size="14px" class="text-muted-foreground" />
+              <cw-status-icon status="progress" />
+              <span class="font-medium">{{ progressLabel }}</span>
+              <span class="text-xs text-muted-foreground tabular-nums">18</span>
+            </span>
+          </span>
+          @for (row of rows; track row.id) {
+            <span class="relative flex h-10 border-b border-border">
+              <span class="flex w-72 shrink-0 items-center gap-2 border-r border-border px-3">
+                <cw-status-icon status="progress" />
+                <span class="min-w-0 flex-1 truncate font-medium">{{ row.title }}</span>
+                <span class="font-mono text-xs text-muted-foreground">{{ row.id }}</span>
+                <span class="text-xs text-muted-foreground tabular-nums">{{ row.duration }}</span>
+              </span>
+            </span>
+          }
+          <span class="absolute top-18 right-0 bottom-0 left-72 overflow-hidden">
+            <span class="absolute inset-0 max-[760px]:translate-x-(--gantt-scroll)">
+              @for (row of rows; track row.id) {
+                <span class="relative block h-10">
+                  <span
+                    class="absolute top-2 flex h-6 origin-left animate-grow-x overflow-hidden rounded-md border border-balise/60 bg-balise/20"
+                    [style.left.px]="row.left"
+                    [style.width.px]="row.width"
+                    [style.animation-delay.ms]="150 + 80 * $index"
+                    ><span class="bg-balise" [style.width.%]="row.progress"></span
+                  ></span>
+                  <span
+                    class="absolute top-2 z-1 flex h-6 items-center gap-1.5 text-xs text-muted-foreground"
+                    [style.left.px]="row.left + row.width + 8"
+                  >
+                    @if (row.people.length > 0) {
+                      <span class="flex -space-x-1">
+                        @for (person of row.people; track person) {
+                          <cw-avatar [name]="person" size="xs" ring="background" />
+                        }
+                      </span>
+                    }
+                    <span class="max-w-56 truncate">{{ row.title }}</span>
+                  </span>
+                </span>
+              }
+              @for (link of links; track $index) {
+                <span
+                  class="absolute -bottom-px flex *:w-1/2 *:border-ink-muted/60"
+                  [style.left.px]="link.left"
+                  [style.top.px]="link.top"
+                  [style.width.px]="link.width"
+                >
+                  @if (link.arrives) {
+                    <span class="border-r"></span>
+                    <span class="border-t"></span>
+                    <ng-icon
+                      name="phosphorCaretRightFill"
+                      size="12px"
+                      class="absolute top-0 -right-2 w-auto! -translate-y-1/2 text-ink-muted"
+                    />
+                  } @else {
+                    <span class="border-t border-r"></span>
+                  }
+                </span>
+              }
+            </span>
+          </span>
+        </span>
+      </span>
+    </span>
+  </span>
+</cw-home-app-window>

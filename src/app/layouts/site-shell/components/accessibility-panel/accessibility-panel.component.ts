@@ -8,16 +8,14 @@ import {
   type Signal,
 } from '@angular/core';
 import { CwButton } from '@cadenway/ui/components/button';
-import { CwCard } from '@cadenway/ui/components/card';
 import {
-  CwSheet,
-  CwSheetBody,
-  CwSheetClose,
-  CwSheetDescription,
-  CwSheetFooter,
-  CwSheetHeader,
-  CwSheetTitle,
-} from '@cadenway/ui/components/sheet';
+  CwDialog,
+  CwDialogClose,
+  CwDialogDescription,
+  CwDialogFooter,
+  CwDialogHeader,
+  CwDialogTitle,
+} from '@cadenway/ui/components/dialog';
 import { CwSwitch } from '@cadenway/ui/components/switch';
 import { CwToggleGroup, CwToggleGroupItem } from '@cadenway/ui/components/toggle-group';
 import { NgIcon, provideIcons } from '@ng-icons/core';
@@ -151,7 +149,7 @@ interface TextSizeOption {
    * Property sample
    *
    * @description
-   * Font size of the option's "Aa" sample, in pixels: 15, 17 or 20 as in the mockup.
+   * Font size of the option's "Aa" sample, in pixels: 12, 14 or 16 as in the mockup.
    *
    * @type {number}
    * @readonly
@@ -164,30 +162,28 @@ interface TextSizeOption {
  * Component AccessibilityPanel
  *
  * @description
- * The accessibility settings of the site in a side sheet (`cw-sheet`, right edge, 400 px; the whole
- * width on a phone), opened by the header's Accessibility settings button, laid out as the
- * mockup's accessibility drawer (`Vitrine.dc.html`). Its code is loaded the first time the visitor
- * opens it, never with the page. Every change applies at once and is kept by `SiteAccessibility`:
- * the text size in a single-choice toggle group of tiles, each an "Aa" sample at its size over the percentage,
- * then the switches under the Reading, Display and Motion headings, each group a bordered list
- * (`cw-card`) on the canvas. Each switch is named by its label, which holds the setting's name and
- * hint (the switch brick takes no description). The footer holds Reset, enabled while any setting
- * differs from the design, and Done, which closes the sheet. The sheet is a modal dialog named by its title: focus moves
- * into it, stays inside, Escape or the close button closes it, and the focus returns to the
- * button that opened it. `open` is a two-way model the header binds.
+ * The accessibility settings of the site in a dialog (`cw-dialog`, the whole screen on a phone),
+ * opened by the footer's Accessibility settings button and laid out as the mockup's accessibility
+ * dialog (`Vitrine.dc.html`). Its code is loaded the first time the visitor opens it, never with
+ * the page. Every change applies at once and is kept by `SiteAccessibility`: the text size in a
+ * segmented toggle group that fills the width, each choice an "Aa" sample at its size before the
+ * percentage, then the switches under the Reading, Display and Motion headings, each group a list
+ * of rows separated by a rule. Each switch is named by its label, which holds the setting's name
+ * and hint (the switch brick takes no description). The footer holds Reset, enabled while any
+ * setting differs from the design, and Done, which closes the dialog. The dialog is modal and named
+ * by its title: focus moves into it, stays inside, Escape or the close button closes it, and the
+ * focus returns to the button that opened it. `open` is a two-way model the site footer binds.
  */
 @Component({
   selector: 'cw-accessibility-panel',
   imports: [
     CwButton,
-    CwCard,
-    CwSheet,
-    CwSheetBody,
-    CwSheetClose,
-    CwSheetDescription,
-    CwSheetFooter,
-    CwSheetHeader,
-    CwSheetTitle,
+    CwDialog,
+    CwDialogClose,
+    CwDialogDescription,
+    CwDialogFooter,
+    CwDialogHeader,
+    CwDialogTitle,
     CwSwitch,
     CwToggleGroup,
     CwToggleGroupItem,
@@ -202,7 +198,7 @@ export class AccessibilityPanel {
    * Property open
    *
    * @description
-   * Two-way open state of the sheet.
+   * Two-way open state of the dialog.
    *
    * @type {ModelSignal<boolean>}
    * @readonly
@@ -234,7 +230,7 @@ export class AccessibilityPanel {
     const percent: Intl.NumberFormat = new Intl.NumberFormat(inject(LOCALE_ID), {
       style: 'percent',
     });
-    const samples: Readonly<Record<AccessibilityTextSize, number>> = { 100: 15, 115: 17, 130: 20 };
+    const samples: Readonly<Record<AccessibilityTextSize, number>> = { 100: 12, 115: 14, 130: 16 };
     return ACCESSIBILITY_TEXT_SIZES.map((size: AccessibilityTextSize) => ({
       value: String(size),
       label: percent.format(size / 100),
@@ -246,7 +242,7 @@ export class AccessibilityPanel {
    * Property groups
    *
    * @description
-   * The settings turned on or off, grouped as in the mockup's accessibility drawer
+   * The settings turned on or off, grouped as in the mockup's accessibility dialog
    * (`Vitrine.dc.html`): reading, display, then motion. The motion hint says the site already
    * follows the device while the system asks for reduced motion
    * (`SiteAccessibility.systemMotionReduced`), and changes with it.
@@ -311,7 +307,7 @@ export class AccessibilityPanel {
    * Property closeLabel
    *
    * @description
-   * Accessible name of the sheet's close button.
+   * Accessible name of the dialog's close button.
    *
    * @type {string}
    * @readonly

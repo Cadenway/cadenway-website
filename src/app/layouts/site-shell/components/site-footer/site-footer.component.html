@@ -1,10 +1,12 @@
 <footer class="border-t border-border pt-16 pb-10">
   <div class="mx-auto max-w-300 px-5 md:px-8">
-    <div class="grid grid-cols-2 gap-10 md:grid-cols-3 lg:grid-cols-[1.6fr_1fr_1fr_1fr]">
-      <div class="col-span-full lg:col-span-1">
+    <div
+      class="grid grid-cols-[repeat(auto-fill,minmax(max(7.5rem,calc(50%-1.25rem)),1fr))] gap-10 min-[760px]:grid-cols-4 min-[1000px]:grid-cols-[minmax(0,1.6fr)_repeat(4,minmax(0,1fr))]"
+    >
+      <div class="col-span-full min-[1000px]:col-span-1">
         <a
           routerLink="/"
-          class="inline-flex rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-canvas focus-visible:outline-none"
+          class="inline-flex min-h-11 items-center rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-canvas focus-visible:outline-none min-[760px]:min-h-0"
           i18n-aria-label="@@site.footer.home"
           aria-label="Cadenway, home"
         >
@@ -12,87 +14,97 @@
         </a>
       </div>
 
-      @if (productLinks.length > 0) {
-        <nav aria-labelledby="site-footer-product">
+      @for (column of columns; track column.id) {
+        <nav [attr.aria-labelledby]="'site-footer-' + column.id">
           <h2
-            id="site-footer-product"
-            class="mb-3.5 text-[13px] font-medium text-muted-foreground"
-            i18n="@@site.footer.product"
+            class="mb-1 text-[13px] font-medium min-[760px]:mb-3.5"
+            [id]="'site-footer-' + column.id"
           >
-            Product
+            {{ column.title }}
           </h2>
-          <ul class="flex flex-col gap-2.5 text-sm">
-            @for (link of productLinks; track link.anchor) {
+          <ul class="flex flex-col text-[13.5px] text-muted-foreground min-[760px]:gap-2.5">
+            @for (link of column.links; track link.label) {
               <li>
-                <a routerLink="/" [fragment]="link.anchor" [class]="linkClass">{{ link.label }}</a>
+                <a [routerLink]="link.path" [fragment]="link.anchor" [class]="linkClass">{{
+                  link.label
+                }}</a>
+              </li>
+            }
+            @if (column.id === 'legal') {
+              <li>
+                <a
+                  aria-haspopup="dialog"
+                  [href]="cookiesHref"
+                  [class]="linkClass"
+                  class="aria-busy:cursor-progress aria-busy:opacity-60"
+                  [attr.aria-busy]="consent.preferencesOpening.busy() || null"
+                  (click)="void openCookies($event)"
+                  i18n="@@site.footer.cookies"
+                  >Cookies</a
+                >
               </li>
             }
           </ul>
         </nav>
       }
-
-      <nav aria-labelledby="site-footer-resources">
-        <h2
-          id="site-footer-resources"
-          class="mb-3.5 text-[13px] font-medium text-muted-foreground"
-          i18n="@@site.footer.resources"
-        >
-          Resources
-        </h2>
-        <ul class="flex flex-col gap-2.5 text-sm">
-          @for (link of resourceLinks; track link.anchor) {
-            <li>
-              <a routerLink="/" [fragment]="link.anchor" [class]="linkClass">{{ link.label }}</a>
-            </li>
-          }
-          <li><a routerLink="/help" [class]="linkClass" i18n="@@site.footer.help">Help</a></li>
-        </ul>
-      </nav>
-
-      <nav aria-labelledby="site-footer-legal">
-        <h2
-          id="site-footer-legal"
-          class="mb-3.5 text-[13px] font-medium text-muted-foreground"
-          i18n="@@site.footer.legal"
-        >
-          Legal
-        </h2>
-        <ul class="flex flex-col gap-2.5 text-sm">
-          <li>
-            <a routerLink="/privacy" [class]="linkClass" i18n="@@site.footer.privacy">Privacy</a>
-          </li>
-          <li>
-            <a routerLink="/terms" [class]="linkClass" i18n="@@site.footer.terms">Terms of use</a>
-          </li>
-          <li>
-            <a
-              aria-haspopup="dialog"
-              [href]="cookiesHref"
-              [class]="linkClass"
-              class="aria-busy:cursor-progress aria-busy:opacity-60"
-              [attr.aria-busy]="consent.preferencesOpening.busy() || null"
-              (click)="void openCookies($event)"
-              i18n="@@site.footer.cookies"
-              >Cookies</a
-            >
-          </li>
-        </ul>
-      </nav>
     </div>
 
     <div
-      class="mt-14 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-6 text-[13px] text-muted-foreground"
+      class="relative mt-14 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-6 text-[13px] text-muted-foreground"
     >
       <span i18n="@@site.footer.copyright">© {{ year }} Cadenway</span>
-      <a
-        [href]="otherLocaleHref()"
-        [class]="linkClass + ' inline-flex items-center gap-1.5'"
-        [attr.lang]="otherLocale"
-        [attr.hreflang]="otherLocale"
-        ><ng-icon class="shrink-0" size="1rem" aria-hidden="true" [name]="otherFlag" />{{
-          otherLanguage
-        }}</a
-      >
+      <div class="flex items-center gap-1">
+        <a
+          class="mr-2 inline-flex min-h-11 items-center gap-1.75 rounded-sm transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none min-[760px]:min-h-0"
+          [href]="otherLocaleHref()"
+          [attr.lang]="otherLocale"
+          [attr.hreflang]="otherLocale"
+          ><ng-icon class="shrink-0" size="1.25rem" aria-hidden="true" [name]="otherFlag" />{{
+            otherLanguage
+          }}</a
+        >
+        <button
+          cwButton
+          type="button"
+          variant="ghost"
+          size="icon"
+          class="max-[760px]:size-11"
+          aria-haspopup="dialog"
+          i18n-aria-label="@@site.header.accessibility"
+          aria-label="Accessibility settings"
+          [disabled]="!ready()"
+          [attr.aria-expanded]="accessibilityOpen()"
+          [attr.aria-busy]="opening.busy() || null"
+          (click)="openAccessibility()"
+        >
+          <ng-icon name="phosphorPersonArmsSpreadBold" aria-hidden="true" />
+        </button>
+        <button
+          cwButton
+          type="button"
+          variant="ghost"
+          size="icon"
+          class="max-[760px]:size-11"
+          [disabled]="!ready()"
+          [attr.aria-label]="themeLabel()"
+          (click)="toggleTheme($event)"
+        >
+          <ng-icon name="phosphorMoonBold" class="dark:hidden!" aria-hidden="true" />
+          <ng-icon name="phosphorSunBold" class="hidden! dark:inline-block!" aria-hidden="true" />
+        </button>
+      </div>
+      @defer (when opening.requested()) {
+        <cw-accessibility-panel [(open)]="accessibilityOpen" />
+      } @error {
+        <ng-container [cwPanelCodeFailed]="opening" />
+      }
+      @if (opening.failed()) {
+        <div
+          class="absolute inset-x-0 bottom-full z-10 mb-2 min-[760px]:left-auto min-[760px]:w-96"
+        >
+          <cw-panel-load-error [message]="accessibilityLoadError" />
+        </div>
+      }
     </div>
   </div>
 </footer>

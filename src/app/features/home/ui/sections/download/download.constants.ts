@@ -77,6 +77,17 @@ export interface HomeDownloadCard {
   readonly name: string;
 
   /**
+   * Property icon
+   *
+   * @description
+   * Icon of the system, above its name.
+   *
+   * @type {string}
+   * @readonly
+   */
+  readonly icon: string;
+
+  /**
    * Property detail
    *
    * @description
@@ -125,6 +136,7 @@ export const HOME_DOWNLOAD_CARDS: readonly HomeDownloadCard[] = [
   {
     system: 'macos',
     name: 'macOS',
+    icon: 'phosphorAppleLogoFill',
     detail: $localize`:@@home.download.macos.detail:One disk image for Macs with Apple silicon, another for Intel Macs.`,
     beta: false,
     files: [
@@ -143,7 +155,8 @@ export const HOME_DOWNLOAD_CARDS: readonly HomeDownloadCard[] = [
   {
     system: 'windows',
     name: 'Windows',
-    detail: $localize`:@@home.download.windows.detail:Signed installer, automatic updates.`,
+    icon: 'phosphorWindowsLogoFill',
+    detail: $localize`:@@home.download.windows.detail:Installer or MSI package, automatic updates.`,
     beta: false,
     files: [
       {
@@ -161,6 +174,7 @@ export const HOME_DOWNLOAD_CARDS: readonly HomeDownloadCard[] = [
   {
     system: 'linux',
     name: 'Linux',
+    icon: 'phosphorLinuxLogoFill',
     detail: $localize`:@@home.download.linux.detail:AppImage, .deb and .rpm packages. In beta until every screen has been checked under WebKitGTK.`,
     beta: true,
     files: [

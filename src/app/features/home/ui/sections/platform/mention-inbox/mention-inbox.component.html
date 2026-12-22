@@ -1,0 +1,67 @@
+<div class="flex h-11 items-center gap-2 border-b border-border pr-2 pl-3.5">
+  <span class="text-sm font-medium" i18n="@@home.platform.mentions.inbox">Inbox</span>
+  <span
+    class="flex h-5 min-w-5 items-center justify-center rounded-full bg-secondary px-1.5 text-xs leading-none font-medium text-secondary-foreground tabular-nums"
+    >7</span
+  >
+  <span
+    class="ml-auto flex h-7 items-center gap-1.5 px-2 text-xs font-medium whitespace-nowrap text-muted-foreground"
+    ><ng-icon name="phosphorChecksBold" size="14px" /><span i18n="@@home.platform.mentions.read-all"
+      >Mark all as read</span
+    ></span
+  >
+</div>
+<div class="flex gap-4 border-b border-border px-3.5 text-sm font-medium">
+  <span
+    class="relative flex h-9 items-center gap-1.5 after:absolute after:inset-x-0 after:-bottom-px after:h-0.5 after:rounded-full after:bg-primary"
+    ><span i18n="@@home.platform.mentions.notifications">Notifications</span
+    ><span
+      class="rounded-full bg-secondary px-1.5 text-xs leading-5 text-muted-foreground tabular-nums"
+      >7</span
+    ></span
+  >
+  <span class="flex h-9 items-center gap-1.5 text-muted-foreground"
+    ><span i18n="@@home.platform.mentions.reminders">Reminders</span
+    ><span class="rounded-full bg-secondary px-1.5 text-xs leading-5 tabular-nums">4</span></span
+  >
+</div>
+<div class="flex flex-col gap-px p-1">
+  @for (notification of notifications; track notification.kind) {
+    <div
+      class="flex items-start gap-3 p-2.5 group-data-seen/drawing:animate-rise group-data-seen/drawing:[animation-delay:calc(var(--inbox-step)*220ms+200ms)] group-data-waiting/drawing:opacity-0"
+      [style.--inbox-step]="$index"
+    >
+      <span class="relative mt-0.5 shrink-0">
+        <span
+          class="flex size-7 items-center justify-center rounded-full bg-secondary text-[10px] leading-none font-semibold text-secondary-foreground"
+          >{{ notification.initials }}</span
+        >
+        <span
+          class="absolute -right-1 -bottom-1 flex size-4 items-center justify-center rounded-full bg-popover text-muted-foreground ring-2 ring-popover data-[kind=mention]:text-primary"
+          [attr.data-kind]="notification.kind"
+          ><ng-icon size="12px" [name]="notification.icon"
+        /></span>
+      </span>
+      <span class="flex min-w-0 flex-1 flex-col gap-1">
+        <span class="text-sm"
+          ><span class="font-medium">{{ notification.person }}</span>
+          {{ notification.action }}</span
+        >
+        <span class="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
+          <span class="shrink-0 font-mono">{{ notification.taskId }}</span>
+          <span class="truncate">{{ notification.taskTitle }}</span>
+        </span>
+        @if (notification.excerpt; as excerpt) {
+          <span
+            class="line-clamp-2 border-l-2 border-border pl-2 text-xs leading-relaxed text-muted-foreground"
+            >{{ excerpt }}</span
+          >
+        }
+      </span>
+      <span class="flex shrink-0 flex-col items-end gap-2 pt-0.5">
+        <span class="text-xs whitespace-nowrap text-muted-foreground">{{ notification.when }}</span>
+        <span class="size-2 rounded-full bg-primary"></span>
+      </span>
+    </div>
+  }
+</div>

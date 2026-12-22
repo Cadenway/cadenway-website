@@ -1,0 +1,52 @@
+<div class="absolute top-0 left-[170px] flex h-8 border-b border-border">
+  @for (day of days; track day) {
+    <span
+      class="relative flex w-[25px] items-center justify-center text-xs text-muted-foreground tabular-nums after:absolute after:top-8 after:left-0 after:h-100 after:border-l after:border-border data-today:font-semibold data-today:text-primary"
+      [attr.data-today]="day === today ? '' : null"
+      >{{ day }}</span
+    >
+  }
+</div>
+<div class="pt-8">
+  @for (task of tasks; track task.status + task.start) {
+    <div class="relative h-[42px] border-b border-border" [attr.data-status]="task.status">
+      <span class="flex h-full w-[170px] items-center gap-2 pr-2.5 pl-3.5"
+        ><cw-status-icon [status]="task.status" size="3.5" /><span class="min-w-0 truncate">{{
+          task.title
+        }}</span></span
+      >
+      <span
+        class="absolute top-[10px] h-[22px] origin-left overflow-hidden rounded-sm border border-[color-mix(in_oklab,var(--bar)_70%,transparent)] bg-[color-mix(in_oklab,var(--bar)_26%,var(--background))] [--bar:var(--ink-muted)] group-data-seen/drawing:animate-grow-x group-data-waiting/drawing:scale-x-0 in-data-[status=done]:[--bar:var(--jade)] in-data-[status=progress]:[--bar:var(--balise)] in-data-[status=review]:[--bar:var(--cornaline)]"
+        [style.left.px]="dayStart(task.start) + 2"
+        [style.width.px]="dayStart(task.end + 1) - dayStart(task.start) - 4"
+        [style.animation-delay.ms]="100 + $index * 90"
+        ><span class="block h-full bg-(--bar)" [style.width.%]="task.progress"></span
+      ></span>
+    </div>
+  }
+</div>
+<svg
+  class="absolute top-0 left-0 fill-none stroke-muted-foreground stroke-[1.4] [stroke-linecap:round] [stroke-linejoin:round]"
+  width="395"
+  height="242"
+  viewBox="0 0 395 242"
+  focusable="false"
+>
+  @for (arrow of arrows; track arrow.line) {
+    <path
+      class="group-data-seen/drawing:animate-draw group-data-seen/drawing:[stroke-dasharray:1] group-data-waiting/drawing:opacity-0"
+      pathLength="1"
+      [attr.d]="arrow.line"
+      [style.animation-delay.ms]="800 + $index * 250"
+    />
+    <path
+      class="transition-opacity duration-250 group-data-waiting/drawing:opacity-0 group-data-waiting/drawing:transition-none"
+      [attr.d]="arrow.head"
+      [style.transition-delay.ms]="1400 + $index * 250"
+    />
+  }
+</svg>
+<span
+  class="absolute top-7 bottom-0 w-[1.5px] bg-primary before:absolute before:-top-1 before:-left-[3.5px] before:size-2 before:rounded-full before:bg-primary"
+  [style.left.px]="dayStart(today) + 12"
+></span>

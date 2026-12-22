@@ -1,7 +1,7 @@
 import { expect, type Page, test } from '@playwright/test';
 
 /**
- * Opens the accessibility settings from the header once the page is hydrated.
+ * Opens the accessibility settings from the footer once the page is hydrated.
  *
  * @param page - The page under test.
  */
@@ -21,17 +21,25 @@ test('the panel code and brick styles load only when the visitor opens the setti
   await page.goto('./');
   await page.waitForLoadState('networkidle');
   const before: number = files.length;
-  expect(files).not.toContain('/en/views-bricks.css');
+  expect(files).not.toContain('/en/lazy-bricks.css');
 
   await page.getByRole('button', { name: 'Accessibility settings' }).click();
   const dialog = page.getByRole('dialog', { name: 'Accessibility settings' });
   await expect(dialog).toBeVisible();
   expect(files.slice(before).some((file) => file.endsWith('.js'))).toBe(true);
-  expect(files.slice(before)).toContain('/en/views-bricks.css');
-  const box = await dialog.boundingBox();
+  expect(files.slice(before)).toContain('/en/lazy-bricks.css');
   const viewport = page.viewportSize();
-  expect(Math.round((box?.x ?? 0) + (box?.width ?? 0))).toBe(viewport?.width);
-  expect(Math.round(box?.height ?? 0)).toBe(viewport?.height);
+  await expect
+    .poll(async () => {
+      const box = await dialog.boundingBox();
+      const width: number = viewport?.width ?? 0;
+      return Math.abs((box?.x ?? 0) + (box?.width ?? 0) / 2 - width / 2);
+    })
+    .toBeLessThanOrEqual(1);
+  const box = await dialog.boundingBox();
+  expect(box?.width ?? 0).toBeLessThan((viewport?.width ?? 0) / 2);
+  expect(box?.y ?? -1).toBeGreaterThan(0);
+  expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThan(viewport?.height ?? 0);
 });
 
 test('each setting applies at once and every setting comes back before any script on reload', async ({
@@ -123,15 +131,12 @@ test('the settings follow WCAG 1.4.12 text spacing and stop the motion', async (
   expect(muted).toBe(await page.locator('body').evaluate((body) => getComputedStyle(body).color));
 });
 
-test('the Reduce motion setting settles the hero demo at once without a control, and withdrawing it restores both', async ({
+test('the Reduce motion setting stops the motion of the page at once, and withdrawing it restores it', async ({
   page,
 }) => {
   await page.goto('./');
-  const figure = page.locator('section#top figure');
-  await expect(figure.getByRole('button', { name: 'Pause' })).toHaveAttribute(
-    'aria-pressed',
-    'false',
-  );
+  const root = page.locator('html');
+  await expect(root).toHaveCSS('scroll-behavior', 'smooth');
   await openSettings(page);
   const motion = page
     .getByRole('dialog', { name: 'Accessibility settings' })
@@ -139,19 +144,26 @@ test('the Reduce motion setting settles the hero demo at once without a control,
 
   await motion.click();
   await page.keyboard.press('Escape');
-  await expect(figure.getByRole('button')).toHaveCount(0);
-  await expect(figure.getByText('3 min ago')).toHaveCount(3);
-  const frozen: string = await figure.innerText();
-  await page.waitForTimeout(2_600);
-  expect(await figure.innerText()).toBe(frozen);
+  await expect(root).toHaveCSS('scroll-behavior', 'auto');
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () =>
+          document
+            .getAnimations()
+            .filter(
+              (animation) =>
+                animation.playState === 'running' &&
+                animation.effect?.getTiming().iterations === Infinity,
+            ).length,
+      ),
+    )
+    .toBe(0);
 
   await openSettings(page);
   await motion.click();
   await page.keyboard.press('Escape');
-  await expect(figure.getByRole('button', { name: 'Pause' })).toHaveAttribute(
-    'aria-pressed',
-    'false',
-  );
+  await expect(root).toHaveCSS('scroll-behavior', 'smooth');
 });
 
 test('reset returns the site to its design', async ({ page }) => {
@@ -195,16 +207,28 @@ test('Done closes the settings, keeps them and returns the focus to the button',
 test('the settings work from the keyboard alone', async ({ page }) => {
   await page.goto('./help');
   await page.waitForLoadState('networkidle');
-  await page.getByRole('button', { name: 'Accessibility settings' }).focus();
+  const trigger = page.getByRole('button', { name: 'Accessibility settings' });
+  await trigger.focus();
   await page.keyboard.press('Enter');
   const dialog = page.getByRole('dialog', { name: 'Accessibility settings' });
   await expect(dialog).toBeVisible();
+  await expect(dialog.locator(':focus')).toHaveCount(1);
 
+  await dialog.getByRole('radio', { name: '100%' }).focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(dialog.getByRole('radio', { name: '115%' })).toBeFocused();
   const contrast = dialog.getByRole('switch', { name: /^Increase contrast/u });
   await contrast.focus();
   await page.keyboard.press('Space');
   await expect(contrast).toHaveAttribute('aria-checked', 'true');
   await expect(page.locator('html')).toHaveAttribute('data-contrast', 'more');
+
+  await dialog.getByRole('button', { name: 'Done' }).focus();
+  await page.keyboard.press('Tab');
+  await expect(dialog.locator(':focus')).toHaveCount(1);
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+  await expect(trigger).toBeFocused();
 });
 
 for (const theme of ['light', 'dark'] as const) {
@@ -320,7 +344,7 @@ for (const [width, textSize] of [
   [1120, 115],
   [1216, 130],
 ] as const) {
-  test(`at ${String(width)} px with text at ${String(textSize)}%, the header keeps its controls in view`, async ({
+  test(`at ${String(width)} px with text at ${String(textSize)}%, the header and footer keep their controls in view`, async ({
     page,
   }) => {
     await page.addInitScript((size: number) => {
@@ -331,7 +355,12 @@ for (const [width, textSize] of [
     await page.waitForLoadState('networkidle');
 
     const banner = page.getByRole('banner');
-    await expect(banner.getByRole('button', { name: 'Accessibility settings' })).toBeVisible();
+    await expect(banner.locator('summary')).toBeVisible();
+    const footer = page.getByRole('contentinfo');
+    for (const name of ['Accessibility settings', 'Switch to dark theme']) {
+      const box = await footer.getByRole('button', { name }).boundingBox();
+      expect((box?.x ?? Infinity) + (box?.width ?? 0), name).toBeLessThanOrEqual(width);
+    }
     const rightmost: number = await banner.evaluate((header) =>
       Math.max(
         ...Array.from(header.querySelectorAll('a, button, summary'))
@@ -361,7 +390,7 @@ test('widening past the enlarged-text breakpoint closes the open menu and frees 
   await expect(menu).toHaveAttribute('open', '');
   expect(await page.evaluate(() => document.documentElement.style.overflow)).toBe('hidden');
 
-  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.setViewportSize({ width: 1440, height: 800 });
   await expect(menu).not.toHaveAttribute('open');
   await expect(menu.locator('summary')).toBeHidden();
   expect(await page.evaluate(() => document.documentElement.style.overflow)).toBe('');
@@ -381,10 +410,10 @@ test('at 320 px with text at 130%, the menu actions stack and show their whole l
 
   const actions = [
     menu.getByRole('link', { name: 'Sign in' }),
-    menu.getByRole('link', { name: 'Create a workspace' }),
+    menu.getByRole('link', { name: 'Download the app' }),
   ];
-  const [signIn, create] = await Promise.all(actions.map((action) => action.boundingBox()));
-  expect(create?.y ?? 0).toBeGreaterThan((signIn?.y ?? 0) + (signIn?.height ?? 0) - 1);
+  const [signIn, download] = await Promise.all(actions.map((action) => action.boundingBox()));
+  expect(download?.y ?? 0).toBeGreaterThan((signIn?.y ?? 0) + (signIn?.height ?? 0) - 1);
   for (const action of actions) {
     expect(await action.evaluate((link) => link.scrollWidth <= link.clientWidth)).toBe(true);
     const box = await action.boundingBox();
@@ -422,7 +451,7 @@ test('a stylesheet that stalls past the bound shows the alert, and a later press
   const released = new Promise<void>((resolve) => {
     release = resolve;
   });
-  await page.route('**/views-bricks.css', async (route) => {
+  await page.route('**/lazy-bricks.css', async (route) => {
     await released;
     await route.continue();
   });
@@ -443,7 +472,7 @@ test('a stylesheet that stalls past the bound shows the alert, and a later press
     .poll(() =>
       page.evaluate(
         () =>
-          document.querySelector<HTMLLinkElement>('link[href="views-bricks.css"]')?.sheet !== null,
+          document.querySelector<HTMLLinkElement>('link[href="lazy-bricks.css"]')?.sheet !== null,
       ),
     )
     .toBe(true);
@@ -461,7 +490,7 @@ test('a stylesheet request that never answers is replaced by a fresh one on the 
     release = resolve;
   });
   const requested: string[] = [];
-  await page.route(/\/views-bricks\.css(?:\?.*)?$/u, async (route) => {
+  await page.route(/\/lazy-bricks\.css(?:\?.*)?$/u, async (route) => {
     requested.push(new URL(route.request().url()).search);
     if (requested.length > 1) return route.continue();
     await released;
@@ -529,7 +558,7 @@ test('an opening still loading when the visitor changes pages never opens on the
   const released = new Promise<void>((resolve) => {
     release = resolve;
   });
-  await page.route('**/views-bricks.css', async (route) => {
+  await page.route('**/lazy-bricks.css', async (route) => {
     await released;
     await route.continue();
   });
@@ -552,7 +581,7 @@ test('a stylesheet of another deployment counts as failed, and the next press fe
   page,
 }) => {
   let stale = true;
-  await page.route('**/views-bricks.css', async (route) => {
+  await page.route('**/lazy-bricks.css', async (route) => {
     if (!stale) return route.continue();
     stale = false;
     return route.fulfill({ contentType: 'text/css', body: ':root { --cw-lazy-bricks: 0; }' });

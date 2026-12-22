@@ -1,64 +1,71 @@
 import type { CwStatusKey } from '@cadenway/ui/components/status-icon';
 
 /**
- * Type HomeImportSourceKey
- *
- * @description
- * The tools an import reads, as the imports contract names them (`source` in
- * `cadenway-api-contracts`, `openapi/public/imports.yaml`), in button order.
- *
- * @type {'trello' | 'jira' | 'csv'}
- */
-export type HomeImportSourceKey = 'trello' | 'jira' | 'csv';
-
-/**
  * Type HomeImportStatus
  *
  * @description
- * The Cadenway statuses the demo mappings lead to.
+ * A Cadenway status the drawn import leads to.
  *
- * @type {Extract<CwStatusKey, 'triage' | 'backlog' | 'todo' | 'progress' | 'review' | 'done'>}
+ * @type {Extract<CwStatusKey, 'todo' | 'progress' | 'review' | 'done'>}
  */
-export type HomeImportStatus = Extract<
-  CwStatusKey,
-  'triage' | 'backlog' | 'todo' | 'progress' | 'review' | 'done'
->;
+export type HomeImportStatus = Extract<CwStatusKey, 'todo' | 'progress' | 'review' | 'done'>;
 
 /**
- * Interface HomeImportStatusRow
+ * Interface HomeImportSourceStatus
  *
  * @description
- * A mapping row from a source status to a Cadenway status.
+ * A status read in the drawn Jira export.
  */
-export interface HomeImportStatusRow {
+export interface HomeImportSourceStatus {
   // #region Properties
   /**
-   * Property kind
+   * Property name
    *
    * @description
-   * Discriminates a status row from a person row.
-   *
-   * @type {'status'}
-   * @readonly
-   */
-  readonly kind: 'status';
-
-  /**
-   * Property from
-   *
-   * @description
-   * Value read in the file, such as a Trello column or a Jira status.
+   * Name in Jira, the same in every language: the importer reads exports with English headers.
    *
    * @type {string}
    * @readonly
    */
-  readonly from: string;
+  readonly name: string;
+
+  /**
+   * Property count
+   *
+   * @description
+   * Tasks of the export in that status.
+   *
+   * @type {number}
+   * @readonly
+   */
+  readonly count: number;
 
   /**
    * Property status
    *
    * @description
-   * Cadenway status the value maps to, drawn with its icon.
+   * Cadenway status it becomes.
+   *
+   * @type {HomeImportStatus}
+   * @readonly
+   */
+  readonly status: HomeImportStatus;
+  // #endregion
+}
+
+/**
+ * Interface HomeImportTargetStatus
+ *
+ * @description
+ * A Cadenway status and the tasks it receives.
+ */
+export interface HomeImportTargetStatus {
+  // #region Properties
+  /**
+   * Property status
+   *
+   * @description
+   * The status.
    *
    * @type {HomeImportStatus}
    * @readonly
@@ -66,286 +73,69 @@ export interface HomeImportStatusRow {
   readonly status: HomeImportStatus;
 
   /**
-   * Property to
+   * Property count
    *
    * @description
-   * Translated name of that status.
+   * Tasks it receives, the sum of the Jira statuses that lead to it.
    *
-   * @type {string}
+   * @type {number}
    * @readonly
    */
-  readonly to: string;
+  readonly count: number;
   // #endregion
 }
 
 /**
- * Interface HomeImportPersonRow
+ * Constant HOME_IMPORT_SOURCE_STATUSES
  *
  * @description
- * A mapping row from a person of the file to a member of the organization.
+ * Statuses of the drawn Jira export, 1,240 tasks in all. Each one is a name the importer matches on
+ * its own in a space with the default statuses (`openapi/public/imports.yaml` in
+ * `cadenway-api-contracts`): `Open` and `To Do` both become To do. `Backlog` would not, it becomes
+ * Backlog.
+ *
+ * @type {readonly HomeImportSourceStatus[]}
  */
-export interface HomeImportPersonRow {
-  // #region Properties
-  /**
-   * Property kind
-   *
-   * @description
-   * Discriminates a person row from a status row.
-   *
-   * @type {'person'}
-   * @readonly
-   */
-  readonly kind: 'person';
-
-  /**
-   * Property from
-   *
-   * @description
-   * Person as the file names them: a username or an email address.
-   *
-   * @type {string}
-   * @readonly
-   */
-  readonly from: string;
-
-  /**
-   * Property to
-   *
-   * @description
-   * Full name of the member, drawn with an avatar. Names are demo data and stay the same in every
-   * language.
-   *
-   * @type {string}
-   * @readonly
-   */
-  readonly to: string;
-  // #endregion
-}
-
-/**
- * Type HomeImportRow
- *
- * @description
- * A row of the mapping preview.
- *
- * @type {HomeImportStatusRow | HomeImportPersonRow}
- */
-export type HomeImportRow = HomeImportStatusRow | HomeImportPersonRow;
-
-/**
- * Interface HomeImportSource
- *
- * @description
- * A source tool of the switcher and the analysis its preview shows.
- */
-export interface HomeImportSource {
-  // #region Properties
-  /**
-   * Property key
-   *
-   * @description
-   * The tool.
-   *
-   * @type {HomeImportSourceKey}
-   * @readonly
-   */
-  readonly key: HomeImportSourceKey;
-
-  /**
-   * Property label
-   *
-   * @description
-   * Name of the tool on its button, the same in every language.
-   *
-   * @type {string}
-   * @readonly
-   */
-  readonly label: string;
-
-  /**
-   * Property icon
-   *
-   * @description
-   * Phosphor bold icon name of the tool, registered by the section.
-   *
-   * @type {string}
-   * @readonly
-   */
-  readonly icon: string;
-
-  /**
-   * Property file
-   *
-   * @description
-   * Name of the uploaded demo file.
-   *
-   * @type {string}
-   * @readonly
-   */
-  readonly file: string;
-
-  /**
-   * Property summary
-   *
-   * @description
-   * Translated kind and size of the file, such as `Jira CSV export · 912 issues`.
-   *
-   * @type {string}
-   * @readonly
-   */
-  readonly summary: string;
-
-  /**
-   * Property sourceHeading
-   *
-   * @description
-   * Translated heading of the source column of the mapping.
-   *
-   * @type {string}
-   * @readonly
-   */
-  readonly sourceHeading: string;
-
-  /**
-   * Property rows
-   *
-   * @description
-   * Mapping rows, statuses then people.
-   *
-   * @type {readonly HomeImportRow[]}
-   * @readonly
-   */
-  readonly rows: readonly HomeImportRow[];
-
-  /**
-   * Property note
-   *
-   * @description
-   * Translated note on what the format carries, limited to what the imports contract reads from
-   * it.
-   *
-   * @type {string}
-   * @readonly
-   */
-  readonly note: string;
-
-  /**
-   * Property action
-   *
-   * @description
-   * Translated text of the drawn import button, such as `Import 912 tasks`.
-   *
-   * @type {string}
-   * @readonly
-   */
-  readonly action: string;
-  // #endregion
-}
-
-/**
- * Constant HOME_IMPORT_STATUS_LABELS
- *
- * @description
- * Translated names of the Cadenway statuses the mappings lead to.
- *
- * @type {Readonly<Record<HomeImportStatus, string>>}
- */
-export const HOME_IMPORT_STATUS_LABELS: Readonly<Record<HomeImportStatus, string>> = {
-  triage: $localize`:@@home.import.status.triage:Triage`,
-  backlog: $localize`:@@home.import.status.backlog:Backlog`,
-  todo: $localize`:@@home.import.status.todo:To do`,
-  progress: $localize`:@@home.import.status.progress:In progress`,
-  review: $localize`:@@home.import.status.review:In review`,
-  done: $localize`:@@home.import.status.done:Done`,
-};
-
-/**
- * Function statusRow
- *
- * @description
- * Builds a status mapping row with the translated name of its status.
- *
- * @param {string} from - Value read in the file.
- * @param {HomeImportStatus} status - Cadenway status it maps to.
- * @returns {HomeImportStatusRow} The row.
- */
-function statusRow(from: string, status: HomeImportStatus): HomeImportStatusRow {
-  return { kind: 'status', from, status, to: HOME_IMPORT_STATUS_LABELS[status] };
-}
-
-/**
- * Constant HOME_IMPORT_SOURCES
- *
- * @description
- * The three source tools, in button order. Each preview follows the imports contract: Trello
- * keeps checklists and the comments the export still holds (its latest 1,000 actions), Jira keeps
- * subtasks and comments, a generic CSV file maps recognized columns only (no comments). Every
- * source status shown is one the importer matches on its own in a default space, by a status key,
- * one of its English names or a default French name (`openapi/public/imports.yaml`), in both
- * locales; an unmatched value would land in To do as a label instead.
- *
- * @type {readonly HomeImportSource[]}
- */
-export const HOME_IMPORT_SOURCES: readonly HomeImportSource[] = [
-  {
-    key: 'trello',
-    label: 'Trello',
-    icon: 'phosphorKanbanBold',
-    file: $localize`:@@home.import.trello.file:atelier-nord-product.json`,
-    summary: $localize`:@@home.import.trello.summary:Trello JSON export · 1 board, 486 cards`,
-    sourceHeading: $localize`:@@home.import.trello.source:Trello column`,
-    rows: [
-      statusRow($localize`:@@home.import.trello.backlog:Backlog`, 'backlog'),
-      statusRow($localize`:@@home.import.trello.to-do:To do`, 'todo'),
-      statusRow($localize`:@@home.import.trello.doing:Doing`, 'progress'),
-      statusRow($localize`:@@home.import.trello.review:Review`, 'review'),
-      statusRow($localize`:@@home.import.trello.done:Done`, 'done'),
-    ],
-    note: $localize`:@@home.import.trello.note:Recent comments and checklists kept.`,
-    action: $localize`:@@home.import.trello.action:Import 486 tasks`,
-  },
-  {
-    key: 'jira',
-    label: 'Jira',
-    icon: 'phosphorBugBold',
-    file: 'jira-export-cad.csv',
-    summary: $localize`:@@home.import.jira.summary:Jira CSV export · 912 issues`,
-    sourceHeading: $localize`:@@home.import.jira.source:Jira status or person`,
-    rows: [
-      statusRow('To Do', 'todo'),
-      statusRow('In Progress', 'progress'),
-      statusRow('Code Review', 'review'),
-      statusRow('Done', 'done'),
-      { kind: 'person', from: 'hugo.dubois', to: 'Hugo Dubois' },
-    ],
-    note: $localize`:@@home.import.jira.note:Subtasks and comments kept.`,
-    action: $localize`:@@home.import.jira.action:Import 912 tasks`,
-  },
-  {
-    key: 'csv',
-    label: 'CSV',
-    icon: 'phosphorFileCsvBold',
-    file: $localize`:@@home.import.csv.file:projects-2026.csv`,
-    summary: $localize`:@@home.import.csv.summary:CSV file · 214 rows, 7 columns`,
-    sourceHeading: $localize`:@@home.import.csv.source:Value in the file`,
-    rows: [
-      statusRow($localize`:@@home.import.csv.new:New`, 'triage'),
-      statusRow($localize`:@@home.import.csv.open:Open`, 'todo'),
-      statusRow($localize`:@@home.import.csv.ongoing:Ongoing`, 'progress'),
-      statusRow($localize`:@@home.import.csv.done:Done`, 'done'),
-      { kind: 'person', from: 'camille@atelier-nord.fr', to: 'Camille Martin' },
-    ],
-    note: $localize`:@@home.import.csv.note:Recognized columns: title, status, due date, assignee.`,
-    action: $localize`:@@home.import.csv.action:Import 214 tasks`,
-  },
+export const HOME_IMPORT_SOURCE_STATUSES: readonly HomeImportSourceStatus[] = [
+  { name: 'Open', count: 412, status: 'todo' },
+  { name: 'To Do', count: 318, status: 'todo' },
+  { name: 'In Progress', count: 64, status: 'progress' },
+  { name: 'Code Review', count: 27, status: 'review' },
+  { name: 'Done', count: 419, status: 'done' },
 ];
 
 /**
- * Constant HOME_IMPORT_DEFAULT_SOURCE
+ * Constant HOME_IMPORT_TARGET_STATUSES
  *
  * @description
- * Source shown until the visitor picks another: Jira, as in the mockup.
+ * The Cadenway statuses those become, in board order.
  *
- * @type {HomeImportSourceKey}
+ * @type {readonly HomeImportTargetStatus[]}
  */
-export const HOME_IMPORT_DEFAULT_SOURCE: HomeImportSourceKey = 'jira';
+export const HOME_IMPORT_TARGET_STATUSES: readonly HomeImportTargetStatus[] = [
+  { status: 'todo', count: 730 },
+  { status: 'progress', count: 64 },
+  { status: 'review', count: 27 },
+  { status: 'done', count: 419 },
+];
+
+/**
+ * Constant HOME_IMPORT_LINKS
+ *
+ * @description
+ * Lines from each Jira status to its Cadenway status, as SVG paths in a box 100 wide and 208 high.
+ * A row is 32 high and 12 from the next one; the four rows on the right are centered on the five on
+ * the left.
+ *
+ * @type {readonly string[]}
+ */
+export const HOME_IMPORT_LINKS: readonly string[] = HOME_IMPORT_SOURCE_STATUSES.map(
+  (source: HomeImportSourceStatus, row: number): string => {
+    const from: number = 16 + row * 44;
+    const target: number = HOME_IMPORT_TARGET_STATUSES.findIndex(
+      (candidate: HomeImportTargetStatus): boolean => candidate.status === source.status,
+    );
+    const to: number = 38 + target * 44;
+    return `M0 ${String(from)}C52 ${String(from)} 48 ${String(to)} 100 ${String(to)}`;
+  },
+);

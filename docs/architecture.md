@@ -190,38 +190,36 @@ its read, change and write run under the `cw-accessibility` Web Locks lock
 the lock they run unguarded: display preferences carry no privacy stake. The page shows the stored
 settings with this tab's unsaved changes on top, an overlay keyed by setting: another tab's storage
 event replaces only the stored part, and a change leaves the overlay once its write succeeds, so a
-change waiting for the lock or refused by the storage stays applied for the visit. While a text size, the readable font or the text spacing is on, the header's section links
-and Create a workspace leave the row for the menu below 80rem, and the page's buttons, badges and
-toggle groups wrap and long words break, so the page never scrolls sideways (the root's
-`data-enlarged` attribute). The header's theme toggle and the Help answer that switches the theme
-reveal the new theme in a circle growing from the pressed button, the web application's animation:
-`SiteTheme` goes through `cwThemeTransition` of `@cadenway/ui/core`, whose reveal styles come
-with `@cadenway/tokens/theme.css`. Under reduced motion (the device preference or the site's
-setting) and in browsers without View Transitions the theme switches at once; a theme chosen in
-another tab or by the system always does. The site sends no Content Security Policy today; one that
-does must allow these inline scripts (by hash), or they must move to a file. The settings panel
-and the cookie preferences load lazily, and their sheet, switch, card and dialog bricks draw with
-the lazy `views-bricks.css`, which `LazyBrickStyles` (`src/app/core/browser`) loads before either
-opens, so neither adds to the initial bundle. `PanelOpening` (`src/app/core/browser`) waits for a
-panel's code and that stylesheet under one deadline of 8 seconds (`LAZY_BRICK_STYLES_TIMEOUT`);
-meanwhile its trigger is busy (`aria-busy`). A panel never opens without both. When its code fails
-to load (a dropped connection, or a deployment that removed the chunk), or either is late, an alert
-offers to reload the page and links to the privacy policy's cookies section. A failed Cookies click
-never leaves the page, since the visitor may have gone back to a form meanwhile; every later click
-tries again. A panel whose code and styles arrive in time opens only if the focus is still on its
-trigger, or on nothing: a visitor who moved to another control meanwhile, such as a form field,
-keeps the focus there, the opening is dropped without an alert, and the next press opens the
-panel. Code or styles that arrive after the deadline open nothing on their own; another press
-on the settings button or on Customize tries again. A route change cancels an opening still
-waiting, so a panel never opens on the page the visitor went to. `views-bricks.css` has no
-hashed name, so a page may receive the sheet of another deployment: the sheet declares
-`--cw-lazy-bricks` on `:root`, and a value other than `LAZY_BRICK_STYLES_VERSION` counts as a
-failure. Raise both whenever the sheet's `@source` lines change; the architecture test keeps them
-equal. `LazyBrickStyles` is the site's only loader of the sheet: the home page's views demo asks it
-too, for its board, calendar, Gantt and workload. A heavy view shows its skeleton while the sheet
-loads and its error state when the loader fails or times out; opening a heavy view again retries,
-and a load that succeeds for anyone (`LazyBrickStyles.ready`), such as a panel's retry, draws the
-view without a reload.
+change waiting for the lock or refused by the storage stays applied for the visit. While a text
+size, the readable font or the text spacing is on (the root's `data-enlarged` attribute), the
+header's section links give way to the menu below 88rem instead of 1000 px, its Download link leaves
+the row below 28rem instead of 384 px, and the page's buttons, badges and toggle groups wrap and
+long words break, so the page never scrolls sideways. The footer's theme toggle and the Help answer
+that switches the theme reveal the new theme in a circle growing from the pressed button, the web
+application's animation: `SiteTheme` goes through `cwThemeTransition` of `@cadenway/ui/core`, whose
+reveal styles come with `@cadenway/tokens/theme.css`. Under reduced motion (the device preference or
+the site's setting) and in browsers without View Transitions the theme switches at once; a theme
+chosen in another tab or by the system always does. The site sends no Content Security Policy today;
+one that does must allow these inline scripts (by hash), or they must move to a file.
+
+The accessibility settings, opened from the footer, and the cookie preferences are dialogs that load
+lazily. Their dialog and switch bricks draw with the lazy `lazy-bricks.css`, which `LazyBrickStyles`
+(`src/app/core/browser`) loads before either opens, so neither adds to the initial bundle.
+`PanelOpening` (`src/app/core/browser`) waits for a panel's code and that stylesheet under one
+deadline of 8 seconds (`LAZY_BRICK_STYLES_TIMEOUT`); meanwhile its trigger is busy (`aria-busy`). A
+panel never opens without both. When its code fails to load (a dropped connection, or a deployment
+that removed the chunk), or either is late, an alert offers to reload the page and links to the
+privacy policy's cookies section. A failed Cookies click never leaves the page, since the visitor
+may have gone back to a form meanwhile; every later click tries again. A panel whose code and styles
+arrive in time opens only if the focus is still on its trigger, or on nothing: a visitor who moved
+to another control meanwhile, such as a form field, keeps the focus there, the opening is dropped
+without an alert, and the next press opens the panel. Code or styles that arrive after the deadline
+open nothing on their own; another press on the settings button or on Customize tries again. A route
+change cancels an opening still waiting, so a panel never opens on the page the visitor went to.
+`lazy-bricks.css` has no hashed name, so a page may receive the sheet of another deployment: the
+sheet declares `--cw-lazy-bricks` on `:root`, and a value other than `LAZY_BRICK_STYLES_VERSION`
+counts as a failure. Raise both whenever the sheet's `@source` lines change; the architecture test
+keeps them equal. `LazyBrickStyles` is the site's only loader of the sheet.
 
 ## Deployment requirements
 

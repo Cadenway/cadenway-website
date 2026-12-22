@@ -1,33 +1,98 @@
 <section
   #downloadSection
   id="download"
-  class="border-t border-border py-22 outline-none md:py-32"
+  class="py-18 outline-none min-[760px]:py-30"
   tabindex="-1"
   aria-labelledby="home-download-heading"
 >
   <div class="mx-auto max-w-300 px-5 md:px-8">
     @defer (hydrate never) {
-      <div class="site-reveal mb-9 max-w-180 md:mb-14">
-        <h2
-          id="home-download-heading"
-          class="text-[clamp(30px,3.5vw,46px)] leading-[1.08] font-semibold tracking-[-0.036em] text-balance"
-          i18n="@@home.download.heading"
-        >
-          Cadenway on your computer
+      <cw-home-section-heading>
+        <span
+          class="mb-3.5 grid size-18 place-items-center rounded-[18px] bg-linear-160 from-[color-mix(in_oklab,var(--primary)_62%,white)] via-primary via-52% to-[color-mix(in_oklab,var(--primary)_72%,black)] shadow-[inset_0_1px_0_color-mix(in_oklab,white_35%,transparent),inset_0_-2px_0_color-mix(in_oklab,black_18%,transparent),0_2px_4px_var(--shadow-contact),0_24px_40px_-24px_var(--shadow-ambient)] min-[760px]:mb-2.5 min-[760px]:size-22 min-[760px]:rounded-[22px]"
+          data-drawing
+          aria-hidden="true"
+          ><span class="grid" data-theme="dark"><cw-logo tone="mono" [size]="44" decorative /></span
+        ></span>
+        <h2 id="home-download-heading" i18n="@@home.download.heading">
+          Cadenway on your computer.
         </h2>
-        <p
-          class="mt-4.5 max-w-[60ch] text-[17px] leading-[1.6] text-pretty text-muted-foreground"
-          i18n="@@home.download.lede"
-        >
-          The desktop application opens your workspace in its own window, with system notifications,
-          an unread badge and a global shortcut.
+        <p i18n="@@home.download.lede">
+          Your workspace in its own window, with the same account as on the web.
         </p>
-      </div>
+      </cw-home-section-heading>
     }
 
-    <!-- The prerendered page hydrates the links once they are in view; a page the router renders in
-         the browser (back from Help, say) creates them once the section is in view, never on idle,
-         so the feed is read only for a visitor who reaches the section either way. -->
+    <cw-home-card-grid
+      role="list"
+      i18n-aria-label="@@home.download.features"
+      aria-label="What the desktop app adds"
+    >
+      <div class="group/drawing min-[760px]:col-span-2" role="listitem" cwInView>
+        @defer (hydrate never) {
+          <cw-home-desktop-feature>
+            <span
+              drawing
+              class="flex w-full max-w-78 flex-col gap-1 rounded-lg border border-border bg-popover p-3 text-left text-sm text-popover-foreground shadow-lg group-data-seen/drawing:animate-rise group-data-waiting/drawing:opacity-0 group-data-seen/drawing:[animation-delay:200ms]"
+            >
+              <span
+                class="flex flex-wrap items-center gap-x-1.5 text-xs whitespace-nowrap text-muted-foreground"
+                ><cw-logo [size]="14" decorative />Cadenway<span
+                  class="ml-auto"
+                  i18n="@@home.download.notification.time"
+                  >now</span
+                ></span
+              >
+              <span class="font-medium" i18n="@@home.download.notification.title"
+                >{{ sender }} mentioned you</span
+              >
+              <span class="truncate text-muted-foreground">{{ task.id }} {{ task.title }}</span>
+            </span>
+            <h3 i18n="@@home.download.notifications.title">System notifications</h3>
+            <p i18n="@@home.download.notifications.text">
+              Mentions, assignments and due dates show up even when the window is closed.
+            </p>
+          </cw-home-desktop-feature>
+        }
+      </div>
+      <div class="group/drawing min-[760px]:col-span-2" role="listitem" cwInView>
+        @defer (hydrate never) {
+          <cw-home-desktop-feature>
+            <span
+              drawing
+              class="relative grid size-18 place-items-center rounded-[18px] border border-border bg-background"
+              ><cw-logo [size]="36" decorative /><span
+                data-theme="light"
+                class="absolute -top-2 -right-2 grid h-6.5 min-w-6.5 place-items-center rounded-full bg-destructive px-1.75 text-sm leading-none font-semibold text-destructive-foreground tabular-nums group-data-seen/drawing:animate-pop group-data-waiting/drawing:opacity-0 group-data-seen/drawing:[animation-delay:320ms]"
+                >7</span
+              ></span
+            >
+            <h3 i18n="@@home.download.badge.title">Unread badge</h3>
+            <p i18n="@@home.download.badge.text">
+              The app icon counts what is waiting for you in your inbox.
+            </p>
+          </cw-home-desktop-feature>
+        }
+      </div>
+      <div class="group/drawing min-[760px]:col-span-2" role="listitem" cwInView>
+        @defer (hydrate never) {
+          <cw-home-desktop-feature>
+            <span
+              drawing
+              class="flex flex-wrap justify-center gap-2 whitespace-nowrap [&>kbd]:inline-flex [&>kbd]:h-10 [&>kbd]:min-w-11 [&>kbd]:items-center [&>kbd]:justify-center [&>kbd]:rounded-[9px] [&>kbd]:border [&>kbd]:border-b-2 [&>kbd]:border-line-strong [&>kbd]:bg-background [&>kbd]:px-3.5 [&>kbd]:font-sans [&>kbd]:text-base [&>kbd]:leading-none [&>kbd]:font-medium group-data-seen/drawing:[&>kbd]:animate-rise group-data-waiting/drawing:[&>kbd]:opacity-0 group-data-seen/drawing:[&>kbd:nth-child(1)]:[animation-delay:200ms] group-data-seen/drawing:[&>kbd:nth-child(2)]:[animation-delay:320ms] group-data-seen/drawing:[&>kbd:nth-child(3)]:[animation-delay:440ms]"
+              ><kbd i18n="@@home.download.shortcut.ctrl">Ctrl</kbd
+              ><kbd i18n="@@home.download.shortcut.shift">Shift</kbd
+              ><kbd i18n="@@home.download.shortcut.space">Space</kbd></span
+            >
+            <h3 i18n="@@home.download.shortcut.title">Global shortcut</h3>
+            <p i18n="@@home.download.shortcut.text">
+              One shortcut brings up Cadenway from any app.
+            </p>
+          </cw-home-desktop-feature>
+        }
+      </div>
+    </cw-home-card-grid>
+
     @defer (on viewport(downloadSection); hydrate on viewport) {
       <cw-home-download-links />
     }

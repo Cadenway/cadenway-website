@@ -1,0 +1,56 @@
+<div
+  class="absolute top-0 left-(--gantt-label) flex h-8 border-b border-border text-xs text-muted-foreground tabular-nums max-[760px]:text-[10.5px]"
+>
+  @for (day of days; track day) {
+    <span
+      class="relative flex w-(--gantt-day) items-center justify-center after:absolute after:top-8 after:left-0 after:h-80 after:border-l after:border-border data-today:font-semibold data-today:text-primary max-[760px]:even:text-transparent"
+      [attr.data-today]="day === today ? '' : null"
+      >{{ day }}</span
+    >
+  }
+</div>
+@for (task of tasks; track task.title) {
+  <div
+    class="relative h-(--gantt-row) border-b border-border"
+    [style.--gantt-step]="$index"
+    [style.--gantt-start]="task.start - days[0]"
+    [style.--gantt-days]="task.days"
+  >
+    <span class="flex h-full w-(--gantt-label) items-center gap-2 pr-2.5 pl-3.5"
+      ><cw-status-icon size="3.5" [status]="task.status" /><span class="min-w-0 truncate">{{
+        task.title
+      }}</span></span
+    >
+    <span
+      class="absolute top-2.5 left-[calc(var(--gantt-label)+var(--gantt-start)*var(--gantt-day)+2px)] block h-5.5 w-[calc(var(--gantt-days)*var(--gantt-day)-4px)] origin-left overflow-hidden rounded-md bg-background text-ink-muted group-data-seen/drawing:animate-grow-x group-data-seen/drawing:[animation-delay:calc(var(--gantt-step)*90ms+100ms)] group-data-waiting/drawing:scale-x-0 data-[status=done]:text-jade data-[status=progress]:text-balise data-[status=review]:text-cornaline max-[760px]:top-3"
+      [attr.data-status]="task.status"
+    >
+      <span class="block h-full overflow-hidden rounded-md border border-current/70 bg-current/26"
+        ><span class="block h-full bg-current" [style.width.%]="task.progress"></span
+      ></span>
+    </span>
+  </div>
+}
+@for (version of versions; track version.visibility) {
+  <svg
+    class="absolute top-0 left-0 size-full overflow-visible fill-none stroke-muted-foreground [stroke-linecap:round] [stroke-linejoin:round] [stroke-width:1.4]"
+    [class]="version.visibility"
+  >
+    @for (arrow of version.arrows; track arrow.line) {
+      <g [style.--gantt-step]="$index">
+        <path
+          class="[stroke-dasharray:1] group-data-seen/drawing:animate-draw group-data-seen/drawing:[animation-delay:calc(var(--gantt-step)*250ms+800ms)] group-data-waiting/drawing:[stroke-dashoffset:1]"
+          pathLength="1"
+          [attr.d]="arrow.line"
+        />
+        <path
+          class="transition-opacity duration-300 group-data-seen/drawing:[transition-delay:calc(var(--gantt-step)*250ms+1400ms)] group-data-waiting/drawing:opacity-0 group-data-waiting/drawing:transition-none"
+          [attr.d]="arrow.head"
+        />
+      </g>
+    }
+  </svg>
+}
+<span
+  class="absolute top-7 bottom-0 left-[calc(var(--gantt-label)+6.5*var(--gantt-day))] w-[1.5px] bg-primary before:absolute before:-top-1 before:left-[-3.5px] before:size-2 before:rounded-full before:bg-primary max-[760px]:w-0.5 max-[760px]:before:-left-0.75"
+></span>

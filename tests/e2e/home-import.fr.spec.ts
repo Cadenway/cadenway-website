@@ -35,15 +35,10 @@ test.describe('without JavaScript', () => {
     await expect(preview).toContainText(fr('home.import.ready'));
     await expect(preview).toContainText(fr('home.import.jira.note'));
     await expect(preview).toContainText(fr('home.import.jira.action'));
-    await expect(
-      page
-        .getByRole('banner')
-        .getByRole('link', { name: fr('site.nav.import') })
-        .first(),
-    ).toHaveAttribute('href', '/fr/#import');
-    await expect(
-      page.getByRole('contentinfo').getByRole('link', { name: fr('site.footer.import') }),
-    ).toHaveAttribute('href', '/fr/#import');
+    await expect(page.getByRole('contentinfo').getByRole('link', { name: 'Jira' })).toHaveAttribute(
+      'href',
+      '/fr/#import',
+    );
   });
 });
 

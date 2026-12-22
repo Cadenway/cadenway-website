@@ -1,55 +1,41 @@
-import { Component, computed, signal, type Signal, type WritableSignal } from '@angular/core';
-import { CwAvatar } from '@cadenway/ui/components/avatar';
-import { CwBadge } from '@cadenway/ui/components/badge';
-import { CwStatusIcon } from '@cadenway/ui/components/status-icon';
-import {
-  CwToggleGroup,
-  CwToggleGroupItem,
-  type CwToggleGroupValue,
-} from '@cadenway/ui/components/toggle-group';
+import { Component } from '@angular/core';
+import { CwStatusIcon, type CwStatusKey } from '@cadenway/ui/components/status-icon';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import {
-  phosphorArrowRightBold,
-  phosphorBugBold,
-  phosphorCheckBold,
   phosphorFileCsvBold,
-  phosphorKanbanBold,
+  phosphorFlagBold,
+  phosphorUsersBold,
 } from '@ng-icons/phosphor-icons/bold';
 
+import { SAMPLE_STATUS_LABELS } from '../../../constants/sample-workspace/sample-workspace.constants';
+import { HomeSectionHeading } from '../../components/section-heading/section-heading.component';
+import { InView } from '../../directives/in-view/in-view.directive';
 import {
-  HOME_IMPORT_DEFAULT_SOURCE,
-  HOME_IMPORT_SOURCES,
-  type HomeImportSource,
-  type HomeImportSourceKey,
+  HOME_IMPORT_LINKS,
+  HOME_IMPORT_SOURCE_STATUSES,
+  HOME_IMPORT_TARGET_STATUSES,
+  type HomeImportSourceStatus,
+  type HomeImportTargetStatus,
 } from './import.constants';
 
 /**
  * Component HomeImport
  *
  * @description
- * The import section of the home page (`#import`, labelled by its `h2`): the intro, the Trello,
- * Jira and CSV buttons and the mapping preview of the chosen source (file, "Analysis ready",
- * source values mapped to Cadenway statuses or members, a note on what the format carries and a
- * drawn import button, which is not a control).
+ * The import section of the home page (`#import`, labelled by its `h2`): one picture, the statuses
+ * of a Jira export joined to the Cadenway statuses they become, then the three steps of a move in
+ * equal columns.
  *
- * The intro is static (`@defer (hydrate never)`). The buttons and the preview sit in a
- * `@defer (hydrate on interaction)` block whose prerendered HTML shows Jira; the first click
- * hydrates them and event replay applies it. The buttons form a `role="group"` and carry
- * `aria-pressed`, one pressed at a time; the preview is an `aria-live="polite"` region, so the
- * switch is announced. No timer runs.
+ * The picture is `inert` and hidden from assistive technologies; a visually hidden sentence says
+ * the same mapping. It fills the width it is given at its own text size rather than being scaled,
+ * so it stays readable on a phone, and `data-drawing` keeps the visitor's text settings out of its
+ * fixed rows. The first time it comes into view the lines draw themselves from left to right, then
+ * the Cadenway statuses appear; `cwInView` starts it and nothing else hydrates.
  */
 @Component({
   selector: 'cw-home-import',
-  imports: [CwAvatar, CwBadge, CwStatusIcon, CwToggleGroup, CwToggleGroupItem, NgIcon],
-  providers: [
-    provideIcons({
-      phosphorArrowRightBold,
-      phosphorBugBold,
-      phosphorCheckBold,
-      phosphorFileCsvBold,
-      phosphorKanbanBold,
-    }),
-  ],
+  imports: [CwStatusIcon, HomeSectionHeading, InView, NgIcon],
+  providers: [provideIcons({ phosphorFileCsvBold, phosphorFlagBold, phosphorUsersBold })],
   templateUrl: './import.component.html',
 })
 export class HomeImport {
@@ -58,69 +44,44 @@ export class HomeImport {
    * Property sources
    *
    * @description
-   * Source tools, in button order.
+   * Statuses of the export, in the left column.
    *
-   * @type {readonly HomeImportSource[]}
+   * @type {readonly HomeImportSourceStatus[]}
    * @readonly
    */
-  protected readonly sources: readonly HomeImportSource[] = HOME_IMPORT_SOURCES;
+  protected readonly sources: readonly HomeImportSourceStatus[] = HOME_IMPORT_SOURCE_STATUSES;
 
   /**
-   * Property sourcesLabel
+   * Property targets
    *
    * @description
-   * Accessible name of the source group.
+   * Cadenway statuses, in the right column.
    *
-   * @type {string}
+   * @type {readonly HomeImportTargetStatus[]}
    * @readonly
    */
-  protected readonly sourcesLabel: string = $localize`:@@home.import.sources-label:Source tool`;
+  protected readonly targets: readonly HomeImportTargetStatus[] = HOME_IMPORT_TARGET_STATUSES;
 
   /**
-   * Property selected
+   * Property links
    *
    * @description
-   * Source whose analysis the preview shows; Jira until the visitor picks another.
+   * Paths of the lines between the two columns.
    *
-   * @type {WritableSignal<HomeImportSourceKey>}
+   * @type {readonly string[]}
    * @readonly
    */
-  protected readonly selected: WritableSignal<HomeImportSourceKey> = signal(
-    HOME_IMPORT_DEFAULT_SOURCE,
-  );
+  protected readonly links: readonly string[] = HOME_IMPORT_LINKS;
 
   /**
-   * Property source
+   * Property labels
    *
    * @description
-   * The selected source and its analysis.
+   * Names of the Cadenway statuses.
    *
-   * @type {Signal<HomeImportSource>}
+   * @type {Readonly<Record<CwStatusKey, string>>}
    * @readonly
    */
-  protected readonly source: Signal<HomeImportSource> = computed(
-    (): HomeImportSource =>
-      this.sources.find((source: HomeImportSource): boolean => source.key === this.selected()) ??
-      this.sources[0],
-  );
-  // #endregion
-
-  // #region Methods
-  /**
-   * Method select
-   *
-   * @description
-   * Shows the analysis of the source the toggle group chose; any other value is ignored.
-   *
-   * @param {CwToggleGroupValue} value - Value emitted by the source group.
-   */
-  protected select(value: CwToggleGroupValue): void {
-    const source: HomeImportSource | undefined = this.sources.find(
-      (candidate: HomeImportSource): boolean => candidate.key === value,
-    );
-    if (source !== undefined) {
-      this.selected.set(source.key);
-    }
-  }
+  protected readonly labels: Readonly<Record<CwStatusKey, string>> = SAMPLE_STATUS_LABELS;
   // #endregion
 }
