@@ -201,27 +201,27 @@ export interface HomeTemplateArrow {
 }
 
 /**
- * Constant HOME_TEMPLATE_SPRINT
+ * Constant HOME_TEMPLATE_DEVELOPMENT
  *
  * @description
- * Board of the product sprint template.
+ * Board of a sprint started from the Software development template.
  *
  * @type {readonly HomeTemplateColumn[]}
  */
-export const HOME_TEMPLATE_SPRINT: readonly HomeTemplateColumn[] = [
+export const HOME_TEMPLATE_DEVELOPMENT: readonly HomeTemplateColumn[] = [
   {
     status: 'todo',
     label: SAMPLE_STATUS_LABELS.todo,
     cards: [
       {
         id: 'PRD-31',
-        title: $localize`:@@home.templates.sprint.task.report:Export a report as a PDF`,
+        title: $localize`:@@home.templates.development.task.report:Export a report as a PDF`,
         tag: SAMPLE_TAGS.front,
         person: SAMPLE_PEOPLE.hugo,
       },
       {
         id: 'PRD-34',
-        title: $localize`:@@home.templates.sprint.task.filter:Filter by tag`,
+        title: $localize`:@@home.templates.development.task.filter:Filter by tag`,
         tag: SAMPLE_TAGS.front,
         person: SAMPLE_PEOPLE.lea,
       },
@@ -233,13 +233,13 @@ export const HOME_TEMPLATE_SPRINT: readonly HomeTemplateColumn[] = [
     cards: [
       {
         id: 'PRD-28',
-        title: $localize`:@@home.templates.sprint.task.sign-ins:Sign-in log`,
+        title: $localize`:@@home.templates.development.task.sign-ins:Sign-in log`,
         tag: SAMPLE_TAGS.back,
         person: SAMPLE_PEOPLE.camille,
       },
       {
         id: 'PRD-30',
-        title: $localize`:@@home.templates.sprint.task.search:Search inside documents`,
+        title: $localize`:@@home.templates.development.task.search:Search inside documents`,
         tag: SAMPLE_TAGS.back,
         person: SAMPLE_PEOPLE.ines,
       },
@@ -248,46 +248,47 @@ export const HOME_TEMPLATE_SPRINT: readonly HomeTemplateColumn[] = [
 ];
 
 /**
- * Constant HOME_TEMPLATE_HIRING
+ * Constant HOME_TEMPLATE_AGENCY
  *
  * @description
- * Board of the hiring template: its statuses are renamed after the stages.
+ * Board of the client projects started from the Agency and clients template, tagged by client. The
+ * first three tasks are the example tasks the application creates with it.
  *
  * @type {readonly HomeTemplateColumn[]}
  */
-export const HOME_TEMPLATE_HIRING: readonly HomeTemplateColumn[] = [
+export const HOME_TEMPLATE_AGENCY: readonly HomeTemplateColumn[] = [
   {
     status: 'todo',
-    label: $localize`:@@home.templates.hiring.stage.applied:Applied`,
+    label: SAMPLE_STATUS_LABELS.todo,
     cards: [
       {
-        id: 'REC-12',
-        title: $localize`:@@home.templates.hiring.role.front:Front-end developer`,
-        tag: $localize`:@@home.templates.hiring.team.product:Product`,
+        id: 'CLI-12',
+        title: $localize`:@@home.templates.agency.task.quote:Approve the Lumen quote`,
+        tag: 'Lumen',
         person: SAMPLE_PEOPLE.camille,
       },
       {
-        id: 'REC-14',
-        title: $localize`:@@home.templates.hiring.role.data:Data engineer`,
-        tag: $localize`:@@home.templates.hiring.team.data:Data`,
+        id: 'CLI-14',
+        title: $localize`:@@home.templates.agency.task.notes:Send the meeting notes`,
+        tag: 'Studio Pixel',
         person: SAMPLE_PEOPLE.ines,
       },
     ],
   },
   {
     status: 'progress',
-    label: $localize`:@@home.templates.hiring.stage.interview:Interview`,
+    label: SAMPLE_STATUS_LABELS.progress,
     cards: [
       {
-        id: 'REC-09',
-        title: $localize`:@@home.templates.hiring.role.design:Product designer`,
-        tag: SAMPLE_TAGS.design,
+        id: 'CLI-09',
+        title: $localize`:@@home.templates.agency.task.kickoff:Kick off the Studio Pixel project`,
+        tag: 'Studio Pixel',
         person: SAMPLE_PEOPLE.lea,
       },
       {
-        id: 'REC-07',
-        title: $localize`:@@home.templates.hiring.role.support:Support lead`,
-        tag: $localize`:@@home.templates.hiring.team.support:Support`,
+        id: 'CLI-07',
+        title: $localize`:@@home.templates.agency.task.mockups:Deliver the first mockups`,
+        tag: 'Lumen',
         person: SAMPLE_PEOPLE.hugo,
       },
     ],
@@ -320,42 +321,42 @@ export const HOME_TEMPLATE_LAUNCH_TODAY: number = 8;
  * Constant HOME_TEMPLATE_LAUNCH_TASKS
  *
  * @description
- * Tasks of the marketing launch template, in start order.
+ * Tasks of the launch plan of the Marketing card, in start order.
  *
  * @type {readonly HomeTemplateTask[]}
  */
 export const HOME_TEMPLATE_LAUNCH_TASKS: readonly HomeTemplateTask[] = [
   {
     status: 'done',
-    title: $localize`:@@home.templates.launch.task.copy:Copy and visuals`,
+    title: $localize`:@@home.templates.marketing.task.copy:Copy and visuals`,
     start: 2,
     end: 4,
     progress: 100,
   },
   {
     status: 'progress',
-    title: $localize`:@@home.templates.launch.task.page:Launch page`,
+    title: $localize`:@@home.templates.marketing.task.page:Launch page`,
     start: 4,
     end: 8,
     progress: 60,
   },
   {
     status: 'review',
-    title: $localize`:@@home.templates.launch.task.legal:Legal review`,
+    title: $localize`:@@home.templates.marketing.task.legal:Legal review`,
     start: 6,
     end: 7,
     progress: 70,
   },
   {
     status: 'todo',
-    title: $localize`:@@home.templates.launch.task.email:Launch email`,
+    title: $localize`:@@home.templates.marketing.task.email:Launch email`,
     start: 9,
     end: 10,
     progress: 0,
   },
   {
     status: 'todo',
-    title: $localize`:@@home.templates.launch.task.live:Go live`,
+    title: $localize`:@@home.templates.marketing.task.live:Go live`,
     start: 10,
     end: 10,
     progress: 0,

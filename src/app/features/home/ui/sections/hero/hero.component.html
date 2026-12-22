@@ -12,7 +12,8 @@
         class="inline-flex min-h-7.5 max-w-full items-center gap-2 rounded-full border border-line-strong bg-background py-1 pr-1.5 pl-3 text-[13px] leading-5 transition-colors hover:bg-hover focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-canvas focus-visible:outline-none"
         routerLink="/"
         fragment="import"
-        ><span class="font-semibold" i18n="@@home.hero.import">Import</span
+        ><span class="shrink-0 font-semibold whitespace-nowrap" i18n="@@home.hero.import"
+          >Import</span
         ><span class="text-muted-foreground"
           ><span i18n="@@home.hero.import-from">Trello, Jira or CSV</span
           ><span class="max-[400px]:hidden" i18n="@@home.hero.import-limit"
@@ -54,7 +55,7 @@
       <p class="mt-4.5 text-[13.5px] leading-5 text-muted-foreground">
         <span i18n="@@home.hero.free">Free for up to {{ freeSeats }} members</span> ·
         <a
-          class="rounded-sm font-medium text-primary underline-offset-3 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+          class="rounded-sm font-medium text-link underline-offset-3 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
           routerLink="/"
           fragment="download"
           i18n="@@home.hero.other-platforms"

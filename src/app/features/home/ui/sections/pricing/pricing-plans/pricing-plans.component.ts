@@ -1,3 +1,4 @@
+import { DecimalPipe } from '@angular/common';
 import { Component, computed, inject, LOCALE_ID, signal, viewChild } from '@angular/core';
 import type { Signal, WritableSignal } from '@angular/core';
 import { RouterLink } from '@angular/router';
@@ -57,7 +58,15 @@ import { PLAN_CARD_ITEMS, UPTIME_COMMITMENT_RATIO, type PlanCardItem } from '../
  */
 @Component({
   selector: 'cw-home-pricing-plans',
-  imports: [CwButton, CwNumberField, CwToggleGroup, CwToggleGroupItem, HomePlanCard, RouterLink],
+  imports: [
+    CwButton,
+    CwNumberField,
+    CwToggleGroup,
+    CwToggleGroupItem,
+    DecimalPipe,
+    HomePlanCard,
+    RouterLink,
+  ],
   templateUrl: './pricing-plans.component.html',
 })
 export class HomePricingPlans {

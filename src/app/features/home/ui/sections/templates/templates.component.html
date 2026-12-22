@@ -11,7 +11,7 @@
           Start from a template, not a blank page.
         </h2>
         <p i18n="@@home.templates.lede">
-          Views, statuses and onboarding journeys are already in place. Everything stays editable.
+          The lists and a few example tasks are already in place. Everything stays editable.
         </p>
       </cw-home-section-heading>
     }
@@ -20,22 +20,22 @@
         @defer (hydrate never) {
           <cw-home-detail-card tall>
             <cw-home-drawing drawing [width]="412" [height]="286">
-              <cw-home-template-board [columns]="sprint" />
+              <cw-home-template-board [columns]="development" />
             </cw-home-drawing>
-            <h3 i18n="@@home.templates.sprint.title">Product sprint</h3>
-            <p i18n="@@home.templates.sprint.text">
-              List, Board and Gantt, two-week sprints, a limit on In progress.
+            <h3 i18n="@@home.templates.development.title">Software development</h3>
+            <p i18n="@@home.templates.development.text">
+              Backlog, sprint and bugs, with code review.
             </p>
             <a
               class="group/link inline-flex items-center gap-1.5 self-start rounded-sm text-[14px] font-semibold focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none max-[760px]:-mb-2 max-[760px]:min-h-11 min-[760px]:self-center min-[760px]:pt-1.5"
               [href]="signUpAddress"
-              i18n-aria-label="@@home.templates.sprint.link"
-              aria-label="Start from this template: Product sprint"
+              i18n-aria-label="@@home.templates.development.link"
+              aria-label="Start from this template: Software development"
               ><span i18n="@@home.templates.start">Start from this template</span
               ><ng-icon
                 name="phosphorArrowRightBold"
                 size="13px"
-                class="text-primary transition-[translate] duration-250 ease-snap group-hover/link:translate-x-[3px]"
+                class="shrink-0 text-primary transition-[translate] duration-250 ease-snap group-hover/link:translate-x-[3px]"
                 aria-hidden="true"
             /></a>
           </cw-home-detail-card>
@@ -53,20 +53,18 @@
             >
               <cw-home-template-schedule />
             </cw-home-drawing>
-            <h3 i18n="@@home.templates.launch.title">Marketing launch</h3>
-            <p i18n="@@home.templates.launch.text">
-              The schedule in the Gantt and an approval before publishing.
-            </p>
+            <h3 i18n="@@home.templates.marketing.title">Marketing</h3>
+            <p i18n="@@home.templates.marketing.text">Editorial calendar and campaigns.</p>
             <a
               class="group/link inline-flex items-center gap-1.5 self-start rounded-sm text-[14px] font-semibold focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none max-[760px]:-mb-2 max-[760px]:min-h-11 min-[760px]:self-center min-[760px]:pt-1.5"
               [href]="signUpAddress"
-              i18n-aria-label="@@home.templates.launch.link"
-              aria-label="Start from this template: Marketing launch"
+              i18n-aria-label="@@home.templates.marketing.link"
+              aria-label="Start from this template: Marketing"
               ><span i18n="@@home.templates.start">Start from this template</span
               ><ng-icon
                 name="phosphorArrowRightBold"
                 size="13px"
-                class="text-primary transition-[translate] duration-250 ease-snap group-hover/link:translate-x-[3px]"
+                class="shrink-0 text-primary transition-[translate] duration-250 ease-snap group-hover/link:translate-x-[3px]"
                 aria-hidden="true"
             /></a>
           </cw-home-detail-card>
@@ -76,22 +74,20 @@
         @defer (hydrate never) {
           <cw-home-detail-card tall>
             <cw-home-drawing drawing [width]="412" [height]="286">
-              <cw-home-template-board [columns]="hiring" />
+              <cw-home-template-board [columns]="agency" />
             </cw-home-drawing>
-            <h3 i18n="@@home.templates.hiring.title">Hiring</h3>
-            <p i18n="@@home.templates.hiring.text">
-              One board for every opening, one column per stage.
-            </p>
+            <h3 i18n="@@home.templates.agency.title">Agency and clients</h3>
+            <p i18n="@@home.templates.agency.text">One project per client, centralized requests.</p>
             <a
               class="group/link inline-flex items-center gap-1.5 self-start rounded-sm text-[14px] font-semibold focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none max-[760px]:-mb-2 max-[760px]:min-h-11 min-[760px]:self-center min-[760px]:pt-1.5"
               [href]="signUpAddress"
-              i18n-aria-label="@@home.templates.hiring.link"
-              aria-label="Start from this template: Hiring"
+              i18n-aria-label="@@home.templates.agency.link"
+              aria-label="Start from this template: Agency and clients"
               ><span i18n="@@home.templates.start">Start from this template</span
               ><ng-icon
                 name="phosphorArrowRightBold"
                 size="13px"
-                class="text-primary transition-[translate] duration-250 ease-snap group-hover/link:translate-x-[3px]"
+                class="shrink-0 text-primary transition-[translate] duration-250 ease-snap group-hover/link:translate-x-[3px]"
                 aria-hidden="true"
             /></a>
           </cw-home-detail-card>

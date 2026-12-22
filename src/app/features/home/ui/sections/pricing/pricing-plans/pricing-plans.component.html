@@ -68,10 +68,10 @@
     [lines]="cardLines.team"
     [highlighted]="true"
   >
-    <div terms class="flex flex-wrap items-center gap-x-2.5 gap-y-2">
+    <div terms class="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-2">
       <cw-number-field
         id="home-pricing-seats"
-        class="rounded-lg bg-background text-foreground max-[759px]:*:h-11 max-[759px]:[&>button]:w-11 max-[759px]:[&>input]:text-lg"
+        class="max-w-full rounded-lg bg-background text-foreground max-[759px]:*:h-11 max-[759px]:[&>button]:w-11 max-[759px]:[&>input]:min-w-0 max-[759px]:[&>input]:text-lg"
         [min]="seatsMin"
         [max]="seatsMax"
         [value]="seats()"
@@ -85,8 +85,10 @@
         id="home-pricing-seats-total"
         class="tabular-nums max-[759px]:basis-full"
         aria-live="polite"
+        aria-atomic="true"
       >
-        <span class="min-[1000px]:max-[1199px]:hidden"
+        <span class="sr-only">{{ seats() | number }}&ngsp;</span>
+        <span class="min-[1000px]:max-[1199px]:sr-only"
           >{{ seatsUnit() }} <span aria-hidden="true">·</span>&ngsp;</span
         >{{ seatsTotal() }}
       </p>

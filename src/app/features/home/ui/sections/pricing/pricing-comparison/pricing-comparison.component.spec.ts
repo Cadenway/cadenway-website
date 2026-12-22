@@ -51,6 +51,21 @@ function text(element: Element): string {
   return element.textContent.replace(/[ \t\r\n]+/gu, ' ').trim();
 }
 
+/**
+ * Function spoken
+ *
+ * @description
+ * What a screen reader reads of an element: its text without the parts hidden from it.
+ *
+ * @param {Element} element - The element.
+ * @returns {string} The collapsed text.
+ */
+function spoken(element: Element): string {
+  const copy: Element = element.cloneNode(true) as Element;
+  for (const hidden of copy.querySelectorAll('[aria-hidden="true"]')) hidden.remove();
+  return text(copy);
+}
+
 describe('HomePricingComparison', () => {
   beforeAll(() => {
     registerLocaleData(localeFr);
@@ -93,12 +108,22 @@ describe('HomePricingComparison', () => {
     }
   });
 
+  it('names the product in each cell for the enlarged text, where the cells stack', async () => {
+    const host: HTMLElement = await comparisonIn();
+
+    for (const row of host.querySelectorAll('tbody > tr')) {
+      expect(
+        Array.from(row.querySelectorAll('td > [aria-hidden="true"]:first-child'), text),
+      ).toEqual(['Cadenway', 'Linear', 'ClickUp']);
+    }
+  });
+
   it('writes Cadenway from the plan catalog beside the vendors’ published values', async () => {
     const host: HTMLElement = await comparisonIn();
 
     expect(
       Array.from(host.querySelectorAll('tbody > tr'), (row: Element) =>
-        Array.from(row.children, text),
+        Array.from(row.children, spoken),
       ),
     ).toEqual([
       [

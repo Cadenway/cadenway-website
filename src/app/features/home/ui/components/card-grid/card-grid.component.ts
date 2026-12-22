@@ -18,9 +18,10 @@ import { BrowserEnvironment } from '@core/browser';
  * three of them for a row of two and two for a row of three. On a phone the cards sit in one row
  * that scrolls sideways and snaps, the next one showing at the edge, which keeps the page short.
  *
- * While the row scrolls it takes the keyboard focus, so the arrow keys reach every card. The section
- * gives it a role and a name, which say what the focus is on. Each projected cell sets its own span
- * and holds one card.
+ * While the row scrolls it takes the keyboard focus, so the arrow keys reach every card, and a link
+ * that takes the focus brings its whole card into view: browsers leave a target that is partly
+ * visible where it is. The section gives the row a role and a name, which say what the focus is on.
+ * Each projected cell sets its own span and holds one card.
  */
 @Component({
   selector: 'cw-home-card-grid',
@@ -28,6 +29,7 @@ import { BrowserEnvironment } from '@core/browser';
     class:
       'site-reveal mt-8 grid grid-cols-6 gap-4 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring max-[760px]:-mx-5 max-[760px]:snap-x max-[760px]:snap-mandatory max-[760px]:auto-cols-[84%] max-[760px]:grid-flow-col max-[760px]:grid-cols-none max-[760px]:gap-3 max-[760px]:overflow-x-auto max-[760px]:scroll-px-5 max-[760px]:px-5 max-[760px]:[scrollbar-width:none] min-[760px]:mt-16 max-[760px]:[&>*]:snap-start',
     '[attr.tabindex]': 'scrolls() ? 0 : null',
+    '(focusin)': 'reveal($event)',
   },
   template: '<ng-content />',
 })
@@ -95,6 +97,22 @@ export class HomeCardGrid {
   // #endregion
 
   // #region Methods
+  /**
+   * Method reveal
+   *
+   * @description
+   * Scrolls the row to the card whose content takes the focus, while the row scrolls.
+   *
+   * @param {FocusEvent} event - Focus event from the row or from one of its cards.
+   */
+  protected reveal(event: FocusEvent): void {
+    if (!this.scrolls()) return;
+    const target: EventTarget | null = event.target;
+    Array.from(this.host.nativeElement.children)
+      .find((cell: Element): boolean => cell.contains(target as Node | null))
+      ?.scrollIntoView({ block: 'nearest', inline: 'start' });
+  }
+
   /**
    * Method watch
    *

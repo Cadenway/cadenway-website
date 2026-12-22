@@ -8,8 +8,7 @@ The Angular build prerenders the home, help, privacy and terms routes in English
 in French (below `/fr/`), plus the not-found page at `/404` in each locale. Privacy and
 terms carry the full text of the mockup's `Legal.dc.html`, with bracketed placeholders (company
 name, data protection officer, retention periods, hosting provider, processors, governing law and
-the like) that approved values replace before launch. The help page holds the contact form; the
-newsletter form is still pending.
+the like) that approved values replace before launch. The help page holds the contact form.
 
 ## Locales
 
@@ -192,8 +191,8 @@ settings with this tab's unsaved changes on top, an overlay keyed by setting: an
 event replaces only the stored part, and a change leaves the overlay once its write succeeds, so a
 change waiting for the lock or refused by the storage stays applied for the visit. While a text
 size, the readable font or the text spacing is on (the root's `data-enlarged` attribute), the
-header's section links give way to the menu below 88rem instead of 1000 px, its Download link leaves
-the row below 28rem instead of 384 px, and the page's buttons, badges and toggle groups wrap and
+header's section links give way to the menu below 88rem instead of 62.5rem, its Download link leaves
+the row below 28rem instead of 24rem, and the page's buttons, badges and toggle groups wrap and
 long words break, so the page never scrolls sideways. The footer's theme toggle and the Help answer
 that switches the theme reveal the new theme in a circle growing from the pressed button, the web
 application's animation: `SiteTheme` goes through `cwThemeTransition` of `@cadenway/ui/core`, whose
@@ -256,7 +255,7 @@ The published limits are those of the billing catalog in cadenway-api-contracts 
 
 The application profile of the [Angular architecture checker](https://github.com/Cadenway/cadenway-tooling/tree/main/packages/angular-testing) checks authored source, file names and import boundaries using the application TypeScript config. Run `pnpm test:architecture` to run it on its own. Both `pnpm quality` and the CI quality gate run it.
 
-- `src/app/features/home/`: home page, sections and newsletter form.
+- `src/app/features/home/`: the home page and its sections.
 - `src/app/features/legal/`: privacy, terms, help and contact form.
 - `src/app/features/not-found/`: the not-found page, prerendered at `/404` and served by the static
   server for unknown addresses ([FEATURE.md](../src/app/features/not-found/FEATURE.md)).

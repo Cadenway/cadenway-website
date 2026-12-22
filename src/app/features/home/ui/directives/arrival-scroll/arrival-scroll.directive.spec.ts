@@ -15,7 +15,8 @@ import { ArrivalScroll } from './arrival-scroll.directive';
  */
 @Component({
   imports: [ArrivalScroll],
-  template: '<main cwArrivalScroll><section id="pricing"></section></main>',
+  template:
+    '<main cwArrivalScroll><section id="pricing" tabindex="-1"></section><button>Menu</button></main>',
 })
 class Host {}
 
@@ -127,6 +128,19 @@ describe('ArrivalScroll', () => {
     expect(scrollIntoView).toHaveBeenCalledTimes(2);
     expect(scrollIntoView).toHaveBeenLastCalledWith({ behavior: 'instant' });
     expect(scrollIntoView.mock.contexts[0]).toBe(document.getElementById('pricing'));
+  });
+
+  it('gives the focus to a section the router did not find, and leaves any other focus', async () => {
+    await arrive(null, 'pricing');
+    expect(document.activeElement).toBe(document.body);
+
+    grow?.();
+    expect(document.activeElement).toBe(document.getElementById('pricing'));
+
+    const button: HTMLButtonElement | null = document.querySelector('button');
+    button?.focus();
+    grow?.();
+    expect(document.activeElement).toBe(button);
   });
 
   it('returns to the position a history step goes back to', async () => {

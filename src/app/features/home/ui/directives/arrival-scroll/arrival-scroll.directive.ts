@@ -13,7 +13,9 @@ import { ARRIVAL_HOLD_MS, ARRIVAL_RELEASE_EVENTS } from './arrival-scroll.consta
  * link such as Pricing in the header of the Help page, or the position they left when they go back.
  * The router scrolls there once, as soon as the page exists, but the drawings of the home page sit
  * in `@defer` blocks that only render a moment later in the browser and push the target thousands
- * of pixels down. Each time the page grows, the directive scrolls to the target again, at once.
+ * of pixels down. Each time the page grows, the directive scrolls to the target again, at once. A
+ * target that did not exist yet when the router looked for it, such as the comparison, also takes
+ * the focus that the router would have given it.
  *
  * It lets go as soon as the visitor scrolls, clicks or types, and after `ARRIVAL_HOLD_MS` in any
  * case. The first page load needs nothing, since its prerendered HTML already has its full height,
@@ -119,7 +121,11 @@ export class ArrivalScroll {
       if (position !== null) {
         view.scrollTo({ left: position[0], top: position[1], behavior: 'instant' });
       } else if (anchor !== null) {
-        view.document.getElementById(anchor)?.scrollIntoView({ behavior: 'instant' });
+        const target: HTMLElement | null = view.document.getElementById(anchor);
+        target?.scrollIntoView({ behavior: 'instant' });
+        if (view.document.activeElement === view.document.body) {
+          target?.focus({ preventScroll: true });
+        }
       }
     });
     const release: () => void = (): void => {

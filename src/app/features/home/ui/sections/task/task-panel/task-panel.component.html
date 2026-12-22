@@ -338,11 +338,11 @@
       >
         <ng-icon name="phosphorCheckCircleFill" size="16px" class="mt-0.5 shrink-0 text-jade" />
         <span class="flex min-w-0 flex-1 flex-col">
-          <span class="truncate font-medium">{{ notice.title }}</span>
-          <span class="truncate text-muted-foreground">{{ notice.detail }}</span>
+          <span class="font-medium min-[760px]:truncate">{{ notice.title }}</span>
+          <span class="text-muted-foreground min-[760px]:truncate">{{ notice.detail }}</span>
         </span>
         <span
-          class="flex h-6 items-center self-center rounded-md border border-input px-2 text-xs font-medium"
+          class="flex h-6 items-center self-center rounded-md border border-input px-2 text-xs font-medium max-[360px]:hidden"
           i18n="@@home.task.panel.undo"
           >Undo</span
         >

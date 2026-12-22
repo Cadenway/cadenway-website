@@ -25,7 +25,7 @@
         {{ view.card.detail }}
       </p>
       <div
-        class="mt-3 flex w-full flex-wrap justify-center gap-2.5 max-[760px]:[&>a]:grow max-[760px]:[&>a:first-child]:basis-full"
+        class="mt-3 flex w-full flex-wrap justify-center gap-2.5 max-[760px]:[&>a]:grow max-[760px]:[&>a:first-child]:basis-full min-[760px]:max-[1200px]:min-h-32 min-[760px]:max-[1200px]:w-auto min-[760px]:max-[1200px]:flex-col min-[760px]:max-[1200px]:flex-nowrap min-[760px]:max-[1200px]:justify-start"
       >
         @for (link of view.links; track link.installer) {
           <a

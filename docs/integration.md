@@ -24,14 +24,14 @@ Source: `cw-website-sections` ([Claude](../.claude/skills/cw-website-sections/SK
 | #   | Section (anchor)               | Behavior                                                                                              |
 | --- | ------------------------------ | ----------------------------------------------------------------------------------------------------- |
 | 1   | Header                         | Section links with scroll-spy, Sign in, Download, mobile menu                                         |
-| 2   | Hero (`top`)                   | Download for the visitor's system or start in the browser; a sprint board where one card moves once   |
+| 2   | Hero (`top`)                   | Download for the visitor's system or start in the browser; the sprint board of the sample team        |
 | 3   | Views (`views`)                | Tabs Development, Product and Team lead: board, Gantt, team dashboard                                 |
 | 4   | Task (`task`)                  | One task from To do to Done, following the scroll on a large screen                                   |
 | 5   | Platform (`platform`)          | Seven cards with one drawn detail each                                                                |
 | 6   | Onboarding (`onboarding`)      | A project's onboarding journey                                                                        |
 | 7   | Download (`download`)          | Desktop application for macOS, Windows and Linux, from the update feed                                |
 | 8   | Import (`import`)              | Trello, Jira and CSV status mapping, then the three steps of a move                                   |
-| 9   | Templates (`templates`)        | Three template cards                                                                                  |
+| 9   | Templates (`templates`)        | The three templates the web application offers for a new workspace                                    |
 | 10  | Trust (`security`)             | Hosting, export, two-step sign-in, SSO and audit log                                                  |
 | 11  | Pricing (`pricing`, `compare`) | Monthly or yearly, Free, Team, Enterprise from the billing catalog, seat calculator, comparison table |
 | 12  | FAQ (`faq`)                    | Accordion                                                                                             |

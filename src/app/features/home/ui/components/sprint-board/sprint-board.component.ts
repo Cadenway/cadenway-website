@@ -14,12 +14,12 @@ import { HomeTaskCard } from '../task-card/task-card.component';
  * Component HomeSprintBoard
  *
  * @description
- * Sprint 14 in the Board view, drawn at its real size: a column per status, the "To plan" one
- * folded, and an "In progress" column that exceeds its limit of two tasks.
+ * Sprint 14 in the Board view, drawn at its real size: six columns of statuses, a folded Backlog,
+ * and an "In progress" column that exceeds its limit of two tasks.
  *
  * Inside an element that carries `group/drawing` and `cwInView`, the SSO task travels once from "In
- * progress" to "In review" when the drawing comes into view, and the other cards make room for it.
- * Anywhere else, and without the animation, the board stays at rest.
+ * progress" to "In review" when the drawing comes into view, and the other cards make room for it:
+ * the views section plays it. In the hero, and without the animation, the board stays at rest.
  *
  * The columns run past a window narrower than the hero's, which crops them, as the application's
  * board does before it scrolls.

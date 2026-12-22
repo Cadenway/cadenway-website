@@ -22,7 +22,7 @@ import { AUTOMATION_RULES, type AutomationRule } from './automation-rules.consta
   providers: [provideIcons({ phosphorBellBold, phosphorFlagBold, phosphorUserPlusBold })],
   host: {
     class:
-      'flex w-115 flex-col gap-4 rounded-xl border border-border bg-popover p-5 text-popover-foreground max-[760px]:w-89',
+      'flex w-115 flex-col gap-4 rounded-xl border border-border bg-popover p-5 text-popover-foreground max-[900px]:w-89',
   },
   templateUrl: './automation-rules.component.html',
 })

@@ -38,7 +38,7 @@ describe('HomeTemplates', () => {
     );
     expect(
       Array.from(host.querySelectorAll('h3'), (title: Element) => title.textContent.trim()),
-    ).toEqual(['Product sprint', 'Marketing launch', 'Hiring']);
+    ).toEqual(['Software development', 'Marketing', 'Agency and clients']);
   });
 
   it.each([
@@ -54,9 +54,9 @@ describe('HomeTemplates', () => {
       href,
     ]);
     expect(links.map((link: HTMLAnchorElement) => link.getAttribute('aria-label'))).toEqual([
-      'Start from this template: Product sprint',
-      'Start from this template: Marketing launch',
-      'Start from this template: Hiring',
+      'Start from this template: Software development',
+      'Start from this template: Marketing',
+      'Start from this template: Agency and clients',
     ]);
     expect(links[0]?.textContent.trim()).toBe('Start from this template');
   });
@@ -72,6 +72,6 @@ describe('HomeTemplates', () => {
     ]);
     expect(drawings[0]?.textContent).toContain('Export a report as a PDF');
     expect(drawings[1]?.textContent).toContain('Legal review');
-    expect(drawings[2]?.textContent).toContain('Interview');
+    expect(drawings[2]?.textContent).toContain('Kick off the Studio Pixel project');
   });
 });

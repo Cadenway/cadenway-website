@@ -213,13 +213,14 @@ const MARKS: Readonly<Record<ComparisonMark, ComparisonMarkView>> = {
  *
  * @description
  * The end of the pricing section: Cadenway compared with Linear and ClickUp (`#compare`, the target
- * of the footer's Security link, of the platform section's link and of the final call's Compare
- * with Linear and ClickUp link). It compares products, not plans, without row groups.
+ * of the footer's Linear, ClickUp and Comparison links and of the platform section's link). It
+ * compares products, not plans, without row groups.
  *
  * One table serves every width. From 760 px it has a column of row headers and one column per
  * product; below, each row header takes the full width above its three cells, and the rows after
- * the fifth stay hidden until the visitor asks for them, unless the browser runs no script. The
- * rows are laid out as grids, which takes the table semantics away in some browsers, so every part
+ * the fifth stay hidden until the visitor asks for them, unless the browser runs no script. With
+ * enlarged text a phone stacks the three cells, each under the name of its product. The rows are
+ * laid out as grids, which takes the table semantics away in some browsers, so every part
  * states its role. Each cell starts with a check, a cross or a dash, said in one word to screen
  * readers.
  *

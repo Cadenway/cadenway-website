@@ -11,8 +11,8 @@ import { InView } from '../../directives/in-view/in-view.directive';
 import { HomeTemplateBoard } from './template-board/template-board.component';
 import { HomeTemplateSchedule } from './template-schedule/template-schedule.component';
 import {
-  HOME_TEMPLATE_HIRING,
-  HOME_TEMPLATE_SPRINT,
+  HOME_TEMPLATE_AGENCY,
+  HOME_TEMPLATE_DEVELOPMENT,
   type HomeTemplateColumn,
 } from './templates.constants';
 
@@ -21,11 +21,13 @@ import {
  *
  * @description
  * The templates section of the home page (`#templates`, labelled by its `h2`): three cards, one per
- * template, each with a picture of the space it creates, what it sets up and a link to the sign-up
- * screen of the web application. The middle card shows the launch plan in the Gantt view, the two
- * others a board.
+ * template the web application offers when a workspace is created (Software development, Marketing,
+ * Agency and clients), each with a picture of a space started from it, what it is for and a link to
+ * the sign-up screen, which leads to the choice. The middle card shows a launch plan in the Gantt
+ * view, the two others a board.
  *
- * The pictures are decoration (`HomeDrawing`); the text of each card says what the template holds.
+ * The pictures are decoration (`HomeDrawing`); the text of each card is the one the
+ * application shows for the template.
  * The links are plain links of the prerendered page, each named after its template. Nothing
  * hydrates but `cwInView`, which plays the entry of each picture once.
  */
@@ -47,26 +49,26 @@ import {
 export class HomeTemplates {
   // #region Properties
   /**
-   * Property sprint
+   * Property development
    *
    * @description
-   * Board of the product sprint template.
+   * Board of the Software development template.
    *
    * @type {readonly HomeTemplateColumn[]}
    * @readonly
    */
-  protected readonly sprint: readonly HomeTemplateColumn[] = HOME_TEMPLATE_SPRINT;
+  protected readonly development: readonly HomeTemplateColumn[] = HOME_TEMPLATE_DEVELOPMENT;
 
   /**
-   * Property hiring
+   * Property agency
    *
    * @description
-   * Board of the hiring template.
+   * Board of the Agency and clients template.
    *
    * @type {readonly HomeTemplateColumn[]}
    * @readonly
    */
-  protected readonly hiring: readonly HomeTemplateColumn[] = HOME_TEMPLATE_HIRING;
+  protected readonly agency: readonly HomeTemplateColumn[] = HOME_TEMPLATE_AGENCY;
 
   /**
    * Property signUpAddress

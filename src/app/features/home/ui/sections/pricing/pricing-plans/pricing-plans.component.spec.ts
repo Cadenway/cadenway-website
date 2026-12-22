@@ -202,7 +202,7 @@ describe('HomePricingPlans', () => {
       '€5 per member per month',
     );
     expect(seatInput(fixture).value).toBe('12');
-    expect(total(fixture)).toBe('members · €720 per year');
+    expect(total(fixture)).toBe('12 members · €720 per year');
   });
 
   it('switches the Team price and the total to monthly billing and back', async () => {
@@ -214,12 +214,12 @@ describe('HomePricingPlans', () => {
     expect(billingButton(fixture, 'month').getAttribute('aria-checked')).toBe('true');
     expect(billingButton(fixture, 'year').getAttribute('aria-checked')).toBe('false');
     expect(text(find(fixture, '[aria-labelledby="home-pricing-plan-team"] b'))).toBe('€6');
-    expect(total(fixture)).toBe('members · €72 per month');
+    expect(total(fixture)).toBe('12 members · €72 per month');
 
     billingButton(fixture, 'year').click();
     await fixture.whenStable();
 
-    expect(total(fixture)).toBe('members · €720 per year');
+    expect(total(fixture)).toBe('12 members · €720 per year');
   });
 
   it('names the calculator field and its buttons, and describes the field by the live total', async () => {
@@ -246,12 +246,12 @@ describe('HomePricingPlans', () => {
 
     buttons[1]?.click();
     await fixture.whenStable();
-    expect(total(fixture)).toBe('members · €780 per year');
+    expect(total(fixture)).toBe('13 members · €780 per year');
 
     buttons[0]?.click();
     buttons[0]?.click();
     await fixture.whenStable();
-    expect(total(fixture)).toBe('members · €660 per year');
+    expect(total(fixture)).toBe('11 members · €660 per year');
 
     input.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', cancelable: true }));
     await fixture.whenStable();
@@ -266,18 +266,18 @@ describe('HomePricingPlans', () => {
     const fixture: ComponentFixture<HomePricingPlans> = await plansIn();
 
     await typeSeats(fixture, '5000');
-    expect(total(fixture)).toBe('members · €300,000 per year');
+    expect(total(fixture)).toBe('5,000 members · €300,000 per year');
 
     await typeSeats(fixture, '9999');
     expect(seatInput(fixture).value).toBe('5000');
-    expect(total(fixture)).toBe('members · €300,000 per year');
+    expect(total(fixture)).toBe('5,000 members · €300,000 per year');
 
     await typeSeats(fixture, '1');
-    expect(total(fixture)).toBe('member · €60 per year');
+    expect(total(fixture)).toBe('1 member · €60 per year');
 
     await typeSeats(fixture, '');
     expect(seatInput(fixture).value).toBe('1');
-    expect(total(fixture)).toBe('member · €60 per year');
+    expect(total(fixture)).toBe('1 member · €60 per year');
   });
 
   it('formats the amounts for the French build', async () => {
@@ -287,7 +287,7 @@ describe('HomePricingPlans', () => {
 
     expect(text(find(fixture, '[aria-labelledby="home-pricing-plan-team"] b'))).toBe('5 €');
     expect(text(find(fixture, '[aria-labelledby="home-pricing-plan-free"] b'))).toBe('0 €');
-    expect(total(fixture)).toBe('members · 300\u202f000\u00a0€ per year');
+    expect(total(fixture)).toBe('5\u202f000 members · 300\u202f000\u00a0€ per year');
   });
 
   it('leads each plan to its next step', async () => {

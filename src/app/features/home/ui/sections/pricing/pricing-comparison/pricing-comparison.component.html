@@ -12,7 +12,7 @@
     class="site-reveal mt-6 block w-full text-left text-sm min-[760px]:text-base"
     aria-labelledby="home-pricing-compare-title"
   >
-    <thead role="rowgroup" class="block">
+    <thead role="rowgroup" class="block max-[759px]:in-data-enlarged:sr-only">
       <tr
         role="row"
         class="grid grid-cols-[repeat(3,minmax(0,1fr))] border-b border-line min-[760px]:grid-cols-[minmax(0,1.3fr)_repeat(3,minmax(0,1fr))]"
@@ -53,7 +53,7 @@
         <tr
           role="row"
           [class]="
-            'grid grid-cols-[repeat(3,minmax(0,1fr))] border-b border-line min-[760px]:grid-cols-[minmax(0,1.3fr)_repeat(3,minmax(0,1fr))]' +
+            'grid grid-cols-[repeat(3,minmax(0,1fr))] border-b border-line max-[759px]:in-data-enlarged:grid-cols-1 max-[759px]:in-data-enlarged:pb-3 min-[760px]:grid-cols-[minmax(0,1.3fr)_repeat(3,minmax(0,1fr))]' +
             (row.folded && !expanded() ? ' max-[759px]:hidden max-[759px]:noscript:grid' : '')
           "
         >
@@ -68,12 +68,17 @@
             <td
               role="cell"
               [class]="
-                'flex items-start gap-1.5 px-2 pt-1.5 pb-3.5 leading-[1.4] max-[359px]:flex-col max-[359px]:gap-1 max-[759px]:in-data-enlarged:flex-col max-[759px]:in-data-enlarged:gap-1 min-[760px]:items-center min-[760px]:gap-2 min-[760px]:px-4 min-[760px]:py-3 ' +
+                'flex items-start gap-1.5 px-2 pt-1.5 pb-3.5 leading-[1.4] max-[359px]:flex-col max-[359px]:gap-1 max-[759px]:in-data-enlarged:flex-row max-[759px]:in-data-enlarged:flex-wrap max-[759px]:in-data-enlarged:gap-x-2 max-[759px]:in-data-enlarged:py-2 max-[359px]:in-data-enlarged:flex-row min-[760px]:items-center min-[760px]:gap-2 min-[760px]:px-4 min-[760px]:py-3 ' +
                 (cell.product === 'cadenway'
-                  ? 'relative rounded-t-xl bg-primary/5 font-medium min-[760px]:rounded-none min-[760px]:after:absolute min-[760px]:after:inset-x-0 min-[760px]:after:-bottom-px min-[760px]:after:h-px min-[760px]:after:bg-primary/11'
+                  ? 'relative rounded-t-xl bg-primary/5 font-medium max-[759px]:in-data-enlarged:rounded-xl min-[760px]:rounded-none min-[760px]:after:absolute min-[760px]:after:inset-x-0 min-[760px]:after:-bottom-px min-[760px]:after:h-px min-[760px]:after:bg-primary/11'
                   : '')
               "
             >
+              <span
+                class="hidden basis-full font-semibold max-[759px]:in-data-enlarged:block"
+                aria-hidden="true"
+                >{{ products[$index].name }}</span
+              >
               <ng-icon
                 [name]="cell.mark.icon"
                 [class]="
@@ -82,7 +87,7 @@
                 "
                 aria-hidden="true"
               />
-              <span
+              <span class="max-[759px]:in-data-enlarged:min-w-0 max-[759px]:in-data-enlarged:flex-1"
                 ><span class="sr-only">{{ cell.mark.label }}</span> {{ cell.text }}</span
               >
             </td>

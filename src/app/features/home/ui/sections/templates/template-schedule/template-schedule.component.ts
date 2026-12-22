@@ -14,7 +14,7 @@ import {
  * Component HomeTemplateSchedule
  *
  * @description
- * Schedule of the marketing launch template in the Gantt view, drawn at its real size, 395 by 243
+ * Launch plan of the Marketing card in the Gantt view, drawn at its real size, 395 by 243
  * pixels: a row per task with its bar and progress, two arrows for the tasks that wait for another
  * one, and the line of the current day. A day is 25 pixels wide after a 170 pixel column of names.
  *

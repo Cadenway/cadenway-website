@@ -67,10 +67,12 @@
       >
         <span class="flex shrink-0 border-b border-border">
           <span
-            class="flex w-72 shrink-0 items-end justify-between border-r border-border px-3 pb-2 text-xs font-medium text-muted-foreground"
+            class="flex w-(--gantt-names) shrink-0 items-end justify-between border-r border-border px-3 pb-2 text-xs font-medium text-muted-foreground"
           >
             <span i18n="@@home.views.gantt.task">Task</span
-            ><span i18n="@@home.views.gantt.duration-header">Duration</span>
+            ><span class="max-[760px]:hidden" i18n="@@home.views.gantt.duration-header"
+              >Duration</span
+            >
           </span>
           <span class="min-w-0 flex-1 overflow-hidden">
             <span class="flex w-max flex-col max-[760px]:translate-x-(--gantt-scroll)">
@@ -104,7 +106,7 @@
           </span>
         </span>
         <span class="relative flex-1">
-          <span class="absolute inset-y-0 right-0 left-72 overflow-hidden">
+          <span class="absolute inset-y-0 right-0 left-(--gantt-names) overflow-hidden">
             <span
               class="absolute inset-0 flex *:border-border/30 max-[760px]:translate-x-(--gantt-scroll) *:data-weekend:bg-muted/50 *:data-week-start:border-border/60"
             >
@@ -130,7 +132,9 @@
             </span>
           </span>
           <span class="relative flex h-9 border-b border-border bg-muted">
-            <span class="flex w-72 shrink-0 items-center gap-2 border-r border-border px-3.5">
+            <span
+              class="flex w-(--gantt-names) shrink-0 items-center gap-2 border-r border-border px-3.5"
+            >
               <ng-icon name="phosphorCaretRightBold" size="14px" class="text-muted-foreground" />
               <cw-status-icon status="triage" />
               <span class="font-medium">{{ triageLabel }}</span>
@@ -138,7 +142,9 @@
             </span>
           </span>
           <span class="relative flex h-9 border-b border-border bg-muted">
-            <span class="flex w-72 shrink-0 items-center gap-2 border-r border-border px-3.5">
+            <span
+              class="flex w-(--gantt-names) shrink-0 items-center gap-2 border-r border-border px-3.5"
+            >
               <ng-icon name="phosphorCaretDownBold" size="14px" class="text-muted-foreground" />
               <cw-status-icon status="progress" />
               <span class="font-medium">{{ progressLabel }}</span>
@@ -147,15 +153,21 @@
           </span>
           @for (row of rows; track row.id) {
             <span class="relative flex h-10 border-b border-border">
-              <span class="flex w-72 shrink-0 items-center gap-2 border-r border-border px-3">
+              <span
+                class="flex w-(--gantt-names) shrink-0 items-center gap-2 border-r border-border px-3"
+              >
                 <cw-status-icon status="progress" />
                 <span class="min-w-0 flex-1 truncate font-medium">{{ row.title }}</span>
-                <span class="font-mono text-xs text-muted-foreground">{{ row.id }}</span>
-                <span class="text-xs text-muted-foreground tabular-nums">{{ row.duration }}</span>
+                <span class="font-mono text-xs text-muted-foreground max-[760px]:hidden">{{
+                  row.id
+                }}</span>
+                <span class="text-xs text-muted-foreground tabular-nums max-[760px]:hidden">{{
+                  row.duration
+                }}</span>
               </span>
             </span>
           }
-          <span class="absolute top-18 right-0 bottom-0 left-72 overflow-hidden">
+          <span class="absolute top-18 right-0 bottom-0 left-(--gantt-names) overflow-hidden">
             <span class="absolute inset-0 max-[760px]:translate-x-(--gantt-scroll)">
               @for (row of rows; track row.id) {
                 <span class="relative block h-10">

@@ -73,7 +73,8 @@ The page follows the order of the `cw-website-sections` skill. Every section obe
   visitor who never scrolls to it. Its placeholder keeps the height of the block meanwhile.
 - **Arrival.** A page the router renders in the browser grows for a moment, while its deferred
   drawings render. `ArrivalScroll`, a host directive of the page, holds the section or the position
-  the visitor came for until the page is complete or the visitor scrolls, clicks or types.
+  the visitor came for until the page is complete or the visitor scrolls, clicks or types. A
+  section drawn after the router looked for it (`#compare`) takes the focus as it appears.
 
 ## Invariants
 

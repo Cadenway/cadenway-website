@@ -38,7 +38,7 @@
       class="flex h-7 shrink-0 items-center rounded-md border border-input bg-background px-2 text-xs font-medium tabular-nums"
       >{{ result.value }}</span
     >
-    <span class="block h-1.5 w-14 shrink-0 overflow-hidden rounded-full bg-track"
+    <span class="block h-1.5 w-14 shrink-0 overflow-hidden rounded-full bg-track max-[760px]:hidden"
       ><span
         class="block h-full origin-left rounded-full bg-primary group-data-seen/drawing:animate-grow-x group-data-seen/drawing:[animation-delay:calc(var(--goal-step)*80ms+380ms)] group-data-waiting/drawing:scale-x-0"
         [style.--goal-step]="$index"

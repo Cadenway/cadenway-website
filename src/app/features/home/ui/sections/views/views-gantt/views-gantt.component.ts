@@ -42,8 +42,9 @@ import {
  * The bars and the lines grow each time the drawing goes from hidden to shown, so when its view is
  * chosen: an animation starts when its element is displayed, and no script is needed.
  *
- * Below 760 px, where the caller shows a part of the window only, the time scale is scrolled to the
- * start of November, so this part holds the names and the first bars.
+ * Below 760 px, where the caller shows a part of the window only, the column of names is narrower,
+ * without the codes and the durations, and the time scale is scrolled to the start of November, so
+ * this part holds the names, the current day and the first bars.
  */
 @Component({
   selector: 'cw-home-views-gantt',
@@ -61,7 +62,7 @@ import {
     }),
   ],
   host: {
-    class: 'block size-full',
+    class: 'block size-full [--gantt-names:288px] max-[760px]:[--gantt-names:176px]',
     '[style.--gantt-scroll.px]': 'narrowScroll',
   },
   templateUrl: './views-gantt.component.html',

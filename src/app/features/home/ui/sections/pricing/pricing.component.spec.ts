@@ -37,5 +37,8 @@ describe('HomePricing', () => {
         (element: Element) => element.tagName,
       ),
     ).toEqual(['CW-HOME-PRICING-PLANS', 'CW-HOME-PRICING-COMPARISON']);
+    expect(
+      host.querySelector('cw-home-pricing-plans')?.nextElementSibling?.textContent.trim(),
+    ).toBe('Prices exclude tax.');
   });
 });

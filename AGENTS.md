@@ -44,7 +44,7 @@ active Stripe prices by Billing; the catalog's amounts are examples.
 
 ## Architectural ownership
 
-- `src/app/features/home/`: the public home page, its sections and newsletter form.
+- `src/app/features/home/`: the public home page and its sections.
 - `src/app/features/legal/`: privacy, terms, help and the contact form.
 - `src/app/features/not-found/`: the page shown for an address the site does not serve.
 - `src/app/core/`: application-wide infrastructure. `layouts/` composes shells and `shared/`
@@ -56,7 +56,7 @@ active Stripe prices by Billing; the catalog's amounts are examples.
 
 ## Boundaries (hard rules)
 
-- No session, no private API route. Only the public newsletter and contact form routes are called.
+- No session, no private API route. Only the public contact form route is called.
 - Nothing here links to private data; "Se connecter" and "Démarrer" go to the webapp.
 - No local design system; no second component library.
 - `docs/maquette/` is a read-only reference.

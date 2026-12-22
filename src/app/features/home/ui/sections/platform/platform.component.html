@@ -16,7 +16,7 @@
       </cw-home-section-heading>
     }
     <cw-home-card-grid role="group" aria-labelledby="home-platform-heading">
-      <div class="group/drawing min-[760px]:col-span-3" cwInView>
+      <div class="group/drawing min-[760px]:col-span-6 min-[900px]:col-span-3" cwInView>
         @defer (hydrate never) {
           <cw-home-detail-card>
             <cw-home-drawing
@@ -35,7 +35,7 @@
           </cw-home-detail-card>
         }
       </div>
-      <div class="group/drawing min-[760px]:col-span-3" cwInView>
+      <div class="group/drawing min-[760px]:col-span-6 min-[900px]:col-span-3" cwInView>
         @defer (hydrate never) {
           <cw-home-detail-card>
             <cw-home-drawing drawing [width]="512" [height]="276" [narrowWidth]="356"
@@ -90,7 +90,12 @@
       <div class="group/drawing min-[760px]:col-span-3" cwInView>
         @defer (hydrate never) {
           <cw-home-detail-card>
-            <cw-home-drawing drawing [width]="460" [height]="302" [narrowWidth]="356"
+            <cw-home-drawing
+              drawing
+              class="min-[760px]:max-[900px]:*:[--drawing-fit:var(--drawing-narrow)]"
+              [width]="460"
+              [height]="302"
+              [narrowWidth]="356"
               ><cw-home-automation-rules
             /></cw-home-drawing>
             <h3 i18n="@@home.platform.rules.title">Rules for repeated steps</h3>
@@ -124,7 +129,7 @@
           ><ng-icon
             name="phosphorArrowRightBold"
             size="14px"
-            class="text-primary transition-transform duration-250 ease-snap group-hover/link:translate-x-0.75 motion-reduce:transition-none"
+            class="shrink-0 text-primary transition-transform duration-250 ease-snap group-hover/link:translate-x-0.75 motion-reduce:transition-none"
             aria-hidden="true"
         /></a>
       </p>

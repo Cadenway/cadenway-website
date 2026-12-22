@@ -11,14 +11,14 @@ The home page follows `Vitrine.dc.html` of the mockup (`docs/maquette/source/`, 
 | # | Section (anchor) | Behavior |
 | --- | --- | --- |
 | 1 | Header | Sticky, blurred canvas. Links Product (`views`, `task`, `platform`), Onboarding (`onboarding`), Desktop app (`download`, `import`, `templates`), Pricing (`security`, `pricing`), FAQ (`faq`, `news`) with scroll-spy; Sign in; Download, which leads to `download`; menu button below 1,000 px |
-| 2 | Hero (`top`) | A pill that leads to Import, heading, lede, the download button named after the visitor's system, Start in the browser (sign-up), the free limit. Below, the sprint board of the sample team, tilted in perspective from 760 px, where one card moves from In progress to In review once |
-| 3 | Views (`views`) | One large application window; the tabs Development, Product and Team lead show the board, the Gantt and the team dashboard; arrow keys move between tabs |
+| 2 | Hero (`top`) | A pill that leads to Import, heading, lede, the download button named after the visitor's system, Start in the browser (sign-up), the free limit. Below, the sprint board of the sample team at rest, tilted in perspective from 760 px and straightened by the scroll |
+| 3 | Views (`views`) | One large application window; the tabs Development, Product and Team lead show the board, where one card moves from In progress to In review once, the Gantt and the team dashboard; arrow keys move between tabs |
 | 4 | Task (`task`) | One task from To do to Done while its branch, pull request and checks advance. On a large screen the panel stays in place and follows the scroll; elsewhere, and under reduced motion or a larger text size, the steps are buttons |
 | 5 | Platform (`platform`) | Seven cards, one drawn detail each: dependencies, goals, mentions, workload, column limit, automation rules, documents; a link to the comparison |
 | 6 | Onboarding (`onboarding`) | A project's onboarding journey, drawn as the application's checklist |
 | 7 | Download (`download`) | Three reasons for the desktop application, then macOS (Apple silicon and Intel disk images), Windows (installer, MSI) and Linux in beta (AppImage, .deb, .rpm); prerendered links to the latest GitHub release, then, once in view, the installers of the version the environment's update feed offers, with the version, its notes and checksums; the visitor's system is marked and its installer drawn solid |
 | 8 | Import (`import`) | The statuses of the old tool joined to Cadenway's, then the three steps of a move from Trello, Jira or a CSV file |
-| 9 | Templates (`templates`) | Three template cards |
+| 9 | Templates (`templates`) | Three cards, the templates the web application offers when a workspace is created: Software development, Marketing, Agency and clients |
 | 10 | Trust (`security`) | Four columns: hosting, export, enforced two-step sign-in, SAML SSO and audit log |
 | 11 | Pricing (`pricing`, comparison `compare`) | Monthly or yearly (2 months free), plans Free, Team and Enterprise in three separate cards (Team outlined in the primary color, no badge), a seat calculator on Team, then a table comparing Cadenway with Linear and ClickUp: like-for-like rows without group headers, Cadenway values from the plan catalog, competitor values from their public pages, whose addresses and reading date stay in the constants |
 | 12 | FAQ (`faq`) | One centred column; every answer open in the prerendered page, then, once hydrated, the first answer open plus any answer in view or named by the address |

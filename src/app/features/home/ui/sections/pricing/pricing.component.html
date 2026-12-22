@@ -20,6 +20,12 @@
     }
     @defer (hydrate on interaction) {
       <cw-home-pricing-plans />
+      <p
+        class="mt-5 text-center text-[13.5px] leading-5 text-muted-foreground"
+        i18n="@@home.pricing.tax"
+      >
+        Prices exclude tax.
+      </p>
     }
     @defer (hydrate on viewport) {
       <cw-home-pricing-comparison />

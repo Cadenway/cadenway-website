@@ -43,8 +43,8 @@ import {
  * of the viewport carries `aria-current="location"` (scroll-spy), observed again after each
  * navigation.
  *
- * Below 1000 px the section links give way to a menu; Sign in leaves the row below 760 px and
- * Download below 384 px, and the menu holds both. At the larger text sizes of the accessibility
+ * Below 62.5rem the section links give way to a menu; Sign in leaves the row below 760 px and
+ * Download below 24rem, and the menu holds both. At the larger text sizes of the accessibility
  * settings the menu and the Download link switch at wider viewports (`site-header-nav`,
  * `site-header-menu` and `site-header-cta` in `src/styles.css`).
  *
@@ -229,7 +229,7 @@ export class SiteHeader {
     afterNextRender(() => {
       const view: Window | null = this.browser.window;
       if (!view) return;
-      const wide: MediaQueryList | null = this.browser.mediaQuery('(min-width: 1000px)');
+      const wide: MediaQueryList | null = this.browser.mediaQuery('(min-width: 62.5rem)');
       const details: HTMLDetailsElement | undefined = this.menu()?.nativeElement;
       if (details?.open && wide?.matches) details.open = false;
       else if (details?.open) this.syncMenu(true);
@@ -277,9 +277,9 @@ export class SiteHeader {
    *
    * @description
    * Closes the menu, which releases the scroll lock, when its button stops being displayed. The
-   * styles hide it from 1000 px, and from wider viewports at the larger text sizes
+   * styles hide it from 62.5rem, and from wider viewports at the larger text sizes
    * (`site-header-menu` in `src/styles.css`), so a resize or a text size change can hide an open
-   * menu without crossing the `(min-width: 1000px)` query. A browser without `ResizeObserver` keeps
+   * menu without crossing the `(min-width: 62.5rem)` query. A browser without `ResizeObserver` keeps
    * the query alone.
    *
    * @param {Window} view - The browser window.

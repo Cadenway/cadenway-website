@@ -1,6 +1,6 @@
 import { Component } from '@angular/core';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
 
 import { HomeCardGrid } from './card-grid.component';
 
@@ -12,7 +12,10 @@ import { HomeCardGrid } from './card-grid.component';
  */
 @Component({
   imports: [HomeCardGrid],
-  template: '<cw-home-card-grid role="list"><div role="listitem"></div></cw-home-card-grid>',
+  template: `<cw-home-card-grid role="list">
+    <div role="listitem"></div>
+    <div role="listitem"><a href="/signup">Start</a></div>
+  </cw-home-card-grid>`,
 })
 class Host {}
 
@@ -90,5 +93,27 @@ describe('HomeCardGrid', () => {
     resize?.();
     await fixture.whenStable();
     expect(row.hasAttribute('tabindex')).toBe(false);
+  });
+
+  it('brings the whole card of a focused link into view while the row scrolls', async () => {
+    const fixture: ComponentFixture<Host> = TestBed.createComponent(Host);
+    await fixture.whenStable();
+    const row: HTMLElement = (fixture.nativeElement as HTMLElement)
+      .firstElementChild as HTMLElement;
+    const card: Element = row.children[1];
+    const scrollIntoView: Mock<Element['scrollIntoView']> = vi.fn<Element['scrollIntoView']>();
+    card.scrollIntoView = scrollIntoView;
+    const focus: () => void = (): void => {
+      card.firstElementChild?.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+    };
+
+    focus();
+    expect(scrollIntoView).not.toHaveBeenCalled();
+
+    vi.spyOn(row, 'clientWidth', 'get').mockReturnValue(390);
+    vi.spyOn(row, 'scrollWidth', 'get').mockReturnValue(900);
+    resize?.();
+    focus();
+    expect(scrollIntoView).toHaveBeenCalledExactlyOnceWith({ block: 'nearest', inline: 'start' });
   });
 });
