@@ -84,6 +84,60 @@ test('the arrow keys, Home and End move between the roles and keep the focus', a
   }
 });
 
+test('Tab goes from the role just picked to the picture it shows', async ({ page }) => {
+  await page.goto('./');
+  await page.waitForLoadState('networkidle');
+  const section = page.locator('section#views');
+  await section.getByRole('tab').first().focus();
+
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('Tab');
+  await expect(section.getByRole('tabpanel', { name: 'Product' })).toBeFocused();
+
+  await page.keyboard.press('Shift+Tab');
+  await expect(section.getByRole('tab', { name: 'Product' })).toBeFocused();
+});
+
+test('the roles stand below the window', async ({ page }) => {
+  await page.goto('./');
+  const section = page.locator('section#views');
+  const picture = await section.getByRole('tabpanel').boundingBox();
+  const roles = await section.getByRole('tablist').boundingBox();
+
+  expect(roles?.y ?? 0).toBeGreaterThan((picture?.y ?? 0) + (picture?.height ?? Infinity));
+});
+
+test.describe('with motion', () => {
+  test.use({ reducedMotion: 'no-preference' });
+
+  test('the card of the board changes column once, not each time the board comes back', async ({
+    page,
+  }) => {
+    await page.goto('./');
+    await page.waitForLoadState('networkidle');
+    const section = page.locator('section#views');
+    await section.getByRole('tab').first().scrollIntoViewIfNeeded();
+    await expect(section.locator('[data-seen]')).toBeAttached();
+    const card = section.locator('.group-data-seen\\/drawing\\:animate-board-drag');
+    const moves = (): Promise<string[]> =>
+      card.evaluate((element: Element) =>
+        element.getAnimations().map((animation: Animation) => animation.playState),
+      );
+    expect(await moves()).toEqual(['running']);
+    await card.evaluate((element: Element) => {
+      for (const animation of element.getAnimations()) animation.finish();
+    });
+    expect(await moves()).toEqual(['finished']);
+
+    await section.getByRole('tab', { name: 'Product' }).click();
+    await expectView(page, 1);
+    await section.getByRole('tab', { name: 'Development' }).click();
+    await expectView(page, 0);
+
+    expect(await moves()).toEqual(['finished']);
+  });
+});
+
 test('a click on a role before the scripts run is replayed once', async ({ page }) => {
   await expectClickBeforeScriptsReplayed(page, {
     path: './',

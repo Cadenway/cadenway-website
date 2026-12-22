@@ -2,9 +2,9 @@
  * Constant ARRIVAL_HOLD_MS
  *
  * @description
- * How long the page holds its target after a navigation, in milliseconds: enough for the deferred
- * drawings to load and render, short enough not to hold back a visitor whose scrolling sends none
- * of the events of `ARRIVAL_RELEASE_EVENTS`.
+ * How long the page has to keep its height, with nothing left to load, before an arrival ends, in
+ * milliseconds: enough for the next deferred drawing to start loading and to render, short enough
+ * not to hold back a visitor whose scrolling sends none of the events of `ARRIVAL_RELEASE_EVENTS`.
  *
  * @type {number}
  */

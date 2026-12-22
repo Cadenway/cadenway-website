@@ -207,6 +207,26 @@ describe('HomeFaqAccordion', () => {
     },
   );
 
+  it('opens again the answers a visitor who comes back had left open', async () => {
+    TestBed.configureTestingModule({
+      providers: [
+        {
+          provide: Router,
+          useValue: { lastSuccessfulNavigation: signal({ previousNavigation: {} }) },
+        },
+      ],
+    });
+    const first: ComponentFixture<HomeFaqAccordion> = await accordionIn();
+    trigger(items(first)[4] ?? document.body).click();
+    await first.whenStable();
+    first.destroy();
+
+    const second: ComponentFixture<HomeFaqAccordion> = TestBed.createComponent(HomeFaqAccordion);
+    await settled(second);
+
+    expect(openIndexes(second)).toEqual([4]);
+  });
+
   it('opens one answer at a time and closes it on a second click', async () => {
     vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue(
       new DOMRect(0, window.innerHeight, 100, 100),

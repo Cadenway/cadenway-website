@@ -411,3 +411,15 @@ test('a click on Monthly before the plans hydrate is replayed once', async ({ pa
     value: 'true',
   });
 });
+
+test('a tap on "Show all 11 criteria" before the comparison hydrates is replayed once', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expectClickReplayedOnHydration(page, {
+    path: './#compare',
+    control: '#compare button[aria-expanded]',
+    attribute: 'aria-expanded',
+    value: 'true',
+  });
+});

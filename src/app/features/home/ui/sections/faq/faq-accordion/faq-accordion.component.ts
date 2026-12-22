@@ -25,6 +25,7 @@ import {
   PLAN_CATALOG,
   type PlanPrice,
 } from '../../../../constants/plan-catalog/plan-catalog.constants';
+import { UnfoldedParts } from '../../../../state/unfolded-parts/unfolded-parts.service';
 import { HOME_FAQ_ENTRIES, type HomeFaqEntryId } from './faq-accordion.constants';
 
 /**
@@ -63,8 +64,9 @@ const SCROLL_SETTLE_MS: number = 150;
  * that moment keeps the state they chose.
  *
  * A page the router renders in the browser, after another page of the site, has none of these
- * needs: it starts with the first answer and the one the address names, which also keeps the height
- * of the page a visitor comes back to with a history step.
+ * needs. It starts with the answers that were open when the visitor left it (`UnfoldedParts`), which
+ * keeps the height of the page a history step returns to, or with the first one on a first visit,
+ * and opens the one the address names.
  *
  * From then on one question is open at a time: opening a question closes the others, and a second
  * click closes it. The brick keeps a closed answer `hidden="until-found"` where the browser
@@ -177,22 +179,27 @@ export class HomeFaqAccordion {
     !inject(Router).lastSuccessfulNavigation()?.previousNavigation;
 
   /**
+   * Property unfolded
+   *
+   * @description
+   * What the visitor had unfolded when they left the page.
+   *
+   * @type {UnfoldedParts}
+   * @readonly
+   */
+  private readonly unfolded: UnfoldedParts = inject(UnfoldedParts);
+
+  /**
    * Property openEntries
    *
    * @description
-   * The open questions: all of them in the prerendered page, or the ones a page rendered in the
-   * browser starts with, then at most the ones the visitor may be reading, then the single question
-   * the visitor opened.
+   * The open questions: the ones the page starts with, then at most the ones the visitor may be
+   * reading, then the single question the visitor opened.
    *
    * @type {WritableSignal<string[]>}
    * @readonly
    */
-  protected readonly openEntries: WritableSignal<string[]> = signal<string[]>(
-    HOME_FAQ_ENTRIES.filter(
-      (entry: HomeFaqEntryId, index: number) =>
-        this.prerendered || index === 0 || entry === this.named(),
-    ),
-  );
+  protected readonly openEntries: WritableSignal<string[]> = signal<string[]>(this.opening());
 
   /**
    * Property accordion
@@ -299,8 +306,9 @@ export class HomeFaqAccordion {
    * Constructor
    *
    * @description
-   * Closes the answers the visitor is not reading once the scroll position settles after the
-   * first render in the browser; the server render keeps them all open.
+   * Closes the answers of the prerendered page the visitor is not reading once the scroll position
+   * settles after the first render in the browser; the server render keeps them all open. When the
+   * page closes, the open answers are kept for the visitor's return.
    *
    * @constructor
    */
@@ -315,7 +323,10 @@ export class HomeFaqAccordion {
       destroyRef.onDestroy(() => {
         element.removeEventListener('beforematch', flagSearchReveal, { capture: true });
       });
-      this.collapseOnceSettled(null);
+      if (this.prerendered) this.collapseOnceSettled(null);
+    });
+    destroyRef.onDestroy(() => {
+      this.unfolded.answers.set(this.openEntries());
     });
   }
   // #endregion
@@ -403,6 +414,23 @@ export class HomeFaqAccordion {
           entry === named ||
           !this.isBelowViewport(entry, window.innerHeight),
       ),
+    );
+  }
+
+  /**
+   * Method opening
+   *
+   * @description
+   * Reads the questions the page starts with: all of them when it is prerendered, otherwise the
+   * ones the visitor left open, or the first one on a first visit, and the one the address names.
+   *
+   * @returns {HomeFaqEntryId[]} The questions, in page order.
+   */
+  private opening(): HomeFaqEntryId[] {
+    const left: readonly string[] = this.unfolded.answers() ?? HOME_FAQ_ENTRIES.slice(0, 1);
+    const named: string | undefined = this.named();
+    return HOME_FAQ_ENTRIES.filter(
+      (entry: HomeFaqEntryId) => this.prerendered || entry === named || left.includes(entry),
     );
   }
 

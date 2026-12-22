@@ -62,8 +62,9 @@ The page follows the order of the `cw-website-sections` skill. Every section obe
   `animation-timeline: view()` is supported and motion is allowed, and only move content, never
   changing its opacity. A drawing plays its animation once, when the `cwInView` directive sees it
   enter the viewport, for less than five seconds, and ends on its resting state; under reduced
-  motion it stands at rest from the start. The hero heading is the largest contentful paint and has
-  no entrance animation.
+  motion it stands at rest from the start. In the views section the Gantt chart and the dashboard
+  draw themselves each time their role is picked, and the board's card changes column only once. The
+  hero heading is the largest contentful paint and has no entrance animation.
 - **One `h2`** per section, i18n ids `@@home.<section>.<key>`.
 - **Runtime data.** The Download section is the only one that reads data at run time: its
   heading, intro, cards and button labels are prerendered, with every button linked to the latest
@@ -74,11 +75,13 @@ The page follows the order of the `cw-website-sections` skill. Every section obe
   in the browser (back from Help) would otherwise create the block on idle and read the feed for a
   visitor who never scrolls to it. Its placeholder keeps the height of the block meanwhile.
 - **Arrival.** A page the router renders in the browser grows for a moment, while its deferred
-  drawings render. `ArrivalScroll`, a host directive of the page, holds the section or the position
-  the visitor came for until the page is complete or the visitor scrolls, clicks or types. A
-  section drawn after the router looked for it (`#compare`) takes the focus as it appears.
-  The questions then start with the first answer open, as they stood, so the page has the same height
-  when the visitor comes back.
+  drawings load and render. `ArrivalScroll`, a host directive of the page, holds the section or the
+  position the visitor came for until nothing is left to load and the page has stopped growing, or
+  until the visitor scrolls, clicks or types. A section drawn after the router looked for it
+  (`#compare`) takes the focus as it appears, however late the network brings it. What the visitor
+  unfolded must not change the height of the page they come back to: `UnfoldedParts`
+  (`state/unfolded-parts`) keeps the open questions and the unfolded comparison while they visit
+  another page.
 
 ## Invariants
 

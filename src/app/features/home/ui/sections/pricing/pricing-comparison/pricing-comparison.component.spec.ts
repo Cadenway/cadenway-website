@@ -244,4 +244,20 @@ describe('HomePricingComparison', () => {
 
     expect(scroll).toHaveBeenCalledExactlyOnceWith({ top: -450, behavior: 'instant' });
   });
+
+  it('stays unfolded for a visitor who comes back from another page of the site', async () => {
+    vi.spyOn(window, 'scrollBy').mockReturnValue();
+    const first: ComponentFixture<HomePricingComparison> = await fixtureIn();
+    (first.nativeElement as HTMLElement).querySelector('button')?.click();
+    await first.whenStable();
+    first.destroy();
+
+    const second: ComponentFixture<HomePricingComparison> =
+      TestBed.createComponent(HomePricingComparison);
+    await second.whenStable();
+    const host: HTMLElement = second.nativeElement as HTMLElement;
+
+    expect(host.querySelector('button')?.getAttribute('aria-expanded')).toBe('true');
+    expect(host.querySelector('tbody > tr.max-\\[759px\\]\\:hidden')).toBeNull();
+  });
 });

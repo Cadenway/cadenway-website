@@ -1,11 +1,39 @@
 import { expect, type Page, test } from '@playwright/test';
 
 import { answerNoDesktopUpdate } from './desktop-feed';
+import { holdComponentChunk, holdScripts } from './hydration';
 
 const SIZES = [
   { name: 'on a desktop', viewport: { width: 1440, height: 900 }, touch: false },
   { name: 'on a phone', viewport: { width: 390, height: 844 }, touch: true },
 ] as const;
+
+/**
+ * Function pageStill
+ *
+ * @description
+ * Waits until the page has kept the same height and scroll position for thirty frames.
+ *
+ * @param {Page} page - The Playwright page.
+ * @returns {Promise<void>} Resolves once the page is still.
+ */
+async function pageStill(page: Page): Promise<void> {
+  await page.waitForFunction(
+    () =>
+      new Promise<boolean>((done) => {
+        let last = '';
+        let still = 0;
+        const frame = (): void => {
+          const now = `${String(document.documentElement.scrollHeight)}:${String(window.scrollY)}`;
+          still = now === last ? still + 1 : 0;
+          last = now;
+          if (still >= 30) done(true);
+          else requestAnimationFrame(frame);
+        };
+        frame();
+      }),
+  );
+}
 
 /**
  * Function pageComplete
@@ -22,21 +50,7 @@ async function pageComplete(page: Page): Promise<void> {
   for (const drawn of ['#views cw-home-drawing', '#task cw-home-task-panel', '#compare table']) {
     await expect(page.locator(drawn).first()).toBeAttached();
   }
-  await page.waitForFunction(
-    () =>
-      new Promise<boolean>((done) => {
-        let last = '';
-        let still = 0;
-        const frame = (): void => {
-          const now = `${String(document.documentElement.scrollHeight)}:${String(window.scrollY)}`;
-          still = now === last ? still + 1 : 0;
-          last = now;
-          if (still >= 30) done(true);
-          else requestAnimationFrame(frame);
-        };
-        frame();
-      }),
-  );
+  await pageStill(page);
 }
 
 /**
@@ -107,6 +121,59 @@ async function swipeDown(page: Page, x: number): Promise<void> {
 }
 
 /**
+ * Function shortenArrival
+ *
+ * @description
+ * Cuts to half a second the time the page has to keep its height before an arrival ends
+ * (`ARRIVAL_HOLD_MS`, 5 s), so that it is long over when a test lets a held drawing through.
+ *
+ * @param {Page} page - The Playwright page, before it navigates.
+ * @returns {Promise<void>} Resolves once the script is in place.
+ */
+async function shortenArrival(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    const schedule = window.setTimeout.bind(window);
+    window.setTimeout = ((handler: () => void, delay?: number) =>
+      schedule(handler, delay === 5_000 ? 500 : delay)) as typeof window.setTimeout;
+  });
+}
+
+/**
+ * Function outlastArrival
+ *
+ * @description
+ * On a page whose arrival `shortenArrival` cut short, waits until the page is still, then for three
+ * times that delay.
+ *
+ * @param {Page} page - The Playwright page, one of whose drawings is held.
+ * @returns {Promise<void>} Resolves once an arrival that ignores the held drawing is over.
+ */
+async function outlastArrival(page: Page): Promise<void> {
+  await pageStill(page);
+  await page.waitForTimeout(1_500);
+}
+
+/**
+ * Function openHelp
+ *
+ * @description
+ * Goes to the help page by the link of the footer, clicked from script so that reaching for it does
+ * not move the page first.
+ *
+ * @param {Page} page - The Playwright page, on the home page.
+ * @returns {Promise<void>} Resolves once there.
+ */
+async function openHelp(page: Page): Promise<void> {
+  await page
+    .getByRole('contentinfo')
+    .getByRole('link', { name: 'Help', exact: true })
+    .evaluate((link: HTMLElement) => {
+      link.click();
+    });
+  await expect(page).toHaveURL(/\/en\/help$/u);
+}
+
+/**
  * Function followSectionLink
  *
  * @description
@@ -173,6 +240,27 @@ for (const { name, viewport, touch } of SIZES) {
       await expect(page.locator('#compare')).toBeFocused();
     });
 
+    test('the Comparison link still leads to a table the network brings long after the page', async ({
+      page,
+    }) => {
+      await shortenArrival(page);
+      await page.goto('./help');
+      await page.waitForLoadState('networkidle');
+      const table = await holdComponentChunk(page, 'cw-home-pricing-comparison');
+
+      await followSectionLink(page, 'footer', 'Comparison');
+      await expect(page.locator('#task cw-home-task-panel').first()).toBeAttached();
+      await table.requested;
+      await outlastArrival(page);
+      await expect(page.locator('#compare')).toHaveCount(0);
+      table.release();
+
+      await expect(page.locator('#compare')).toBeFocused();
+      await expect
+        .poll(async () => Math.abs(await sectionTop(page, 'compare')))
+        .toBeLessThanOrEqual(1);
+    });
+
     test('going back from the help page returns to the position the visitor left', async ({
       page,
     }) => {
@@ -183,14 +271,7 @@ for (const { name, viewport, touch } of SIZES) {
       });
       await pageComplete(page);
       const left: number = await page.evaluate(() => window.scrollY);
-      // Clicked from script, so that reaching for the link does not move the page first.
-      await page
-        .getByRole('contentinfo')
-        .getByRole('link', { name: 'Help', exact: true })
-        .evaluate((link: HTMLElement) => {
-          link.click();
-        });
-      await expect(page).toHaveURL(/\/en\/help$/u);
+      await openHelp(page);
       await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
 
       await page.goBack();
@@ -198,6 +279,90 @@ for (const { name, viewport, touch } of SIZES) {
       await expect(page).toHaveURL(/\/en\/$/u);
       await pageComplete(page);
       expect(Math.abs((await page.evaluate(() => window.scrollY)) - left)).toBeLessThanOrEqual(1);
+    });
+
+    test('going back waits for the drawings above the position, however slow the network', async ({
+      page,
+    }) => {
+      await shortenArrival(page);
+      await page.goto('./');
+      await page.waitForLoadState('networkidle');
+      await page.locator('#onboarding').evaluate((section: Element) => {
+        section.scrollIntoView({ behavior: 'instant' });
+      });
+      await pageComplete(page);
+      const left: number = await page.evaluate(() => window.scrollY);
+      await openHelp(page);
+      const scripts = await holdScripts(page);
+
+      await page.goBack();
+      await expect.poll(() => scripts.held()).toBeGreaterThan(0);
+      // Without its drawings the page is already tall enough for the position, where another section
+      // stands meanwhile.
+      await outlastArrival(page);
+      expect(Math.abs((await page.evaluate(() => window.scrollY)) - left)).toBeLessThanOrEqual(1);
+      scripts.release();
+
+      await pageComplete(page);
+      expect(Math.abs(await sectionTop(page, 'onboarding'))).toBeLessThanOrEqual(1);
+    });
+
+    test('a second step back, on a page still being drawn, leads to its own position', async ({
+      page,
+    }) => {
+      await page.goto('./');
+      await page.waitForLoadState('networkidle');
+      await page.locator('#download').evaluate((section: Element) => {
+        section.scrollIntoView({ behavior: 'instant' });
+      });
+      await pageComplete(page);
+      const left: number = await page.evaluate(() => window.scrollY);
+      await followSectionLink(page, 'header', 'FAQ');
+      await expect(page).toHaveURL(/\/en\/#faq$/u);
+      await expect.poll(async () => Math.abs(await sectionTop(page, 'faq'))).toBeLessThan(2);
+      await openHelp(page);
+      const panel = await holdComponentChunk(page, 'cw-home-task-panel');
+
+      await page.goBack();
+      await expect(page).toHaveURL(/\/en\/#faq$/u);
+      await panel.requested;
+      await pageStill(page);
+      await page.goBack();
+      await expect(page).toHaveURL(/\/en\/$/u);
+      await pageStill(page);
+      panel.release();
+
+      await pageComplete(page);
+      expect(Math.abs((await page.evaluate(() => window.scrollY)) - left)).toBeLessThanOrEqual(1);
+    });
+
+    test('going back finds the questions and the comparison as the visitor left them, and the same position', async ({
+      page,
+    }) => {
+      await page.goto('./');
+      await page.waitForLoadState('networkidle');
+      const last = page.locator('#compare tbody > tr').last();
+      if (touch) {
+        await page.getByRole('button', { name: 'Show all 11 criteria' }).click();
+      }
+      await expect(last).toBeVisible();
+      const question = page.locator('#faq button[aria-expanded]').nth(3);
+      await question.click();
+      await expect(question).toHaveAttribute('aria-expanded', 'true');
+      await page.locator('#news').evaluate((section: Element) => {
+        section.scrollIntoView({ behavior: 'instant' });
+      });
+      await pageComplete(page);
+      const left: number = await sectionTop(page, 'news');
+      await openHelp(page);
+
+      await page.goBack();
+
+      await expect(page).toHaveURL(/\/en\/$/u);
+      await pageComplete(page);
+      await expect(last).toBeVisible();
+      await expect(question).toHaveAttribute('aria-expanded', 'true');
+      expect(Math.abs((await sectionTop(page, 'news')) - left)).toBeLessThanOrEqual(1);
     });
 
     test('going back from a link of the footer returns to the footer', async ({ page }) => {
@@ -267,6 +432,32 @@ for (const { name, viewport, touch } of SIZES) {
 
     test.describe('with reduced motion', () => {
       test.use({ reducedMotion: 'reduce' });
+
+      test('every link to a section shows its title, below the header', async ({ page }) => {
+        await page.goto('./');
+        await page.waitForLoadState('networkidle');
+        const links = page.locator('a[href*="/en/#"], a[href^="#"]');
+        const anchors: string[] = await links.evaluateAll((all: Element[]) => [
+          ...new Set(all.map((link: Element) => (link as HTMLAnchorElement).hash.slice(1))),
+        ]);
+        expect(anchors).toEqual(expect.arrayContaining(['views', 'pricing', 'compare', 'news']));
+
+        for (const anchor of anchors.filter((id: string) => id !== 'main')) {
+          await test.step(anchor, async () => {
+            await links.evaluateAll((all: Element[], id: string) => {
+              window.scrollTo(0, 0);
+              const link = all.find(
+                (each: Element) => (each as HTMLAnchorElement).hash === `#${id}`,
+              );
+              (link as HTMLAnchorElement).click();
+            }, anchor);
+            await expect.poll(() => sectionTop(page, anchor)).toBeLessThanOrEqual(1);
+            const title = await page.locator(`#${anchor}`).locator('h2, h3').first().boundingBox();
+            const header = await page.getByRole('banner').boundingBox();
+            expect(title?.y ?? 0).toBeGreaterThanOrEqual(header?.height ?? Infinity);
+          });
+        }
+      });
 
       test('going back after the comparison link returns to that link', async ({ page }) => {
         await page.goto('./');

@@ -22,12 +22,15 @@ import {
  * @description
  * Views section of the home page (`#views`): one window of the application that shows the same
  * sprint on the board, on the Gantt chart or on the team dashboard, and below it one tab per role
- * to switch between them.
+ * to switch between them. The tabs come first in the page, so that the panel follows the tab that
+ * controls it for the keyboard and for screen readers.
  *
  * The three pictures are prerendered in a `@defer (hydrate never)` block and cost no script: the
  * panel carries the selected view in `data-view`, outside the block, and CSS shows the picture of
  * that view. The tabs stay outside any block, so they answer as soon as the page hydrates. A
- * picture fades in when it is shown and plays its short animation again.
+ * picture fades in when it is shown. The Gantt chart and the dashboard draw themselves again each
+ * time; the board stays laid out, only invisible, under them, since hiding it with `display: none`
+ * would start the move of its card over: the card changes column once and stays there.
  *
  * Below 760 px the window is cropped to the part right of the sidebar. The board and the Gantt
  * chart run past it and fade out on the right; the dashboard is laid out for that width.

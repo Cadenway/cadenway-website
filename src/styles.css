@@ -375,8 +375,9 @@ body {
  * Animations of the drawn screens. `InView` sets `data-waiting` then `data-seen` on an ancestor marked
  * `group/drawing`; the drawings read them with `group-data-waiting/drawing:` and
  * `group-data-seen/drawing:`. Each one plays once, ends on the drawing's resting state and lasts less
- * than five seconds, so none needs a pause control (WCAG 2.2.2). `InView` sets nothing when motion is
- * to be reduced.
+ * than five seconds, so none needs a pause control (WCAG 2.2.2). One inside an element that a control
+ * hides with `display: none` plays again when the element comes back, as the Gantt chart and the
+ * dashboard of the views section do. `InView` sets nothing when motion is to be reduced.
  */
 @theme {
   --animate-grow-x: grow-x 0.8s var(--ease-snap) both;

@@ -5,7 +5,6 @@ import {
   inject,
   Injector,
   LOCALE_ID,
-  signal,
   viewChild,
   type Signal,
   type WritableSignal,
@@ -16,6 +15,7 @@ import { NgIcon, provideIcons } from '@ng-icons/core';
 import { phosphorCheckBold, phosphorMinusBold, phosphorXBold } from '@ng-icons/phosphor-icons/bold';
 
 import { BrowserEnvironment } from '@core/browser';
+import { UnfoldedParts } from '../../../../state/unfolded-parts/unfolded-parts.service';
 import {
   formatCount,
   formatRatio,
@@ -318,12 +318,12 @@ export class HomePricingComparison {
    * Property expanded
    *
    * @description
-   * Whether a phone shows every row.
+   * Whether a phone shows every row, kept while the visitor reads another page of the site.
    *
    * @type {WritableSignal<boolean>}
    * @readonly
    */
-  protected readonly expanded: WritableSignal<boolean> = signal<boolean>(false);
+  protected readonly expanded: WritableSignal<boolean> = inject(UnfoldedParts).comparison;
   // #endregion
 
   // #region Methods

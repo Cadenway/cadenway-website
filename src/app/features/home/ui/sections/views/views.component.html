@@ -16,42 +16,46 @@
         </p>
       </cw-home-section-heading>
     }
-    <div
-      [id]="panelId"
-      role="tabpanel"
-      tabindex="0"
-      class="group/views relative mt-10 rounded-[10px] outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4 focus-visible:ring-offset-canvas min-[760px]:mt-16 min-[1040px]:rounded-[13px]"
-      [attr.aria-labelledby]="labelId()"
-      [attr.data-view]="selected()"
-    >
-      <p class="sr-only">{{ picture() }}</p>
+    <!-- The tabs stand below the window but come first in the page, so that Tab and a screen reader
+         go from a role to the picture it has just changed. -->
+    <div class="flex flex-col">
+      <cw-home-views-tabs class="order-last" [panelId]="panelId" [(selected)]="selected" />
       <div
-        class="site-window group/drawing overflow-hidden rounded-[inherit] border-y border-border bg-canvas shadow-[0_1px_2px_var(--shadow-contact),0_50px_100px_-50px_var(--shadow-ambient)] [mask-image:linear-gradient(to_right,black_82%,transparent)] group-data-[view=dashboard]/views:[mask-image:none] min-[760px]:border-x min-[760px]:[mask-image:none] dark:shadow-[0_0_0_1px_color-mix(in_oklab,var(--foreground)_14%,transparent),0_50px_100px_-50px_var(--shadow-ambient)]"
-        cwInView
+        [id]="panelId"
+        role="tabpanel"
+        tabindex="0"
+        class="group/views relative mt-10 rounded-[10px] outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4 focus-visible:ring-offset-canvas min-[760px]:mt-16 min-[1040px]:rounded-[13px]"
+        [attr.aria-labelledby]="labelId()"
+        [attr.data-view]="selected()"
       >
-        @defer (hydrate never) {
-          <cw-home-drawing [width]="1440" [height]="820" [narrowWidth]="560" [narrowShift]="-300">
-            <div
-              class="hidden size-full transition-opacity duration-350 group-data-[view=board]/views:block starting:opacity-0"
-            >
-              <cw-home-app-window><cw-home-sprint-board /></cw-home-app-window>
-            </div>
-            <div
-              class="hidden size-full transition-opacity duration-350 group-data-[view=gantt]/views:block starting:opacity-0"
-            >
-              <cw-home-views-gantt />
-            </div>
-            <div
-              class="hidden size-full transition-opacity duration-350 group-data-[view=dashboard]/views:block starting:opacity-0"
-            >
-              <cw-home-app-window current="dashboard"
-                ><cw-home-views-dashboard
-              /></cw-home-app-window>
-            </div>
-          </cw-home-drawing>
-        }
+        <p class="sr-only">{{ picture() }}</p>
+        <div
+          class="site-window group/drawing overflow-hidden rounded-[inherit] border-y border-border bg-canvas shadow-[0_1px_2px_var(--shadow-contact),0_50px_100px_-50px_var(--shadow-ambient)] [mask-image:linear-gradient(to_right,black_82%,transparent)] group-data-[view=dashboard]/views:[mask-image:none] min-[760px]:border-x min-[760px]:[mask-image:none] dark:shadow-[0_0_0_1px_color-mix(in_oklab,var(--foreground)_14%,transparent),0_50px_100px_-50px_var(--shadow-ambient)]"
+          cwInView
+        >
+          @defer (hydrate never) {
+            <cw-home-drawing [width]="1440" [height]="820" [narrowWidth]="560" [narrowShift]="-300">
+              <div
+                class="invisible absolute inset-0 opacity-0 transition-opacity duration-350 group-data-[view=board]/views:visible group-data-[view=board]/views:opacity-100"
+              >
+                <cw-home-app-window><cw-home-sprint-board /></cw-home-app-window>
+              </div>
+              <div
+                class="hidden size-full transition-opacity duration-350 group-data-[view=gantt]/views:block starting:opacity-0"
+              >
+                <cw-home-views-gantt />
+              </div>
+              <div
+                class="hidden size-full transition-opacity duration-350 group-data-[view=dashboard]/views:block starting:opacity-0"
+              >
+                <cw-home-app-window current="dashboard"
+                  ><cw-home-views-dashboard
+                /></cw-home-app-window>
+              </div>
+            </cw-home-drawing>
+          }
+        </div>
       </div>
     </div>
-    <cw-home-views-tabs [panelId]="panelId" [(selected)]="selected" />
   </div>
 </section>
