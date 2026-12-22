@@ -103,6 +103,19 @@ test('nginx chooses the locale of the bare root like the web application, never 
   );
 });
 
+test('nginx compresses every kind of text file the site serves, behind any proxy', () => {
+  const config = read('deploy/nginx-main.conf');
+  assert.match(config, /^ {4}gzip +on;$/mu);
+  assert.match(config, /^ {4}gzip_vary +on;$/mu, 'shared caches keep both versions apart');
+  assert.match(config, /^ {4}gzip_proxied +any;$/mu, 'Traefik adds a Via header');
+  const types = /gzip_types\s+([^;]+);/.exec(config)?.[1]?.split(/\s+/u) ?? [];
+  // nginx always compresses text/html and warns when the list repeats it.
+  assert.ok(!types.includes('text/html'));
+  for (const type of ['text/css', 'application/javascript', 'image/svg+xml', 'text/plain']) {
+    assert.ok(types.includes(type), type);
+  }
+});
+
 test('nginx swaps the local web application origin for WEBAPP_ORIGIN in every HTML page', () => {
   const config = read('deploy/nginx.conf.template');
   const search = /sub_filter '([^']+)' '\$\{WEBAPP_ORIGIN\}';/.exec(config)?.[1];
