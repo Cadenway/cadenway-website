@@ -1,0 +1,158 @@
+<span class="flex w-14 shrink-0 flex-col items-center gap-1 py-2 text-muted-foreground">
+  <span class="mb-1 flex size-9 items-center justify-center"
+    ><cw-logo variant="mark" class="size-6"
+  /></span>
+  <span class="my-1 w-6 border-t border-border"></span>
+  @for (icon of rail(); track icon) {
+    <span
+      class="relative flex size-9 shrink-0 items-center justify-center rounded-lg data-current:bg-selected data-current:text-foreground"
+      [attr.data-current]="icon.endsWith('Fill') ? '' : null"
+    >
+      <ng-icon [name]="icon" size="18px" />
+      @if (icon === 'phosphorTrayBold') {
+        <span
+          class="absolute top-0.5 right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-foreground px-1 text-[10px] leading-none font-semibold text-background"
+          >8</span
+        >
+      }
+    </span>
+  }
+  <span class="my-1 w-6 border-t border-border"></span>
+  <span
+    class="flex size-9 shrink-0 items-center justify-center rounded-lg text-amethyste data-current:bg-selected"
+    [attr.data-current]="current() === 'space' ? '' : null"
+    ><ng-icon name="phosphorRocketFill" size="18px"
+  /></span>
+  <span class="flex size-9 shrink-0 items-center justify-center rounded-lg text-cornaline"
+    ><ng-icon name="phosphorPaintBrushFill" size="18px"
+  /></span>
+  <span class="mt-auto flex size-9 shrink-0 items-center justify-center"
+    ><ng-icon name="phosphorMagnifyingGlassBold" size="18px"
+  /></span>
+  <span class="flex size-9 shrink-0 items-center justify-center dark:hidden"
+    ><ng-icon name="phosphorMoonBold" size="18px"
+  /></span>
+  <cw-avatar class="mt-1 shrink-0" [name]="person" presence="online" ring="canvas" />
+</span>
+
+<span class="flex min-w-0 flex-1 border-l border-border">
+  <span class="flex w-60 shrink-0 flex-col border-r border-sidebar-border">
+    <span class="mt-1 flex h-11 shrink-0 items-center gap-2 px-2">
+      <span class="flex min-w-0 flex-1 items-center gap-2 px-1.5">
+        <span
+          class="flex size-6 shrink-0 items-center justify-center rounded-md bg-sidebar-primary text-[10px] font-semibold text-sidebar-primary-foreground"
+          >AN</span
+        >
+        <span class="flex min-w-0 flex-col">
+          <span class="truncate leading-4 font-semibold">Atelier Nord</span>
+          <span class="truncate text-xs text-muted-foreground"
+            >app.cadenway.example/atelier-nord</span
+          >
+        </span>
+        <ng-icon
+          name="phosphorCaretUpDownBold"
+          size="14px"
+          class="ml-auto shrink-0 text-muted-foreground"
+        />
+      </span>
+      <span class="flex size-7 shrink-0 items-center justify-center text-muted-foreground"
+        ><ng-icon name="phosphorSidebarSimpleBold" size="16px"
+      /></span>
+    </span>
+    <span class="flex px-2 py-2">
+      <span
+        class="flex h-8 w-full items-center gap-2 rounded-lg border border-input px-2.5 text-muted-foreground"
+      >
+        <ng-icon name="phosphorMagnifyingGlassBold" size="16px" />
+        <span i18n="@@home.sample.nav.search">Search…</span>
+        <span class="ml-auto flex items-center gap-1"><kbd cwKbd>Ctrl</kbd><kbd cwKbd>K</kbd></span>
+      </span>
+    </span>
+    <span class="flex min-h-0 flex-1 flex-col gap-3 overflow-hidden px-2 pb-3">
+      <span class="flex flex-col gap-px">
+        <span
+          class="flex h-8 items-center px-2 text-xs font-medium text-muted-foreground"
+          i18n="@@home.sample.nav.favorites"
+          >Favorites</span
+        >
+        @for (row of favorites; track row.icon) {
+          <span
+            class="flex h-8 items-center gap-2 rounded-md px-2 data-current:bg-selected data-current:font-medium"
+            [attr.data-current]="row.current && current() === 'space' ? '' : null"
+          >
+            <ng-icon [name]="row.icon" size="16px" [class]="row.tint ?? 'text-muted-foreground'" />
+            <span class="truncate">{{ row.label }}</span>
+          </span>
+        }
+      </span>
+      <span class="flex flex-col gap-px">
+        <span
+          class="flex h-8 items-center justify-between px-2 text-xs font-medium text-muted-foreground"
+        >
+          <span i18n="@@home.sample.nav.spaces">Spaces</span
+          ><ng-icon name="phosphorPlusBold" size="14px" />
+        </span>
+        <span class="flex h-8 items-center gap-2 pr-14 pl-2">
+          <ng-icon name="phosphorCaretDownBold" size="12px" class="text-muted-foreground" />
+          <ng-icon name="phosphorRocketFill" size="16px" class="mx-0.5 text-amethyste" />
+          <span class="truncate font-medium" i18n="@@home.sample.nav.product">Product</span>
+          <span class="ml-auto text-xs text-muted-foreground">108</span>
+        </span>
+        <span class="ml-4 flex flex-col gap-px border-l border-sidebar-border py-0.5 pl-2">
+          @for (row of lists; track row.icon) {
+            <span
+              class="flex h-7 items-center gap-2 rounded-md px-2 data-current:bg-selected data-current:font-medium"
+              [attr.data-current]="row.current && current() === 'space' ? '' : null"
+            >
+              <ng-icon
+                [name]="row.icon"
+                size="16px"
+                [class]="row.tint ?? 'text-muted-foreground'"
+              />
+              <span class="truncate">{{ row.label }}</span>
+              <span class="ml-auto text-xs font-normal text-muted-foreground">{{ row.count }}</span>
+            </span>
+          }
+        </span>
+        @for (row of spaces; track row.icon) {
+          <span class="flex h-8 items-center gap-2 pr-14 pl-2">
+            <ng-icon name="phosphorCaretRightBold" size="12px" class="text-muted-foreground" />
+            <ng-icon [name]="row.icon" size="16px" class="mx-0.5" [class]="row.tint" />
+            <span class="truncate font-medium">{{ row.label }}</span>
+            @if (row.restricted) {
+              <ng-icon
+                name="phosphorLockSimpleBold"
+                size="12px"
+                class="shrink-0 text-muted-foreground"
+              />
+            }
+            <span class="ml-auto text-xs text-muted-foreground">{{ row.count }}</span>
+          </span>
+        }
+      </span>
+    </span>
+    <span
+      class="flex shrink-0 flex-col gap-2 border-t border-sidebar-border px-3 py-3 text-xs text-muted-foreground"
+    >
+      <span class="flex items-center justify-between">
+        <span class="font-medium text-foreground">{{ sprint }}</span>
+        <span i18n="@@home.sample.nav.progress">24 / 96 · 25%</span>
+      </span>
+      <span class="flex h-1 overflow-hidden rounded-full bg-track"
+        ><span class="w-1/4 rounded-full bg-jade"></span
+      ></span>
+      @for (row of footer; track row.icon) {
+        <span class="flex items-center gap-1.5"
+          ><ng-icon [name]="row.icon" size="14px" />{{ row.label
+          }}<span class="ml-auto">{{ row.count }}</span></span
+        >
+      }
+      <span class="flex items-center gap-1.5"
+        ><ng-icon name="phosphorKeyboardBold" size="14px" /><span i18n="@@home.sample.nav.shortcuts"
+          >Keyboard shortcuts</span
+        ><kbd cwKbd class="ml-auto">?</kbd></span
+      >
+    </span>
+  </span>
+  <ng-content />
+</span>

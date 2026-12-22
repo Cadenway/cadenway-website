@@ -54,31 +54,24 @@ const STYLES = join(ROOT, 'src', 'styles.css');
  * Constant LAZY_STYLES
  *
  * @description
- * The stylesheet the views demo loads when a heavy view first opens, and the shell before a panel
- * drawn by the sheet, switch or dialog brick opens.
+ * The stylesheet the shell loads before a panel drawn by the dialog or switch brick opens.
  *
  * @type {string}
  */
-const LAZY_STYLES = join(ROOT, 'src', 'views-bricks.css');
+const LAZY_STYLES = join(ROOT, 'src', 'lazy-bricks.css');
 
 /**
- * Constant LAZY_VIEWS
+ * Constant LAZY_PANELS
  *
  * @description
- * Folders of the views demo's lazily loaded views and of the shell's lazily loaded panels, which
- * open once the lazy stylesheet has loaded: the only code that may draw an entry the initial
- * stylesheet leaves to the lazy one.
+ * Folders of the shell's lazily loaded panels, which open once the lazy stylesheet has loaded: the
+ * only code that may draw an entry the initial stylesheet leaves to the lazy one.
  *
  * @type {string[]}
  */
-const LAZY_VIEWS = [
-  ...['board', 'calendar', 'gantt', 'workload'].map((view) =>
-    join(ROOT, 'src', 'app', 'features', 'home', 'ui', 'sections', 'views', `views-${view}`),
-  ),
-  ...['accessibility-panel', 'consent-preferences'].map((panel) =>
-    join(ROOT, 'src', 'app', 'layouts', 'site-shell', 'components', panel),
-  ),
-];
+const LAZY_PANELS = ['accessibility-panel', 'consent-preferences'].map((panel) =>
+  join(ROOT, 'src', 'app', 'layouts', 'site-shell', 'components', panel),
+);
 
 /**
  * Constant SOURCE_ENTRY
@@ -169,29 +162,25 @@ test('Tailwind scans every @cadenway/ui entry the site draws, with the entries t
   assert.deepEqual(
     missing,
     [],
-    `neither src/styles.css nor src/views-bricks.css has an @source line for: ${missing.join(', ')}`,
+    `neither src/styles.css nor src/lazy-bricks.css has an @source line for: ${missing.join(', ')}`,
   );
 });
 
-test('the lazy views stylesheet repeats the initial entries and adds only lazily drawn ones', () => {
+test('the lazy bricks stylesheet repeats the initial entries and adds only lazily drawn ones', () => {
   const initial = sourcedIn(STYLES);
   const lazy = sourcedIn(LAZY_STYLES);
   const dropped = [...initial].filter((entry) => !lazy.has(entry)).sort();
-  assert.deepEqual(
-    dropped,
-    [],
-    `src/views-bricks.css must repeat the @source lines of: ${dropped}`,
-  );
+  assert.deepEqual(dropped, [], `src/lazy-bricks.css must repeat the @source lines of: ${dropped}`);
   const lazyOnly = [...lazy].filter((entry) => !initial.has(entry));
   const eager = sourceFiles(join(ROOT, 'src', 'app'))
     .filter((file) => !file.endsWith('.spec.ts'))
-    .filter((file) => !LAZY_VIEWS.some((folder) => file.startsWith(folder)))
+    .filter((file) => !LAZY_PANELS.some((folder) => file.startsWith(folder)))
     .flatMap((file) =>
       entriesIn(readFileSync(file, 'utf8').replaceAll(TYPE_IMPORT, ''))
         .filter((entry) => lazyOnly.includes(entry))
         .map((entry) => `${entry} in ${file}`),
     );
-  assert.deepEqual(eager, [], `a lazy entry is drawn outside the lazy views: ${eager.join(', ')}`);
+  assert.deepEqual(eager, [], `a lazy entry is drawn outside the lazy panels: ${eager.join(', ')}`);
 });
 
 test('the lazy bricks stylesheet declares the version the shell expects', () => {
@@ -211,10 +200,10 @@ test('the lazy bricks stylesheet declares the version the shell expects', () => 
       'utf8',
     ),
   )?.[1];
-  assert.ok(declared !== undefined, 'src/views-bricks.css must declare --cw-lazy-bricks');
+  assert.ok(declared !== undefined, 'src/lazy-bricks.css must declare --cw-lazy-bricks');
   assert.equal(
     declared,
     expected,
-    'src/views-bricks.css and LAZY_BRICK_STYLES_VERSION must declare the same version',
+    'src/lazy-bricks.css and LAZY_BRICK_STYLES_VERSION must declare the same version',
   );
 });

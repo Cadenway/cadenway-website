@@ -13,8 +13,10 @@ import {
   COMPETITOR_COMPARISON,
   PLAN_CARD_ITEMS,
   UPTIME_COMMITMENT_RATIO,
+  type ComparedColumn,
   type ComparisonCell,
   type ComparisonRow,
+  type ComparisonSource,
   type PlanCardItem,
 } from './pricing.constants';
 
@@ -65,14 +67,23 @@ describe('pricing constants', () => {
     expect(features).not.toContain('social-sign-in');
   });
 
-  it('compares Cadenway, Linear and ClickUp on nine rows without groups', () => {
-    expect(COMPARED_PRODUCTS.map((column) => column.name)).toEqual([
+  it('lists the audit log on the Free card only because every plan keeps one', () => {
+    expect(PLAN_CARD_ITEMS.free.map((item: PlanCardItem) => item.id)).toContain('audit');
+    for (const plan of PLANS) {
+      expect(PLAN_CATALOG[plan].limits.auditLogRetentionDays ?? 0).toBeGreaterThan(0);
+    }
+  });
+
+  it('compares Cadenway, Linear and ClickUp on eleven rows without groups', () => {
+    expect(COMPARED_PRODUCTS.map((column: ComparedColumn) => column.name)).toEqual([
       'Cadenway',
       'Linear',
       'ClickUp',
     ]);
     expect(COMPETITOR_COMPARISON.map((row: ComparisonRow) => row.id)).toEqual([
-      'entry-price',
+      'onboarding',
+      'time-in-status',
+      'wip-limit',
       'free-members',
       'free-storage',
       'free-views',
@@ -85,42 +96,58 @@ describe('pricing constants', () => {
   });
 
   it('reads the Cadenway column from the plan catalog', () => {
-    expect(cadenway('entry-price')).toEqual({
-      kind: 'price',
-      plan: PLAN_CATALOG.team.name,
-      minorUnits: PLAN_CATALOG.team.prices.year?.monthlyUnitAmountMinorUnits,
-      currency: 'EUR',
-    });
     expect(cadenway('free-members')).toEqual({
+      mark: 'partial',
       kind: 'up-to',
       count: PLAN_CATALOG.free.limits.seatLimit,
     });
     expect(cadenway('free-storage')).toEqual({
+      mark: 'yes',
       kind: 'storage',
       bytes: PLAN_CATALOG.free.limits.storageByteLimit,
     });
-    expect(cadenway('two-step')).toEqual({ kind: 'plan', plan: PLAN_CATALOG.team.name });
-    expect(cadenway('saml-sso')).toEqual({ kind: 'plan', plan: PLAN_CATALOG.enterprise.name });
+    expect(cadenway('two-step')).toEqual({
+      mark: 'yes',
+      kind: 'text',
+      text: PLAN_CATALOG.team.name,
+    });
+    expect(cadenway('saml-sso')).toEqual({
+      mark: 'yes',
+      kind: 'text',
+      text: PLAN_CATALOG.enterprise.name,
+    });
     expect(cadenway('audit-log')).toEqual({
-      kind: 'retention-tiers',
-      days: PLAN_CATALOG.free.limits.auditLogRetentionDays,
-      longerDays: PLAN_CATALOG.enterprise.limits.auditLogRetentionDays,
-      longerPlan: PLAN_CATALOG.enterprise.name,
+      mark: 'yes',
+      kind: 'longer-retention',
+      days: PLAN_CATALOG.enterprise.limits.auditLogRetentionDays,
+      plan: PLAN_CATALOG.enterprise.name,
     });
     expect(cadenway('uptime')).toEqual({
+      mark: 'yes',
       kind: 'ratio-on-plan',
       ratio: UPTIME_COMMITMENT_RATIO,
       plan: PLAN_CATALOG.enterprise.name,
     });
   });
 
-  it('dates the reading and links to the vendors’ public pages', () => {
-    expect(COMPARISON_READ_ON).toBe('2026-12-11');
-    expect(COMPARISON_SOURCES.map((source) => source.href)).toEqual([
-      'https://linear.app/pricing',
-      'https://linear.app/docs',
-      'https://clickup.com/pricing',
-      'https://clickup.com/plans/enterprise',
-    ]);
-  });
+  it.each(['linear', 'clickup'] as const)(
+    'rests every %s cell on a dated public page of the vendor',
+    (product: 'linear' | 'clickup') => {
+      const pages: readonly ComparisonSource[] = COMPARISON_SOURCES.filter(
+        (source: ComparisonSource) => source.product === product,
+      );
+      const covered: Set<string> = new Set<string>(
+        pages.flatMap((source: ComparisonSource) => source.rows),
+      );
+      const rows: string[] = COMPETITOR_COMPARISON.map((row: ComparisonRow) => row.id);
+
+      expect([...covered].sort()).toEqual([...rows].sort());
+      for (const page of pages) {
+        expect(new URL(page.href).hostname).toMatch(
+          product === 'linear' ? /^linear\.app$/u : /^(?:help\.)?clickup\.com$/u,
+        );
+      }
+      expect(COMPARISON_READ_ON).toBe('2026-12-22');
+    },
+  );
 });

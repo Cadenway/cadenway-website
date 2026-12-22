@@ -1,255 +1,61 @@
 <section
   id="views"
-  class="border-t border-border py-22 outline-none md:py-32"
+  class="py-18 outline-none min-[760px]:pb-30"
   tabindex="-1"
   aria-labelledby="home-views-heading"
 >
   <div class="mx-auto max-w-300 px-5 md:px-8">
     @defer (hydrate never) {
-      <div class="site-reveal mb-9 max-w-180 md:mb-14">
-        <h2
-          id="home-views-heading"
-          class="text-[clamp(30px,3.5vw,46px)] leading-[1.08] font-semibold tracking-[-0.036em] text-balance"
-          i18n="@@home.views.heading"
-        >
-          Everyone works in their own view, on the same tasks.
+      <cw-home-section-heading>
+        <h2 id="home-views-heading" i18n="@@home.views.heading">
+          Everyone works in their <span class="whitespace-nowrap">own view</span>, on the same
+          tasks.
         </h2>
-        <p
-          class="mt-4.5 max-w-[60ch] text-[17px] leading-[1.6] text-pretty text-muted-foreground"
-          i18n="@@home.views.lede"
-        >
-          Product plans in the Gantt, developers move forward on the board, management reads the
-          workload. A task exists only once: change it in one view and it changes in all of them.
+        <p i18n="@@home.views.lede">
+          A task changed on the Gantt also changes on the board and in the list.
         </p>
-      </div>
+      </cw-home-section-heading>
     }
-
-    @defer (hydrate on interaction) {
+    <!-- The tabs stand below the window but come first in the page, so that Tab and a screen reader
+         go from a role to the picture it has just changed. -->
+    <div class="flex flex-col">
+      <cw-home-views-tabs class="order-last" [panelId]="panelId" [(selected)]="selected" />
       <div
-        class="site-reveal overflow-hidden rounded-[14px] border border-line-strong bg-background shadow-[0_1px_2px_var(--shadow-contact),0_30px_70px_-50px_var(--shadow-ambient)]"
+        [id]="panelId"
+        role="tabpanel"
+        tabindex="0"
+        class="group/views relative mt-10 rounded-[10px] outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4 focus-visible:ring-offset-canvas min-[760px]:mt-16 min-[1040px]:rounded-[13px]"
+        [attr.aria-labelledby]="labelId()"
+        [attr.data-view]="selected()"
       >
-        <cw-tabs [value]="selected()" (valueChange)="select($event)">
-          <div class="flex flex-wrap items-center gap-4 pt-2.5 pr-3 pl-4.5 max-[760px]:px-2.5">
-            <span class="flex items-center gap-1.75 text-[15px] font-semibold whitespace-nowrap">
-              <ng-icon name="phosphorRocketBold" class="text-amethyste" aria-hidden="true" />
-              <span i18n="@@home.views.space">Product</span>
-              <span class="font-normal text-muted-foreground">/</span>
-              <span i18n="@@home.views.sprint">Sprint 14</span>
-            </span>
-            <cw-tabs-list
-              class="ml-auto max-w-full overflow-x-auto max-[760px]:ml-0"
-              i18n-ariaLabel="@@home.views.tabs-label"
-              ariaLabel="Views of the list"
-            >
-              @for (tab of tabs; track tab.key) {
-                <button cwTab [value]="tab.key" (keydown)="noteKey()">
-                  <ng-icon [name]="tab.icon" aria-hidden="true" />{{ tab.label }}
-                </button>
-              }
-            </cw-tabs-list>
-          </div>
-
-          <div class="border-t border-line text-[14px]">
-            <cw-tab-panel value="list" class="h-100 overflow-y-auto">
-              @if (selected() === 'list') {
-                <div [class.motion-safe:animate-fade-in]="switched()">
-                  @for (group of listGroups; track group.status) {
-                    <div>
-                      <div
-                        class="flex h-9 items-center gap-2 border-b border-line bg-muted px-4.5 text-xs font-semibold max-[760px]:px-3.5"
-                      >
-                        <cw-status-icon [status]="group.status" /><span>{{ group.label }}</span
-                        ><span class="font-normal text-muted-foreground">{{
-                          group.tasks.length
-                        }}</span>
-                      </div>
-                      @for (task of group.tasks; track task.id) {
-                        <div
-                          class="grid min-h-11 grid-cols-[16px_64px_minmax(0,1fr)_auto_56px_84px_16px] items-center gap-3.5 border-b border-line px-4.5 max-[760px]:grid-cols-[16px_minmax(0,1fr)_16px] max-[760px]:gap-2.5 max-[760px]:py-2"
-                        >
-                          <cw-status-icon [status]="task.status" />
-                          <span
-                            class="font-mono text-xs text-muted-foreground max-[760px]:hidden"
-                            >{{ task.id }}</span
-                          >
-                          <span class="truncate max-[760px]:whitespace-normal">{{
-                            task.title
-                          }}</span>
-                          <span class="flex gap-1.5 max-[760px]:hidden">
-                            @for (tag of task.tags; track tag) {
-                              <span cwBadge variant="outline">{{ tag }}</span>
-                            }
-                          </span>
-                          <span class="max-[760px]:hidden">
-                            <cw-avatar-group size="xs" [ariaLabel]="assigneesLabel">
-                              @for (person of task.assignees; track person.name) {
-                                <cw-avatar [name]="person.name" />
-                              }
-                            </cw-avatar-group>
-                          </span>
-                          <span
-                            class="text-xs whitespace-nowrap max-[760px]:hidden"
-                            [class]="
-                              task.dueToday ? 'font-medium text-primary' : 'text-muted-foreground'
-                            "
-                            >{{ task.due }}</span
-                          >
-                          <cw-priority-icon [priority]="task.priority" /><span class="sr-only">{{
-                            priorityLabels[task.priority]
-                          }}</span>
-                        </div>
-                      }
-                    </div>
-                  }
-                </div>
-              }
-            </cw-tab-panel>
-            <cw-tab-panel value="board" class="h-100">
-              @if (selected() === 'board') {
-                @defer (when brickStyles() === 'ready'; prefetch on immediate) {
-                  <cw-home-views-board [class.motion-safe:animate-fade-in]="switched()" />
-                } @placeholder {
-                  @if (brickStyles() === 'failed') {
-                    <cw-home-views-error />
-                  } @else {
-                    <cw-home-views-loading
-                      class="animate-[fade-in_150ms_ease-out_300ms_both]"
-                      i18n-label="@@home.views.board.loading"
-                      label="Loading the board"
-                    />
-                  }
-                } @loading (after 300ms; minimum 400ms) {
-                  <cw-home-views-loading
-                    i18n-label="@@home.views.board.loading"
-                    label="Loading the board"
-                  />
-                } @error {
-                  <cw-home-views-error />
-                }
-              }
-            </cw-tab-panel>
-            <cw-tab-panel value="calendar" class="h-100 overflow-auto">
-              @if (selected() === 'calendar') {
-                @defer (when brickStyles() === 'ready'; prefetch on immediate) {
-                  <cw-home-views-calendar [class.motion-safe:animate-fade-in]="switched()" />
-                } @placeholder {
-                  @if (brickStyles() === 'failed') {
-                    <cw-home-views-error />
-                  } @else {
-                    <cw-home-views-loading
-                      class="animate-[fade-in_150ms_ease-out_300ms_both]"
-                      i18n-label="@@home.views.calendar.loading"
-                      label="Loading the calendar"
-                    />
-                  }
-                } @loading (after 300ms; minimum 400ms) {
-                  <cw-home-views-loading
-                    i18n-label="@@home.views.calendar.loading"
-                    label="Loading the calendar"
-                  />
-                } @error {
-                  <cw-home-views-error />
-                }
-              }
-            </cw-tab-panel>
-            <cw-tab-panel value="gantt" class="h-100">
-              @if (selected() === 'gantt') {
-                @defer (when brickStyles() === 'ready'; prefetch on immediate) {
-                  <cw-home-views-gantt [class.motion-safe:animate-fade-in]="switched()" />
-                } @placeholder {
-                  @if (brickStyles() === 'failed') {
-                    <cw-home-views-error />
-                  } @else {
-                    <cw-home-views-loading
-                      class="animate-[fade-in_150ms_ease-out_300ms_both]"
-                      i18n-label="@@home.views.gantt.loading"
-                      label="Loading the Gantt chart"
-                    />
-                  }
-                } @loading (after 300ms; minimum 400ms) {
-                  <cw-home-views-loading
-                    i18n-label="@@home.views.gantt.loading"
-                    label="Loading the Gantt chart"
-                  />
-                } @error {
-                  <cw-home-views-error />
-                }
-              }
-            </cw-tab-panel>
-            <cw-tab-panel value="workload" class="h-100 overflow-auto">
-              @if (selected() === 'workload') {
-                @defer (when brickStyles() === 'ready'; prefetch on immediate) {
-                  <cw-home-views-workload [class.motion-safe:animate-fade-in]="switched()" />
-                } @placeholder {
-                  @if (brickStyles() === 'failed') {
-                    <cw-home-views-error />
-                  } @else {
-                    <cw-home-views-loading
-                      class="animate-[fade-in_150ms_ease-out_300ms_both]"
-                      i18n-label="@@home.views.workload.loading"
-                      label="Loading the workload"
-                    />
-                  }
-                } @loading (after 300ms; minimum 400ms) {
-                  <cw-home-views-loading
-                    i18n-label="@@home.views.workload.loading"
-                    label="Loading the workload"
-                  />
-                } @error {
-                  <cw-home-views-error />
-                }
-              }
-            </cw-tab-panel>
-            <cw-tab-panel value="sheet" class="h-100 overflow-auto">
-              @if (selected() === 'sheet') {
-                <table
-                  cwTable
-                  class="min-w-220"
-                  i18n-aria-label="@@home.views.sheet.label"
-                  aria-label="Sprint 14 as a sheet"
-                  [class.motion-safe:animate-fade-in]="switched()"
-                >
-                  <thead cwTableHeader>
-                    <tr cwTableRow>
-                      <th cwTableHead i18n="@@home.views.sheet.task">Task</th>
-                      <th cwTableHead i18n="@@home.views.sheet.status">Status</th>
-                      <th cwTableHead i18n="@@home.views.sheet.priority">Priority</th>
-                      <th cwTableHead align="end" i18n="@@home.views.sheet.estimate">Estimate</th>
-                      <th cwTableHead i18n="@@home.views.sheet.due">Due date</th>
-                      <th cwTableHead i18n="@@home.views.sheet.assignee">Assignee</th>
-                    </tr>
-                  </thead>
-                  <tbody cwTableBody>
-                    @for (row of sheetRows; track row.id) {
-                      <tr cwTableRow>
-                        <td cwTableCell>
-                          <span class="mr-1.75 font-mono text-xs text-muted-foreground">{{
-                            row.id
-                          }}</span
-                          >{{ row.title }}
-                        </td>
-                        <td cwTableCell><cw-status-badge [status]="row.status" /></td>
-                        <td cwTableCell>
-                          <cw-priority-badge [priority]="row.priority" showLabel />
-                        </td>
-                        <td cwTableCell align="end">{{ row.estimate }}</td>
-                        <td cwTableCell>{{ row.due }}</td>
-                        <td cwTableCell>{{ firstNames(row.assignees) }}</td>
-                      </tr>
-                    }
-                  </tbody>
-                </table>
-              }
-            </cw-tab-panel>
-          </div>
-        </cw-tabs>
+        <p class="sr-only">{{ picture() }}</p>
+        <div
+          class="site-window group/drawing overflow-hidden rounded-[inherit] border-y border-border bg-canvas shadow-[0_1px_2px_var(--shadow-contact),0_50px_100px_-50px_var(--shadow-ambient)] [mask-image:linear-gradient(to_right,black_82%,transparent)] group-data-[view=dashboard]/views:[mask-image:none] min-[760px]:border-x min-[760px]:[mask-image:none] dark:shadow-[0_0_0_1px_color-mix(in_oklab,var(--foreground)_14%,transparent),0_50px_100px_-50px_var(--shadow-ambient)]"
+          cwInView
+        >
+          @defer (hydrate never) {
+            <cw-home-drawing [width]="1440" [height]="820" [narrowWidth]="560" [narrowShift]="-300">
+              <div
+                class="invisible absolute inset-0 opacity-0 transition-opacity duration-350 group-data-[view=board]/views:visible group-data-[view=board]/views:opacity-100"
+              >
+                <cw-home-app-window><cw-home-sprint-board /></cw-home-app-window>
+              </div>
+              <div
+                class="hidden size-full transition-opacity duration-350 group-data-[view=gantt]/views:block starting:opacity-0"
+              >
+                <cw-home-views-gantt />
+              </div>
+              <div
+                class="hidden size-full transition-opacity duration-350 group-data-[view=dashboard]/views:block starting:opacity-0"
+              >
+                <cw-home-app-window current="dashboard"
+                  ><cw-home-views-dashboard
+                /></cw-home-app-window>
+              </div>
+            </cw-home-drawing>
+          }
+        </div>
       </div>
-    }
-
-    @defer (hydrate never) {
-      <p class="mt-5 text-[14px] text-muted-foreground" i18n="@@home.views.note">
-        Also in every space: a public request form, the activity feed and the timesheet.
-      </p>
-    }
+    </div>
   </div>
 </section>

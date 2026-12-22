@@ -1,8 +1,13 @@
-<cw-accordion type="multiple" [value]="openEntries()" (valueChange)="choose($event)">
+<cw-accordion
+  class="border-y border-line"
+  type="multiple"
+  [value]="openEntries()"
+  (valueChange)="choose($event)"
+>
   @for (entry of entries; track entry) {
     <cw-accordion-item [value]="entry" [id]="'home-faq-' + entry">
-      <button cwAccordionTrigger class="min-h-15.5">
-        <span class="text-base" [id]="'home-faq-question-' + entry">
+      <button cwAccordionTrigger class="min-h-15 py-4">
+        <span class="text-[15.5px] leading-normal text-pretty" [id]="'home-faq-question-' + entry">
           @switch (entry) {
             @case ('free-plan') {
               <ng-container i18n="@@home.faq.free-plan.question"
@@ -22,9 +27,29 @@
                 >What happens if we reach a limit?</ng-container
               >
             }
+            @case ('desktop') {
+              <ng-container i18n="@@home.faq.desktop.question"
+                >Is there a desktop app?</ng-container
+              >
+            }
             @case ('billing-interval') {
               <ng-container i18n="@@home.faq.billing-interval.question"
                 >Monthly or yearly, what’s the difference?</ng-container
+              >
+            }
+            @case ('export') {
+              <ng-container i18n="@@home.faq.export.question"
+                >How do we get our data back if we leave?</ng-container
+              >
+            }
+            @case ('switching') {
+              <ng-container i18n="@@home.faq.switching.question"
+                >How long does it take to move to Cadenway?</ng-container
+              >
+            }
+            @case ('hosting') {
+              <ng-container i18n="@@home.faq.hosting.question"
+                >Where is our data hosted?</ng-container
               >
             }
             @case ('cancel') {
@@ -56,18 +81,20 @@
             }
             @case ('import') {
               <ng-container i18n="@@home.faq.import.answer"
-                >Yes: a Trello export (JSON), a Jira export (CSV, all fields, English headers) or
-                any CSV file with a header row and a task name column, up to 5,000 tasks per import.
-                Cadenway matches the statuses and people it recognizes, and any other status becomes
-                To do; comments and checklists come along from Trello, comments from
-                Jira.</ng-container
+                >Yes: Trello (JSON), Jira (CSV) or any CSV file, up to 5,000 tasks per import.
+                Unknown statuses become To do.</ng-container
               >
             }
             @case ('limits') {
               <ng-container i18n="@@home.faq.limits.answer"
-                >Owners and administrators get an alert at 80%, and the gauges in Organization ›
-                Quotas also flag the 90% mark. At 100%, only the action concerned is refused, such
-                as adding an attachment: nothing is deleted.</ng-container
+                >An alert warns the owners and administrators at 80%. At 100%, only the action
+                concerned is refused: nothing is deleted.</ng-container
+              >
+            }
+            @case ('desktop') {
+              <ng-container i18n="@@home.faq.desktop.answer"
+                >Yes, for macOS and Windows, and in beta for Linux. Same account and same data as
+                the web version.</ng-container
               >
             }
             @case ('billing-interval') {
@@ -84,7 +111,26 @@
                   Yearly billing comes to {{ yearlyPrice }} per member per month instead of {{
                   monthlyPrice }}, that is {{ freeMonths }} months free. You choose when you pay.
                 }
-              }</ng-container>
+              }</ng-container
+              >&ngsp;<ng-container i18n="@@home.faq.billing-interval.tax"
+                >Prices exclude tax.</ng-container
+              >
+            }
+            @case ('export') {
+              <ng-container i18n="@@home.faq.export.answer"
+                >Every list exports to CSV, with the filters of the view.</ng-container
+              >
+            }
+            @case ('switching') {
+              <ng-container i18n="@@home.faq.switching.answer"
+                >The import is done in one go. Then allow about three weeks, at your own
+                pace.</ng-container
+              >
+            }
+            @case ('hosting') {
+              <ng-container i18n="@@home.faq.hosting.answer"
+                >On the infrastructure of OVHcloud, a French hosting provider.</ng-container
+              >
             }
             @case ('cancel') {
               <ng-container i18n="@@home.faq.cancel.answer"

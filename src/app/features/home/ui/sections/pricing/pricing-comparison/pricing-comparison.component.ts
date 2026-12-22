@@ -1,16 +1,22 @@
-import { Component, inject, LOCALE_ID } from '@angular/core';
 import {
-  CwTable,
-  CwTableBody,
-  CwTableCell,
-  CwTableContainer,
-  CwTableHead,
-  CwTableHeader,
-  CwTableRow,
-} from '@cadenway/ui/components/table';
+  afterNextRender,
+  Component,
+  ElementRef,
+  inject,
+  Injector,
+  LOCALE_ID,
+  viewChild,
+  type Signal,
+  type WritableSignal,
+} from '@angular/core';
+import { CwButton } from '@cadenway/ui/components/button';
+import { CwLogo } from '@cadenway/ui/components/logo';
+import { NgIcon, provideIcons } from '@ng-icons/core';
+import { phosphorCheckBold, phosphorMinusBold, phosphorXBold } from '@ng-icons/phosphor-icons/bold';
 
+import { BrowserEnvironment } from '@core/browser';
+import { UnfoldedParts } from '../../../../state/unfolded-parts/unfolded-parts.service';
 import {
-  formatAmount,
   formatCount,
   formatRatio,
   formatRetention,
@@ -18,14 +24,66 @@ import {
 } from '../../../../utils/pricing-format/pricing-format.utils';
 import {
   COMPARED_PRODUCTS,
-  COMPARISON_READ_ON,
-  COMPARISON_SOURCES,
   COMPETITOR_COMPARISON,
+  type ComparedColumn,
   type ComparedProduct,
   type ComparisonCell,
+  type ComparisonMark,
   type ComparisonRow,
-  type ComparisonSource,
 } from '../pricing.constants';
+
+/**
+ * Constant PHONE_ROWS
+ *
+ * @description
+ * Rows a phone shows before the visitor asks for the others.
+ *
+ * @type {number}
+ */
+const PHONE_ROWS: number = 5;
+
+/**
+ * Interface ComparisonMarkView
+ *
+ * @description
+ * How a mark is drawn, and the word that says it to a screen reader.
+ */
+export interface ComparisonMarkView {
+  // #region Properties
+  /**
+   * Property icon
+   *
+   * @description
+   * Name of the icon.
+   *
+   * @type {string}
+   * @readonly
+   */
+  readonly icon: string;
+
+  /**
+   * Property tone
+   *
+   * @description
+   * Color of the icon.
+   *
+   * @type {string}
+   * @readonly
+   */
+  readonly tone: string;
+
+  /**
+   * Property label
+   *
+   * @description
+   * Translated equivalent of the icon, read before the value.
+   *
+   * @type {string}
+   * @readonly
+   */
+  readonly label: string;
+  // #endregion
+}
 
 /**
  * Interface ComparisonCellView
@@ -45,6 +103,17 @@ export interface ComparisonCellView {
    * @readonly
    */
   readonly product: ComparedProduct;
+
+  /**
+   * Property mark
+   *
+   * @description
+   * The cell's mark.
+   *
+   * @type {ComparisonMarkView}
+   * @readonly
+   */
+  readonly mark: ComparisonMarkView;
 
   /**
    * Property text
@@ -90,6 +159,17 @@ export interface ComparisonRowView {
   readonly label: string;
 
   /**
+   * Property folded
+   *
+   * @description
+   * Whether a phone hides the row until the visitor asks for it.
+   *
+   * @type {boolean}
+   * @readonly
+   */
+  readonly folded: boolean;
+
+  /**
    * Property cells
    *
    * @description
@@ -103,31 +183,54 @@ export interface ComparisonRowView {
 }
 
 /**
+ * Constant MARKS
+ *
+ * @description
+ * The three marks of the comparison: a green check, a red cross and a grey dash.
+ *
+ * @type {Readonly<Record<ComparisonMark, ComparisonMarkView>>}
+ */
+const MARKS: Readonly<Record<ComparisonMark, ComparisonMarkView>> = {
+  yes: {
+    icon: 'phosphorCheckBold',
+    tone: 'text-jade',
+    label: $localize`:@@home.pricing.compare.mark.yes:Yes:`,
+  },
+  no: {
+    icon: 'phosphorXBold',
+    tone: 'text-grenat',
+    label: $localize`:@@home.pricing.compare.mark.no:No:`,
+  },
+  partial: {
+    icon: 'phosphorMinusBold',
+    tone: 'text-muted-foreground opacity-70',
+    label: $localize`:@@home.pricing.compare.mark.partial:Partly:`,
+  },
+};
+
+/**
  * Component HomePricingComparison
  *
  * @description
  * The end of the pricing section: Cadenway compared with Linear and ClickUp (`#compare`, the target
- * of the footer's Security link and of the final call's Compare with Linear and ClickUp link), then the price note.
- * Unlike the mockup's plan comparison, it compares products, not plans, and has no row groups. The
- * comparison is a table of the design system's table brick with a column header per product, named
- * in plain text, and a row header per row; it is described by a footnote that dates the reading of
- * the vendors' public pages and links to them. The table keeps its width on narrow screens inside a
- * horizontal scroll container that is a named, keyboard-focusable region. Values come from
- * `COMPETITOR_COMPARISON`, written in the locale of the build: amounts in each vendor's currency,
- * numbers, storage, retentions and percentages in the locale's format. The component holds no
- * behavior of its own; it hydrates on viewport so the table brick can measure its overflow.
+ * of the footer's Linear, ClickUp and Comparison links and of the platform section's link). It
+ * compares products, not plans, without row groups.
+ *
+ * One table serves every width. From 760 px it has a column of row headers and one column per
+ * product; below, each row header takes the full width above its three cells, and the rows after
+ * the fifth stay hidden until the visitor asks for them, unless the browser runs no script. With
+ * enlarged text a phone stacks the three cells, each under the name of its product. The rows are
+ * laid out as grids, which takes the table semantics away in some browsers, so every part
+ * states its role. Each cell starts with a check, a cross or a dash, said in one word to screen
+ * readers.
+ *
+ * Values come from `COMPETITOR_COMPARISON`, written in the locale of the build. The pages they were
+ * read on and the date stay in the constants (`COMPARISON_SOURCES`, `COMPARISON_READ_ON`).
  */
 @Component({
   selector: 'cw-home-pricing-comparison',
-  imports: [
-    CwTable,
-    CwTableBody,
-    CwTableCell,
-    CwTableContainer,
-    CwTableHead,
-    CwTableHeader,
-    CwTableRow,
-  ],
+  imports: [CwButton, CwLogo, NgIcon],
+  providers: [provideIcons({ phosphorCheckBold, phosphorMinusBold, phosphorXBold })],
   templateUrl: './pricing-comparison.component.html',
 })
 export class HomePricingComparison {
@@ -136,7 +239,7 @@ export class HomePricingComparison {
    * Property localeId
    *
    * @description
-   * Locale id of the build, which formats the values and the reading date.
+   * Locale id of the build, which formats the values.
    *
    * @type {string}
    * @readonly
@@ -144,18 +247,51 @@ export class HomePricingComparison {
   private readonly localeId: string = inject(LOCALE_ID);
 
   /**
+   * Property browser
+   *
+   * @description
+   * Browser access, to keep the button in place when the rows fold.
+   *
+   * @type {BrowserEnvironment}
+   * @readonly
+   */
+  private readonly browser: BrowserEnvironment = inject(BrowserEnvironment);
+
+  /**
+   * Property injector
+   *
+   * @description
+   * Injector of the component, for the render callback of `toggle`.
+   *
+   * @type {Injector}
+   * @readonly
+   */
+  private readonly injector: Injector = inject(Injector);
+
+  /**
+   * Property foldButton
+   *
+   * @description
+   * The button that shows or folds the last rows on a phone.
+   *
+   * @type {Signal<ElementRef<HTMLElement>>}
+   * @readonly
+   */
+  private readonly foldButton: Signal<ElementRef<HTMLElement>> = viewChild.required<
+    string,
+    ElementRef<HTMLElement>
+  >('foldButton', { read: ElementRef });
+
+  /**
    * Property products
    *
    * @description
-   * The products of the columns, Cadenway first.
+   * The columns, Cadenway first.
    *
-   * @type {readonly { readonly product: ComparedProduct; readonly name: string }[]}
+   * @type {readonly ComparedColumn[]}
    * @readonly
    */
-  protected readonly products: readonly {
-    readonly product: ComparedProduct;
-    readonly name: string;
-  }[] = COMPARED_PRODUCTS;
+  protected readonly products: readonly ComparedColumn[] = COMPARED_PRODUCTS;
 
   /**
    * Property rows
@@ -167,56 +303,53 @@ export class HomePricingComparison {
    * @readonly
    */
   protected readonly rows: readonly ComparisonRowView[] = COMPETITOR_COMPARISON.map(
-    (row: ComparisonRow): ComparisonRowView => ({
+    (row: ComparisonRow, index: number): ComparisonRowView => ({
       id: row.id,
       label: row.label,
-      cells: this.products.map(
-        (column: { readonly product: ComparedProduct }): ComparisonCellView => ({
-          product: column.product,
-          text: this.cellText(row.cells[column.product]),
-        }),
-      ),
+      folded: index >= PHONE_ROWS,
+      cells: this.products.map((column: ComparedColumn): ComparisonCellView => {
+        const cell: ComparisonCell = row.cells[column.product];
+        return { product: column.product, mark: MARKS[cell.mark], text: this.cellText(cell) };
+      }),
     }),
   );
 
   /**
-   * Property footnote
+   * Property expanded
    *
    * @description
-   * The note under the table: where and when the competitor values were read, their currency, and
-   * the trademark notice.
+   * Whether a phone shows every row, kept while the visitor reads another page of the site.
    *
-   * @type {string}
+   * @type {WritableSignal<boolean>}
    * @readonly
    */
-  protected readonly footnote: string = $localize`:@@home.pricing.compare.footnote:Public prices and plan pages of each vendor, read on ${this.readOn()}:DATE:. Linear and ClickUp prices are in US dollars as published; Cadenway prices exclude VAT. Linear and ClickUp are trademarks of their respective owners.`;
-
-  /**
-   * Property sources
-   *
-   * @description
-   * The vendors' pages the values were read on, linked after the footnote.
-   *
-   * @type {readonly ComparisonSource[]}
-   * @readonly
-   */
-  protected readonly sources: readonly ComparisonSource[] = COMPARISON_SOURCES;
+  protected readonly expanded: WritableSignal<boolean> = inject(UnfoldedParts).comparison;
   // #endregion
 
   // #region Methods
   /**
-   * Method readOn
+   * Method toggle
    *
    * @description
-   * Writes the reading date in the long format of the build's locale ("December 11, 2026",
-   * "11 décembre 2026"), in UTC so the day never shifts. It uses `Intl` rather than Angular's
-   * `formatDate`, which would add Angular's date formatter to the initial bundle.
-   *
-   * @returns {string} The formatted date.
+   * Shows every row on a phone, or folds the last ones again. Folding removes rows above the
+   * button, so the page scrolls by as much as the button moved, which keeps it under the finger.
    */
-  private readOn(): string {
-    return new Intl.DateTimeFormat(this.localeId, { dateStyle: 'long', timeZone: 'UTC' }).format(
-      new Date(`${COMPARISON_READ_ON}T00:00:00Z`),
+  protected toggle(): void {
+    const button: HTMLElement = this.foldButton().nativeElement;
+    const top: number = button.getBoundingClientRect().top;
+    const folding: boolean = this.expanded();
+    this.expanded.set(!folding);
+    if (!folding) return;
+    afterNextRender(
+      {
+        mixedReadWrite: (): void => {
+          this.browser.window?.scrollBy({
+            top: button.getBoundingClientRect().top - top,
+            behavior: 'instant',
+          });
+        },
+      },
+      { injector: this.injector },
     );
   }
 
@@ -233,12 +366,6 @@ export class HomePricingComparison {
     switch (cell.kind) {
       case 'text':
         return cell.text;
-      case 'plan':
-        return cell.plan;
-      case 'price': {
-        const price: string = formatAmount(cell.minorUnits, cell.currency, this.localeId);
-        return $localize`:@@home.pricing.compare.plan-price:${cell.plan}:PLAN:: ${price}:PRICE:`;
-      }
       case 'up-to': {
         const count: string = formatCount(cell.count, this.localeId);
         return $localize`:@@home.pricing.compare.up-to:Up to ${count}:COUNT:`;
@@ -249,17 +376,10 @@ export class HomePricingComparison {
         const ratio: string = formatRatio(cell.ratio, this.localeId);
         return $localize`:@@home.pricing.compare.ratio-on-plan:${ratio}:RATIO: on ${cell.plan}:PLAN:`;
       }
-      case 'plan-retention': {
+      case 'longer-retention': {
         const period: string = formatRetention(cell.days, this.localeId);
-        return $localize`:@@home.pricing.compare.plan-retention:${cell.plan}:PLAN:, ${period}:PERIOD:`;
+        return $localize`:@@home.pricing.compare.longer-retention:Every plan (${period}:PERIOD: on ${cell.plan}:PLAN:)`;
       }
-      case 'retention-tiers': {
-        const period: string = formatRetention(cell.days, this.localeId);
-        const longer: string = formatRetention(cell.longerDays, this.localeId);
-        return $localize`:@@home.pricing.compare.retention-tiers:Every plan, ${period}:PERIOD:; ${longer}:LONGER_PERIOD: on ${cell.longerPlan}:PLAN:`;
-      }
-      case 'plan-unpublished-rate':
-        return $localize`:@@home.pricing.compare.unpublished-rate:${cell.plan}:PLAN: (rate not published)`;
     }
   }
   // #endregion

@@ -1,14 +1,33 @@
 <section
   id="pricing"
-  class="border-t border-border py-22 outline-none md:py-32"
+  class="py-18 outline-none min-[760px]:py-30"
   tabindex="-1"
   aria-labelledby="home-pricing-title"
 >
   <div class="mx-auto max-w-300 px-5 md:px-8">
+    @defer (hydrate never) {
+      <cw-home-section-heading>
+        <h2 id="home-pricing-title" i18n="@@home.pricing.heading">
+          One price per member, no paid add-ons.
+        </h2>
+        <div class="max-w-[72ch] text-[16px] leading-[1.6] text-balance text-muted-foreground">
+          <p i18n="@@home.pricing.intro">
+            Free for up to {{ freeSeats }} members, with no time limit. Beyond that, one price per
+            member, every view included.
+          </p>
+        </div>
+      </cw-home-section-heading>
+    }
     @defer (hydrate on interaction) {
       <cw-home-pricing-plans />
+      <p
+        class="mt-5 text-center text-[13.5px] leading-5 text-muted-foreground"
+        i18n="@@home.pricing.tax"
+      >
+        Prices exclude tax.
+      </p>
     }
-    @defer (hydrate on viewport) {
+    @defer (hydrate on interaction) {
       <cw-home-pricing-comparison />
     }
   </div>

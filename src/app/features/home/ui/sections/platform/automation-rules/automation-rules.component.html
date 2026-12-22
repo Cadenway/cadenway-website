@@ -1,0 +1,26 @@
+<span class="flex flex-col gap-1.5">
+  <span class="text-lg leading-none font-semibold" i18n="@@home.platform.rules.automations"
+    >Automations</span
+  >
+  <span class="text-sm text-muted-foreground" i18n="@@home.platform.rules.description"
+    >“When… then…” rules applied to every task.</span
+  >
+</span>
+<span class="flex flex-col gap-2">
+  @for (rule of rules; track rule.icon) {
+    <span
+      class="flex items-center gap-3 rounded-lg border border-border px-3 py-2.5 group-data-seen/drawing:animate-rise group-data-seen/drawing:[animation-delay:calc(var(--rule-step)*120ms+200ms)] group-data-waiting/drawing:opacity-0"
+      [style.--rule-step]="$index"
+    >
+      <span
+        class="flex size-8 shrink-0 items-center justify-center rounded-md border border-border bg-background text-muted-foreground"
+        ><ng-icon size="16px" [name]="rule.icon"
+      /></span>
+      <span class="flex min-w-0 flex-1 flex-col text-sm">
+        <span class="truncate font-medium">{{ rule.trigger }}</span>
+        <span class="truncate text-muted-foreground">{{ rule.action }}</span>
+      </span>
+      <cw-switch [checked]="rule.enabled" />
+    </span>
+  }
+</span>

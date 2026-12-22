@@ -24,6 +24,10 @@ const webappOrigin = process.env['E2E_WEBAPP_ORIGIN'] ?? 'http://app.cadenway.lo
 // checked here have no thousands separator.
 const euros = (amount: string): string => `${amount}\u00a0€`;
 
+// The line beside the seat field, which starts with the number of members for screen readers.
+const yearlyTotal = (seats: string, amount: string): string =>
+  `${seats} ${fr('home.pricing.seats.unit')} · ${fr('home.pricing.seats.per-year').replace('{$TOTAL}', amount)}`;
+
 test.describe('without JavaScript', () => {
   test.use({ javaScriptEnabled: false });
 
@@ -31,14 +35,9 @@ test.describe('without JavaScript', () => {
     await page.goto('./');
 
     const section = page.locator('section#pricing');
-    await expect(section.getByRole('heading', { level: 2 })).toHaveText(fr('home.pricing.title'));
+    await expect(section.getByRole('heading', { level: 2 })).toHaveText(fr('home.pricing.heading'));
     await expect(
-      section.getByText(
-        fr('home.pricing.lede')
-          .replace('{$FREE_PLAN}', fr('home.plan-catalog.free.name'))
-          .replace('{$SEATS}', '10')
-          .replace('{$TEAM_PLAN}', fr('home.plan-catalog.team.name')),
-      ),
+      section.getByText(fr('home.pricing.intro').replace('{$INTERPOLATION}', '10')),
     ).toBeVisible();
     const billing = section.getByRole('radiogroup', { name: fr('home.pricing.billing') });
     await expect(
@@ -47,14 +46,8 @@ test.describe('without JavaScript', () => {
 
     const team = section.locator('article[aria-labelledby="home-pricing-plan-team"]');
     await expect(team.locator('b')).toHaveText(euros('5'));
-    await expect(
-      team.getByText(fr('home.pricing.team.billed-yearly').replace('{$PRICE}', euros('60'))),
-    ).toBeVisible();
     await expect(team.locator('#home-pricing-seats-total')).toHaveText(
-      fr('home.pricing.seats.total-yearly')
-        .replace('{$SEATS}', '12')
-        .replace('{$YEARLY_TOTAL}', euros('720'))
-        .replace('{$MONTHLY_TOTAL}', euros('60')),
+      yearlyTotal('12', euros('720')),
     );
     await expect(section.getByRole('link', { name: fr('home.pricing.free.cta') })).toHaveAttribute(
       'href',
@@ -66,39 +59,22 @@ test.describe('without JavaScript', () => {
 
     const table = page
       .locator('#compare')
-      .getByRole('table', { name: fr('home.pricing.compare.table') });
+      .getByRole('table', { name: fr('home.pricing.compare.title') });
     await expect(page.locator('#compare h3')).toHaveText(fr('home.pricing.compare.title'));
-    await expect(
-      table
-        .getByRole('row', { name: new RegExp(`^${fr('home.pricing.compare.entry-price')}`, 'u') })
-        .getByRole('cell')
-        .first(),
-    ).toHaveText(
-      fr('home.pricing.compare.plan-price')
-        .replace('{$PLAN}', fr('home.plan-catalog.team.name'))
-        .replace('{$PRICE}', euros('5')),
-    );
-    await expect(
-      table
-        .getByRole('row', { name: new RegExp(`^${fr('home.pricing.compare.free-storage')}`, 'u') })
-        .getByRole('cell'),
-    ).toHaveText([
-      fr('home.pricing.unit.gigabytes').replace('{$AMOUNT}', '5'),
-      fr('home.pricing.compare.free-storage.linear'),
-      fr('home.pricing.compare.free-storage.clickup'),
-    ]);
-    await expect(page.locator('#home-pricing-compare-footnote')).toContainText(
-      fr('home.pricing.compare.footnote').split('{$DATE}')[0] ?? '',
-    );
-    await expect(
-      page.locator('#compare').getByRole('link', {
-        name: fr('home.pricing.compare.source.linear-pricing'),
-      }),
-    ).toHaveAttribute('href', 'https://linear.app/pricing');
-    await expect(page.getByText(fr('home.pricing.note'))).toBeVisible();
+    await expect(section.getByText(fr('home.pricing.tax'))).toBeVisible();
+    const cells = table
+      .getByRole('row', { name: new RegExp(`^${fr('home.pricing.compare.free-storage')}`, 'u') })
+      .getByRole('cell');
+    for (const [index, value] of [
+      `${fr('home.pricing.compare.mark.yes')} ${fr('home.pricing.unit.gigabytes').replace('{$AMOUNT}', '5')}`,
+      `${fr('home.pricing.compare.mark.partial')} ${fr('home.pricing.compare.free-storage.linear').replace('{$NBSP}', '\u00a0')}`,
+      `${fr('home.pricing.compare.mark.partial')} ${fr('home.pricing.compare.free-storage.clickup')}`,
+    ].entries()) {
+      await expect(cells.nth(index)).toHaveAccessibleName(value);
+    }
 
     const footer = page.getByRole('contentinfo');
-    await expect(footer.getByRole('link', { name: fr('site.footer.security') })).toHaveAttribute(
+    await expect(footer.getByRole('link', { name: fr('site.footer.compare') })).toHaveAttribute(
       'href',
       '/fr/#compare',
     );
@@ -112,10 +88,9 @@ test('the French seat calculator writes its total in French', async ({ page }) =
 
   await section.getByRole('radio', { name: fr('home.pricing.billing.monthly') }).click();
   await team.getByRole('button', { name: fr('home.pricing.seats.add') }).click();
+  await expect(team.getByRole('spinbutton', { name: fr('home.pricing.seats') })).toHaveValue('13');
   await expect(team.locator('#home-pricing-seats-total')).toHaveText(
-    fr('home.pricing.seats.total-monthly')
-      .replace('{$SEATS}', '13')
-      .replace('{$MONTHLY_TOTAL}', euros('78')),
+    `13 ${fr('home.pricing.seats.unit')} · ${fr('home.pricing.seats.per-month').replace('{$TOTAL}', euros('78'))}`,
   );
 });
 

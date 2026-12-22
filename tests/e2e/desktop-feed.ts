@@ -1,4 +1,4 @@
-import type { Page, Route } from '@playwright/test';
+import { expect, type Page, type Route } from '@playwright/test';
 
 /**
  * Constant DESKTOP_RELEASE_BASE
@@ -56,4 +56,42 @@ export async function answerNoDesktopUpdate(page: Page): Promise<void> {
   await page.route('**/desktop/update.json', (route: Route) =>
     route.fulfill({ status: 204, headers: { 'access-control-allow-origin': '*' } }),
   );
+}
+
+/**
+ * Function expectInstallersToFit
+ *
+ * @description
+ * Goes from the help page to the home page, where the installers of the Download section are only
+ * drawn once it is in view, and checks at each width that they take the height kept for them: a
+ * history step to a position below the section depends on it.
+ *
+ * @param {Page} page - The Playwright page, already pointed at a locale build.
+ * @returns {Promise<void>} Resolves once every width is checked.
+ */
+export async function expectInstallersToFit(page: Page): Promise<void> {
+  const section = page.locator('#download');
+  // From the end of the cards, whose own drawings render late too, to the end of the section.
+  const height = (): Promise<number> =>
+    section.evaluate(
+      (element: Element) =>
+        element.getBoundingClientRect().bottom -
+        (element.querySelector('cw-home-card-grid')?.getBoundingClientRect().bottom ?? 0),
+    );
+  // The entrance animations shift what they reveal, hence the measures.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  for (const width of [360, 412, 768, 1024, 1440]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto('./help');
+    await page.waitForLoadState('networkidle');
+    await page.getByRole('banner').getByRole('link').first().click();
+    await expect(page.locator('#task cw-home-task-panel').first()).toBeAttached();
+    await expect(section.locator('[data-installer]')).toHaveCount(0);
+    const reserved = await height();
+
+    await section.scrollIntoViewIfNeeded();
+    await expect(section.locator('[data-installer]').first()).toBeVisible();
+    await expect(section.locator('[data-download-cards]')).not.toHaveAttribute('aria-busy', 'true');
+    expect(Math.abs((await height()) - reserved), `at ${String(width)} px`).toBeLessThanOrEqual(1);
+  }
 }

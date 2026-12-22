@@ -1,0 +1,40 @@
+<div
+  role="tablist"
+  class="mt-7 grid min-[760px]:mt-12 min-[760px]:grid-cols-3 min-[760px]:gap-x-10"
+  aria-label="Views by role"
+  i18n-aria-label="@@home.views.tabs-label"
+>
+  @for (view of views; track view.key) {
+    <button
+      #tab
+      type="button"
+      role="tab"
+      class="group/tab relative flex cursor-pointer flex-col gap-2 border-t border-border py-4 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-canvas min-[760px]:items-center min-[760px]:pt-6 min-[760px]:pb-0 min-[760px]:text-center"
+      [attr.aria-labelledby]="labelId(view.key)"
+      [attr.aria-describedby]="labelId(view.key) + '-text'"
+      [attr.aria-controls]="panelId()"
+      [attr.aria-selected]="selected() === view.key"
+      [attr.tabindex]="selected() === view.key ? 0 : -1"
+      (click)="selected.set(view.key)"
+      (keydown)="move($event)"
+    >
+      <span
+        class="absolute inset-x-0 -top-px h-px origin-left scale-x-0 bg-primary transition-transform duration-500 ease-snap group-aria-selected/tab:scale-x-100 forced-colors:h-0.75 forced-colors:bg-[Highlight]"
+      ></span>
+      <span
+        class="flex items-center gap-2.5 text-[15.5px] leading-6 font-semibold tracking-[-0.015em] text-muted-foreground transition-colors duration-200 group-hover/tab:text-foreground group-aria-selected/tab:text-foreground"
+        ><ng-icon
+          class="group-aria-selected/tab:text-primary"
+          size="16px"
+          aria-hidden="true"
+          [name]="view.icon"
+        /><span [id]="labelId(view.key)">{{ view.role }}</span></span
+      >
+      <span
+        class="hidden max-w-[38ch] text-[14.5px] leading-[1.55] text-muted-foreground group-aria-selected/tab:block min-[760px]:block min-[760px]:text-balance"
+        [id]="labelId(view.key) + '-text'"
+        >{{ view.text }}</span
+      >
+    </button>
+  }
+</div>

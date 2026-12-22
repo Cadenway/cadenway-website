@@ -1,94 +1,96 @@
-<cw-sheet side="right" [closeLabel]="closeLabel" [(open)]="open">
-  <cw-sheet-header>
-    <h2 cwSheetTitle i18n="@@site.accessibility.title">Accessibility settings</h2>
-    <p cwSheetDescription i18n="@@site.accessibility.description">
+<cw-dialog size="md" scrollable [closeLabel]="closeLabel" [(open)]="open">
+  <cw-dialog-header class="border-b-0">
+    <h2 cwDialogTitle i18n="@@site.accessibility.title">Accessibility settings</h2>
+    <p cwDialogDescription i18n="@@site.accessibility.description">
       Adapt the site to your needs. Your settings apply at once and are kept in this browser.
     </p>
-  </cw-sheet-header>
-  <cw-sheet-body class="bg-canvas">
-    <div class="flex flex-col gap-6.5 pt-1.5 pb-3">
-      <section class="flex flex-col gap-2.5" aria-labelledby="site-accessibility-text-size">
-        <h3
-          id="site-accessibility-text-size"
-          class="text-xs font-semibold text-muted-foreground"
-          i18n="@@site.accessibility.text-size"
-        >
-          Text size
-        </h3>
-        <cw-toggle-group
-          type="single"
-          variant="tile"
-          aria-labelledby="site-accessibility-text-size"
-          [value]="'' + accessibility.settings().textSize"
-          (valueChange)="chooseTextSize($event)"
-        >
-          @for (option of textSizes; track option.value) {
-            <button cwToggleGroupItem type="button" [value]="option.value">
-              <b
-                class="leading-none font-semibold"
-                [style.font-size.px]="option.sample"
-                aria-hidden="true"
-                >Aa</b
-              >
-              <span>{{ option.label }}</span>
-            </button>
-          }
-        </cw-toggle-group>
-      </section>
-      @for (group of groups(); track group.id) {
-        <section
-          class="flex flex-col gap-2.5"
-          [attr.aria-labelledby]="'site-accessibility-group-' + group.id"
-        >
-          <h3
-            class="text-xs font-semibold text-muted-foreground"
-            [id]="'site-accessibility-group-' + group.id"
+  </cw-dialog-header>
+
+  <div class="flex flex-col gap-6 pb-2">
+    <section
+      class="@container flex flex-col gap-1.5"
+      aria-labelledby="site-accessibility-text-size"
+    >
+      <h3
+        id="site-accessibility-text-size"
+        class="text-xs font-medium text-muted-foreground"
+        i18n="@@site.accessibility.text-size"
+      >
+        Text size
+      </h3>
+      <cw-toggle-group
+        type="single"
+        variant="segmented"
+        class="mt-1 w-full max-[760px]:h-11"
+        aria-labelledby="site-accessibility-text-size"
+        [value]="'' + accessibility.settings().textSize"
+        (valueChange)="chooseTextSize($event)"
+      >
+        @for (option of textSizes; track option.value) {
+          <button
+            cwToggleGroupItem
+            type="button"
+            class="min-w-0 flex-1 gap-1.5 tabular-nums max-[760px]:h-full"
+            [value]="option.value"
           >
-            {{ group.title }}
-          </h3>
-          <cw-card class="gap-0 py-0">
-            @for (row of group.rows; track row.name) {
-              <div
-                class="flex items-center justify-between gap-4 border-border py-3.25 pr-3.5 pl-4 not-first:border-t"
+            <b
+              class="hidden leading-none font-semibold text-foreground @min-[15rem]:inline"
+              [style.font-size.px]="option.sample"
+              aria-hidden="true"
+              >Aa</b
+            >
+            <span>{{ option.label }}</span>
+          </button>
+        }
+      </cw-toggle-group>
+    </section>
+    @for (group of groups(); track group.id) {
+      <section
+        class="flex flex-col gap-1.5"
+        [attr.aria-labelledby]="'site-accessibility-group-' + group.id"
+      >
+        <h3
+          class="text-xs font-medium text-muted-foreground"
+          [id]="'site-accessibility-group-' + group.id"
+        >
+          {{ group.title }}
+        </h3>
+        <div class="flex flex-col divide-y divide-border">
+          @for (row of group.rows; track row.name) {
+            <div class="flex items-center justify-between gap-4 py-3">
+              <label
+                class="flex min-w-0 cursor-pointer flex-col gap-0.5"
+                [for]="'site-accessibility-' + row.name"
               >
-                <label class="grid gap-0.5" [for]="'site-accessibility-' + row.name">
-                  <span class="text-sm leading-5 font-medium">{{ row.label }}</span>
-                  <span class="text-xs leading-[1.45] text-muted-foreground">{{ row.hint }}</span>
-                </label>
-                <cw-switch
-                  class="shrink-0"
-                  [id]="'site-accessibility-' + row.name"
-                  [checked]="accessibility.settings()[row.name]"
-                  (checkedChange)="changeSwitch(row.name, $event)"
-                />
-              </div>
-            }
-          </cw-card>
-        </section>
-      }
-    </div>
-  </cw-sheet-body>
-  <cw-sheet-footer>
+                <span class="text-sm font-medium">{{ row.label }}</span>
+                <span class="text-xs text-pretty text-muted-foreground">{{ row.hint }}</span>
+              </label>
+              <cw-switch
+                class="shrink-0"
+                size="sm"
+                [id]="'site-accessibility-' + row.name"
+                [checked]="accessibility.settings()[row.name]"
+                (checkedChange)="changeSwitch(row.name, $event)"
+              />
+            </div>
+          }
+        </div>
+      </section>
+    }
+  </div>
+
+  <cw-dialog-footer class="flex-wrap">
     <button
       cwButton
       type="button"
       variant="ghost"
-      size="sm"
+      class="mr-auto text-muted-foreground"
       [disabled]="!accessibility.customized()"
       (click)="accessibility.reset()"
     >
       <ng-icon name="phosphorArrowCounterClockwiseBold" aria-hidden="true" />
       <span i18n="@@site.accessibility.reset">Reset</span>
     </button>
-    <button
-      cwButton
-      cwSheetClose
-      type="button"
-      size="sm"
-      class="ml-auto"
-      i18n="@@site.accessibility.done"
-    >
-      Done
-    </button>
-  </cw-sheet-footer>
-</cw-sheet>
+    <button cwButton cwDialogClose type="button" i18n="@@site.accessibility.done">Done</button>
+  </cw-dialog-footer>
+</cw-dialog>

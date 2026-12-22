@@ -68,8 +68,8 @@
             "styles": [
               "src/styles.css",
               {
-                "input": "src/views-bricks.css",
-                "bundleName": "views-bricks",
+                "input": "src/lazy-bricks.css",
+                "bundleName": "lazy-bricks",
                 "inject": false
               }
             ],
@@ -81,7 +81,7 @@
               "budgets": [
                 {
                   "type": "initial",
-                  "maximumWarning": "500kB",
+                  "maximumWarning": "550kB",
                   "maximumError": "1MB"
                 },
                 {

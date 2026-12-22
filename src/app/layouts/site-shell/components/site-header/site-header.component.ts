@@ -17,75 +17,48 @@ import { CwButton } from '@cadenway/ui/components/button';
 import { CwLogo } from '@cadenway/ui/components/logo';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import {
+  phosphorDownloadSimpleBold,
   phosphorListBold,
-  phosphorMoonBold,
-  phosphorPersonArmsSpreadBold,
-  phosphorSunBold,
   phosphorXBold,
 } from '@ng-icons/phosphor-icons/bold';
 import { filter, type Subscription } from 'rxjs';
 
-import { SiteAccessibility } from '@core/accessibility';
-import { BrowserEnvironment, type PanelOpening } from '@core/browser';
-import { SiteTheme, themeOriginOf } from '@core/theme';
+import { BrowserEnvironment } from '@core/browser';
 import { WebappLinks } from '@core/webapp';
 import {
   SITE_NAV_LINKS,
   type SiteNavLink,
 } from '../../constants/site-sections/site-sections.constants';
-import { AccessibilityPanel } from '../accessibility-panel/accessibility-panel.component';
-import { PanelCodeFailed } from '../../directives/panel-code-failed/panel-code-failed.directive';
-import { PanelLoadError } from '../panel-load-error/panel-load-error.component';
 
 /**
  * Component SiteHeader
  *
  * @description
  * Sticky header of every public page: the logo back to the home page, the anchor navigation to the
- * home sections (`SITE_NAV_LINKS`, hidden while empty), the Accessibility settings button, the
- * theme toggle, and the Sign in and Create a workspace links to the web application in the language
- * of the page.
+ * home sections (`SITE_NAV_LINKS`, hidden while empty), the Sign in link to the web application in
+ * the language of the page, and the Download link to the desktop app section of the home page. The
+ * accessibility settings and the theme toggle are in the footer (`SiteFooter`).
  *
- * Behavior after hydration, in the browser only:
- * - on the home page, the link whose sections include the one crossing the middle of the viewport
- *   carries `aria-current="location"` (scroll-spy), observed again after each navigation;
- * - the theme toggle names the theme it switches to, once `SiteTheme` knows the applied one;
- * - the Accessibility settings button opens `AccessibilityPanel`, whose code (a `@defer` block on
- *   the first opening) never loads with the page; `SiteAccessibility` reads the stored settings
- *   the inline script of `index.html` already applied.
+ * After hydration, on the home page, the link whose sections include the one crossing the middle
+ * of the viewport carries `aria-current="location"` (scroll-spy), observed again after each
+ * navigation.
  *
- * The Create a workspace link leaves the row below 24rem (the English row needs about 24rem
- * beside the settings and theme buttons) and the section links give way to the menu below 64rem;
- * at the larger text sizes of the accessibility settings both happen at wider viewports
- * (`site-header-cta`, `site-header-nav` and `site-header-menu` in `src/styles.css`). The menu
- * closes, releasing the page scroll, once its button stops being displayed.
+ * Below 62.5rem the section links give way to a menu; Sign in leaves the row below 760 px and
+ * Download below 24rem, and the menu holds both. At the larger text sizes of the accessibility
+ * settings the menu and the Download link switch at wider viewports (`site-header-nav`,
+ * `site-header-menu` and `site-header-cta` in `src/styles.css`).
  *
- * Below 64rem (1024 px at the default font size) a native disclosure (`details` and `summary`) opens the same links and both web
- * application links in a panel, so the menu and its Sign in link work before hydration and without
- * JavaScript.
- * While it is open the page does not scroll; Escape closes it and returns the focus to the button,
- * following a link closes it, and widening the window past the breakpoint closes it.
+ * The menu is a native disclosure (`details` and `summary`), so it and its links work before
+ * hydration and without JavaScript. Its panel opens under the row, over a scrim that darkens the
+ * page. Once hydrated, the page does not scroll while the menu is open, and the menu closes, which
+ * releases the scroll, when the visitor presses Escape or the scrim (the focus returns to the menu
+ * button), follows a link, moves the focus out of it, or widens the window until the button is no
+ * longer displayed.
  */
 @Component({
   selector: 'cw-site-header',
-  imports: [
-    RouterLink,
-    CwButton,
-    CwLogo,
-    NgIcon,
-    AccessibilityPanel,
-    PanelLoadError,
-    PanelCodeFailed,
-  ],
-  providers: [
-    provideIcons({
-      phosphorListBold,
-      phosphorMoonBold,
-      phosphorPersonArmsSpreadBold,
-      phosphorSunBold,
-      phosphorXBold,
-    }),
-  ],
+  imports: [RouterLink, CwButton, CwLogo, NgIcon],
+  providers: [provideIcons({ phosphorDownloadSimpleBold, phosphorListBold, phosphorXBold })],
   host: { class: 'sticky top-0 z-40 block', '(document:keydown.escape)': 'closeMenu(true)' },
   templateUrl: './site-header.component.html',
 })
@@ -114,43 +87,6 @@ export class SiteHeader {
   protected readonly signInAddress: string;
 
   /**
-   * Property signUpAddress
-   *
-   * @description
-   * Sign-up screen of the web application, in the language of the page.
-   *
-   * @type {string}
-   * @readonly
-   */
-  protected readonly signUpAddress: string;
-
-  /**
-   * Property theme
-   *
-   * @description
-   * Theme of the site, switched by the toggle.
-   *
-   * @type {SiteTheme}
-   * @readonly
-   */
-  private readonly theme: SiteTheme = inject(SiteTheme);
-
-  /**
-   * Property themeLabel
-   *
-   * @description
-   * Accessible name of the theme toggle: the theme it switches to.
-   *
-   * @type {Signal<string>}
-   * @readonly
-   */
-  protected readonly themeLabel: Signal<string> = computed(() =>
-    this.theme.theme() === 'dark'
-      ? $localize`:@@site.header.theme-to-light:Switch to light theme`
-      : $localize`:@@site.header.theme-to-dark:Switch to dark theme`,
-  );
-
-  /**
    * Property menuLabel
    *
    * @description
@@ -163,51 +99,6 @@ export class SiteHeader {
   protected readonly menuLabel: string = $localize`:@@site.header.menu:Menu`;
 
   /**
-   * Property accessibilityOpen
-   *
-   * @description
-   * Whether the accessibility settings panel is open; the panel binds it two-way.
-   *
-   * @type {WritableSignal<boolean>}
-   * @readonly
-   */
-  protected readonly accessibilityOpen: WritableSignal<boolean> = signal(false);
-
-  /**
-   * Property accessibility
-   *
-   * @description
-   * The accessibility settings, synchronized once hydrated.
-   *
-   * @type {SiteAccessibility}
-   * @readonly
-   */
-  private readonly accessibility: SiteAccessibility = inject(SiteAccessibility);
-
-  /**
-   * Property opening
-   *
-   * @description
-   * The opening of the settings panel (`SiteAccessibility.panelOpening`): the `@defer` trigger, the
-   * busy state of the button and the load error alert.
-   *
-   * @type {PanelOpening}
-   * @readonly
-   */
-  protected readonly opening: PanelOpening = this.accessibility.panelOpening;
-
-  /**
-   * Property accessibilityLoadError
-   *
-   * @description
-   * What the alert under the header says when the settings panel's code fails to load.
-   *
-   * @type {string}
-   * @readonly
-   */
-  protected readonly accessibilityLoadError: string = $localize`:@@site.accessibility.load-error:The accessibility settings could not load. Reload the page to try again.`;
-
-  /**
    * Property menuOpen
    *
    * @description
@@ -217,18 +108,6 @@ export class SiteHeader {
    * @readonly
    */
   protected readonly menuOpen: WritableSignal<boolean> = signal(false);
-
-  /**
-   * Property ready
-   *
-   * @description
-   * Whether the header is hydrated in a browser. The theme toggle stays disabled until then, so the
-   * prerendered page (or one whose scripts fail) never offers a button that does nothing.
-   *
-   * @type {WritableSignal<boolean>}
-   * @readonly
-   */
-  protected readonly ready: WritableSignal<boolean> = signal(false);
 
   /**
    * Property activeSection
@@ -338,24 +217,19 @@ export class SiteHeader {
    * Constructor
    *
    * @description
-   * Computes the web application links and wires the browser-only behaviors after the first render.
+   * Computes the Sign in address and wires the browser-only behaviors after the first render.
    *
    * @constructor
    */
   public constructor() {
-    const links: WebappLinks = inject(WebappLinks);
-    this.signInAddress = links.signInAddress();
-    this.signUpAddress = links.signUpAddress();
+    this.signInAddress = inject(WebappLinks).signInAddress();
     const destroyRef: DestroyRef = inject(DestroyRef);
     const router: Router = inject(Router);
 
     afterNextRender(() => {
       const view: Window | null = this.browser.window;
       if (!view) return;
-      this.theme.sync();
-      this.accessibility.sync();
-      this.ready.set(true);
-      const wide: MediaQueryList | null = this.browser.mediaQuery('(min-width: 64rem)');
+      const wide: MediaQueryList | null = this.browser.mediaQuery('(min-width: 62.5rem)');
       const details: HTMLDetailsElement | undefined = this.menu()?.nativeElement;
       if (details?.open && wide?.matches) details.open = false;
       else if (details?.open) this.syncMenu(true);
@@ -399,42 +273,13 @@ export class SiteHeader {
 
   // #region Methods
   /**
-   * Method toggleTheme
-   *
-   * @description
-   * Switches the site between light and dark, the reveal growing from the center of the toggle, as
-   * the web application's theme toggle does.
-   *
-   * @param {MouseEvent} event - The press of the toggle, by pointer or keyboard.
-   */
-  protected toggleTheme(event: MouseEvent): void {
-    this.theme.toggle(themeOriginOf(event.currentTarget));
-  }
-
-  /**
-   * Method openAccessibility
-   *
-   * @description
-   * Opens the accessibility settings panel once its code and the brick stylesheet are ready
-   * (`opening`); the first time, its code starts loading at once. While they load the button is
-   * busy and a press does nothing more; when they are not ready in time an alert offers to reload
-   * the page, and another press tries again. A route change meanwhile cancels the opening.
-   *
-   * @returns {Promise<void>} Settles once the panel is open, or once the attempt ended.
-   */
-  protected async openAccessibility(): Promise<void> {
-    if (this.opening.busy()) return;
-    if (await this.opening.open()) this.accessibilityOpen.set(true);
-  }
-
-  /**
    * Method followMenuButton
    *
    * @description
    * Closes the menu, which releases the scroll lock, when its button stops being displayed. The
-   * styles hide it from 64rem, and from wider viewports at the larger text sizes
+   * styles hide it from 62.5rem, and from wider viewports at the larger text sizes
    * (`site-header-menu` in `src/styles.css`), so a resize or a text size change can hide an open
-   * menu without crossing the `(min-width: 64rem)` query. A browser without `ResizeObserver` keeps
+   * menu without crossing the `(min-width: 62.5rem)` query. A browser without `ResizeObserver` keeps
    * the query alone.
    *
    * @param {Window} view - The browser window.
@@ -475,7 +320,8 @@ export class SiteHeader {
    * Closes the narrow-screen menu when it is open and releases the page scroll. The disclosure's
    * own state counts, since its `toggle` event reaches the header a task after it opens.
    *
-   * @param {boolean} restoreFocus - Whether to give the focus back to the menu button (Escape).
+   * @param {boolean} restoreFocus - Whether to give the focus back to the menu button (Escape,
+   * a press on the scrim).
    */
   protected closeMenu(restoreFocus: boolean): void {
     const details: HTMLDetailsElement | undefined = this.menu()?.nativeElement;

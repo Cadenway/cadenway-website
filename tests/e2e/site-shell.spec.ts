@@ -21,16 +21,31 @@ test.describe('without JavaScript', () => {
       'href',
       `${webappOrigin}/en/login`,
     );
-    await expect(banner.getByRole('link', { name: 'Create a workspace' })).toHaveAttribute(
+    await expect(banner.getByRole('link', { name: 'Download' })).toHaveAttribute(
       'href',
-      `${webappOrigin}/en/signup`,
+      '/en/#download',
     );
+    const sections = banner.getByRole('navigation', { name: 'Sections' }).getByRole('link');
+    await expect(sections).toHaveText(['Product', 'Onboarding', 'Desktop app', 'Pricing', 'FAQ']);
+    for (const [index, anchor] of ['views', 'onboarding', 'download', 'pricing', 'faq'].entries()) {
+      await expect(sections.nth(index)).toHaveAttribute('href', `/en/#${anchor}`);
+    }
     await expect(page.getByRole('link', { name: 'Skip to content' })).toHaveAttribute(
       'href',
       '/en/help#main',
     );
     await expect(page.getByRole('main')).toHaveCount(1);
     const footer = page.getByRole('contentinfo');
+    await expect(footer.getByRole('heading')).toHaveText([
+      'Product',
+      'Switch from',
+      'Resources',
+      'Legal',
+    ]);
+    await expect(footer.getByRole('link', { name: 'Linear' })).toHaveAttribute(
+      'href',
+      '/en/#compare',
+    );
     await expect(footer.getByRole('link', { name: 'Help' })).toHaveAttribute('href', '/en/help');
     await expect(footer.getByRole('link', { name: 'Privacy' })).toHaveAttribute(
       'href',
@@ -166,6 +181,44 @@ test('a link to the page already shown moves the focus to its content', async ({
   await expect(page.getByRole('main')).toBeFocused();
 });
 
+test('from another page, a header link leads to the home page and its section', async ({
+  page,
+}) => {
+  await page.goto('./help');
+  await page.waitForLoadState('networkidle');
+
+  await page.getByRole('banner').getByRole('link', { name: 'Pricing' }).click();
+
+  await expect(page).toHaveURL(/\/en\/#pricing$/u);
+  await expect(page.locator('#pricing')).toBeAttached();
+});
+
+test('the header link of the section on screen is the current one', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('./');
+  await page.waitForLoadState('networkidle');
+  const current = page.getByRole('banner').locator('a[aria-current="location"]:visible');
+  await expect(current).toHaveCount(0);
+
+  for (const [section, label] of [
+    ['views', 'Product'],
+    ['task', 'Product'],
+    ['platform', 'Product'],
+    ['onboarding', 'Onboarding'],
+    ['download', 'Desktop app'],
+    ['import', 'Desktop app'],
+    ['pricing', 'Pricing'],
+    ['security', 'Pricing'],
+    ['faq', 'FAQ'],
+    ['news', 'FAQ'],
+  ] as const) {
+    await page.evaluate((id: string) => {
+      document.getElementById(id)?.scrollIntoView({ behavior: 'instant', block: 'start' });
+    }, section);
+    await expect(current, `with #${section} on screen`).toHaveText(label);
+  }
+});
+
 test('the header stays at the top of the viewport while the page scrolls', async ({ page }) => {
   await page.setViewportSize({ width: 1024, height: 400 });
   await page.goto('./help');
@@ -285,6 +338,7 @@ test('the theme toggle reveals the dark theme from the toggle, without an error'
   await page.goto('./');
   await page.waitForLoadState('networkidle');
   const toggle = page.getByRole('button', { name: 'Switch to dark theme' });
+  await toggle.scrollIntoViewIfNeeded();
   const box = await toggle.boundingBox();
 
   await toggle.click();
@@ -368,14 +422,42 @@ test.describe('with a dark system preference', () => {
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
-  test('the create-a-workspace button stays in the header with the menu closed', async ({
-    page,
-  }) => {
+  test('the Download button stays in the header with the menu closed', async ({ page }) => {
     await page.goto('./help');
 
     await expect(
-      page.getByRole('banner').getByRole('link', { name: 'Create a workspace' }).first(),
+      page.getByRole('banner').getByRole('link', { name: 'Download' }).first(),
     ).toBeVisible();
+  });
+
+  test('a press beside the menu closes it and gives the focus back to its button', async ({
+    page,
+  }) => {
+    await page.goto('./help');
+    await page.waitForLoadState('networkidle');
+    const menu = page.getByRole('banner').locator('details');
+
+    await menu.locator('summary').click();
+    await expect(menu).toHaveAttribute('open', '');
+    await page.mouse.click(195, 820);
+
+    await expect(menu).not.toHaveAttribute('open');
+    await expect(menu.locator('summary')).toBeFocused();
+    await expect(page).toHaveURL(/\/en\/help$/u);
+  });
+
+  test('a menu link closes the menu and shows its section', async ({ page }) => {
+    await page.goto('./help');
+    await page.waitForLoadState('networkidle');
+    const menu = page.getByRole('banner').locator('details');
+
+    await menu.locator('summary').click();
+    await menu.getByRole('link', { name: 'FAQ' }).click();
+
+    await expect(page).toHaveURL(/\/en\/#faq$/u);
+    await expect(menu).not.toHaveAttribute('open');
+    await expect(page.locator('#faq')).toBeAttached();
+    await expect(page.locator('html')).not.toHaveCSS('overflow', 'hidden');
   });
 
   test('the menu opens, locks the page scroll and closes on Escape', async ({ page }) => {
@@ -403,7 +485,7 @@ test.describe('on a phone', () => {
     const menu = page.getByRole('banner').locator('details');
 
     await menu.locator('summary').click();
-    await menu.getByRole('link', { name: 'Create a workspace' }).focus();
+    await menu.getByRole('link', { name: 'Download the app' }).focus();
     await page.keyboard.press('Tab');
 
     await expect(menu).not.toHaveAttribute('open');

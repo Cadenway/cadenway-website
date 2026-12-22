@@ -1,3 +1,4 @@
+import { DecimalPipe } from '@angular/common';
 import { Component, computed, inject, LOCALE_ID, signal, viewChild } from '@angular/core';
 import type { Signal, WritableSignal } from '@angular/core';
 import { RouterLink } from '@angular/router';
@@ -8,12 +9,6 @@ import {
   CwToggleGroupItem,
   type CwToggleGroupValue,
 } from '@cadenway/ui/components/toggle-group';
-import { NgIcon, provideIcons } from '@ng-icons/core';
-import {
-  phosphorCheckBold,
-  phosphorMinusBold,
-  phosphorPlusBold,
-} from '@ng-icons/phosphor-icons/bold';
 
 import { BrowserEnvironment } from '@core/browser';
 import { WebappLinks } from '@core/webapp';
@@ -41,61 +36,37 @@ import {
   SEATS_MIN,
   type SeatQuote,
 } from '../../../../utils/pricing/pricing.utils';
+import { HomePlanCard, type PlanCardLine } from '../plan-card/plan-card.component';
 import { PLAN_CARD_ITEMS, UPTIME_COMMITMENT_RATIO, type PlanCardItem } from '../pricing.constants';
-
-/**
- * Interface PlanCardLine
- *
- * @description
- * A line of a plan card's feature list, ready to display.
- */
-export interface PlanCardLine {
-  // #region Properties
-  /**
-   * Property id
-   *
-   * @description
-   * Stable id of the line within its card.
-   *
-   * @type {string}
-   * @readonly
-   */
-  readonly id: string;
-
-  /**
-   * Property label
-   *
-   * @description
-   * Translated text of the line.
-   *
-   * @type {string}
-   * @readonly
-   */
-  readonly label: string;
-  // #endregion
-}
 
 /**
  * Component HomePricingPlans
  *
  * @description
- * The interactive part of the pricing section (mockup `Vitrine.dc.html`, `#tarifs`): the section's
- * `h2` and lede, the Monthly / Yearly switch (`role="group"`, `aria-pressed` buttons) and the three
- * plan cards, Team highlighted with the seat calculator.
+ * The interactive part of the pricing section (mockup `Vitrine.dc.html`, `#tarifs`): the Monthly /
+ * Yearly switch (the application's segmented toggle group) and the three plan cards, Team
+ * highlighted with the seat calculator.
  *
- * Every name, price and limit comes from `PLAN_CATALOG`; the totals come from `quoteSeats`. The
+ * Every name, price and limit comes from `PLAN_CATALOG`; the total comes from `quoteSeats`. The
  * component owns two signals, the billing interval (yearly first) and the seat count (12 first),
  * which the prerendered HTML shows. The calculator is the design system's number field: digits
  * only, ↑ ↓ one member, the buttons named "Remove a member" and "Add a member", every value kept
- * within 1 to 5,000; an emptied field returns to one member. The total under it is a polite live
+ * within 1 to 5,000; an emptied field returns to one member. The total beside it is a polite live
  * region described by the field. Amounts use Angular's currency format of the build's locale.
  * "Create a workspace" and "Upgrade to Team" open the web application's sign-up screen; "Contact
- * the team" leads to the help page until the contact form lives there.
+ * the team" leads to the contact form of the help page.
  */
 @Component({
   selector: 'cw-home-pricing-plans',
-  imports: [CwButton, CwNumberField, CwToggleGroup, CwToggleGroupItem, NgIcon, RouterLink],
-  providers: [provideIcons({ phosphorCheckBold, phosphorMinusBold, phosphorPlusBold })],
+  imports: [
+    CwButton,
+    CwNumberField,
+    CwToggleGroup,
+    CwToggleGroupItem,
+    DecimalPipe,
+    HomePlanCard,
+    RouterLink,
+  ],
   templateUrl: './pricing-plans.component.html',
 })
 export class HomePricingPlans {
@@ -208,7 +179,7 @@ export class HomePricingPlans {
    * @type {string}
    * @readonly
    */
-  protected readonly billingLabel: string = $localize`:@@home.pricing.billing:Billing`;
+  protected readonly billingLabel: string = $localize`:@@home.pricing.billing:Billing period`;
 
   /**
    * Property billing
@@ -235,17 +206,6 @@ export class HomePricingPlans {
   protected readonly seats: WritableSignal<number> = signal<number>(this.prerenderedSeats());
 
   /**
-   * Property lede
-   *
-   * @description
-   * Paragraph under the heading, naming the free plan, its member limit and the Team plan.
-   *
-   * @type {string}
-   * @readonly
-   */
-  protected readonly lede: string = $localize`:@@home.pricing.lede:The ${this.free.name}:FREE_PLAN: plan costs nothing for up to ${formatCount(this.free.limits.seatLimit ?? 0, this.localeId)}:SEATS: members, with no time limit. Beyond that, the ${this.team.name}:TEAM_PLAN: plan costs a single price per member, with every view and no add-on modules.`;
-
-  /**
    * Property freeAudience
    *
    * @description
@@ -257,10 +217,76 @@ export class HomePricingPlans {
   protected readonly freeAudience: string = $localize`:@@home.pricing.free.audience:For a team of up to ${formatCount(this.free.limits.seatLimit ?? 0, this.localeId)}:SEATS: people.`;
 
   /**
+   * Property teamAudience
+   *
+   * @description
+   * Who the Team plan is for.
+   *
+   * @type {string}
+   * @readonly
+   */
+  protected readonly teamAudience: string = $localize`:@@home.pricing.team.audience:For growing teams that need to manage access.`;
+
+  /**
+   * Property enterpriseAudience
+   *
+   * @description
+   * Who the Enterprise plan is for.
+   *
+   * @type {string}
+   * @readonly
+   */
+  protected readonly enterpriseAudience: string = $localize`:@@home.pricing.enterprise.audience:For organizations with compliance requirements.`;
+
+  /**
+   * Property enterprisePrice
+   *
+   * @description
+   * Words shown in place of a price on the Enterprise card.
+   *
+   * @type {string}
+   * @readonly
+   */
+  protected readonly enterprisePrice: string = $localize`:@@home.pricing.enterprise.price:On quote`;
+
+  /**
+   * Property perMember
+   *
+   * @description
+   * What the Team price buys.
+   *
+   * @type {string}
+   * @readonly
+   */
+  protected readonly perMember: string = $localize`:@@home.pricing.team.per-member:per member per month`;
+
+  /**
+   * Property teamIncludes
+   *
+   * @description
+   * Line above the Team list, naming the plan it builds on.
+   *
+   * @type {string}
+   * @readonly
+   */
+  protected readonly teamIncludes: string = $localize`:@@home.pricing.team.includes:Everything in ${this.free.name}:PLAN:, plus:`;
+
+  /**
+   * Property enterpriseIncludes
+   *
+   * @description
+   * Line above the Enterprise list, naming the plan it builds on.
+   *
+   * @type {string}
+   * @readonly
+   */
+  protected readonly enterpriseIncludes: string = $localize`:@@home.pricing.enterprise.includes:Everything in ${this.team.name}:PLAN:, plus:`;
+
+  /**
    * Property freeMonths
    *
    * @description
-   * Months the yearly price saves on the Team plan, shown beside the Yearly button.
+   * Months the yearly price saves on the Team plan, shown beside the switch.
    *
    * @type {number}
    * @readonly
@@ -325,34 +351,25 @@ export class HomePricingPlans {
   });
 
   /**
-   * Property teamBilled
+   * Property seatsUnit
    *
    * @description
-   * How the Team price is charged for the chosen interval.
+   * The unit after the seat field: one member or several.
    *
    * @type {Signal<string>}
    * @readonly
    */
-  protected readonly teamBilled: Signal<string> = computed((): string => {
-    const yearly: PlanPrice | undefined = this.team.prices.year;
-    if (this.billing() === 'year' && yearly !== undefined) {
-      const amount: string = formatAmount(
-        yearly.unitAmountMinorUnits,
-        yearly.currency,
-        this.localeId,
-      );
-      return $localize`:@@home.pricing.team.billed-yearly:Billed ${amount}:PRICE: per member per year.`;
-    }
-    return $localize`:@@home.pricing.team.billed-monthly:Billed monthly, no commitment.`;
-  });
+  protected readonly seatsUnit: Signal<string> = computed((): string =>
+    this.seats() === 1
+      ? $localize`:@@home.pricing.seats.unit-one:member`
+      : $localize`:@@home.pricing.seats.unit:members`,
+  );
 
   /**
    * Property seatsTotal
    *
    * @description
-   * The calculator's total for the chosen seats and interval: the yearly total and its monthly
-   * equivalent, or the monthly total. Seats are at least one, where English and French agree on
-   * the singular.
+   * What the chosen seats cost for the chosen interval: per year or per month.
    *
    * @type {Signal<string>}
    * @readonly
@@ -360,22 +377,22 @@ export class HomePricingPlans {
   protected readonly seatsTotal: Signal<string> = computed((): string => {
     const quote: SeatQuote | null = this.quote();
     if (quote === null) return '';
-    const count: string = formatCount(quote.seats, this.localeId);
-    const period: string = formatAmount(quote.periodTotalMinorUnits, quote.currency, this.localeId);
-    const monthly: string = formatAmount(
-      quote.monthlyTotalMinorUnits,
-      quote.currency,
-      this.localeId,
-    );
-    if (quote.interval === 'year') {
-      return quote.seats === 1
-        ? $localize`:@@home.pricing.seats.total-yearly-one:${count}:SEATS: member: ${period}:YEARLY_TOTAL: per year, i.e. ${monthly}:MONTHLY_TOTAL: per month.`
-        : $localize`:@@home.pricing.seats.total-yearly:${count}:SEATS: members: ${period}:YEARLY_TOTAL: per year, i.e. ${monthly}:MONTHLY_TOTAL: per month.`;
-    }
-    return quote.seats === 1
-      ? $localize`:@@home.pricing.seats.total-monthly-one:${count}:SEATS: member: ${period}:MONTHLY_TOTAL: per month.`
-      : $localize`:@@home.pricing.seats.total-monthly:${count}:SEATS: members: ${period}:MONTHLY_TOTAL: per month.`;
+    const total: string = formatAmount(quote.periodTotalMinorUnits, quote.currency, this.localeId);
+    return quote.interval === 'year'
+      ? $localize`:@@home.pricing.seats.per-year:${total}:TOTAL: per year`
+      : $localize`:@@home.pricing.seats.per-month:${total}:TOTAL: per month`;
   });
+
+  /**
+   * Property seatsLabel
+   *
+   * @description
+   * Accessible name of the calculator's field.
+   *
+   * @type {string}
+   * @readonly
+   */
+  protected readonly seatsLabel: string = $localize`:@@home.pricing.seats:Members`;
 
   /**
    * Property removeSeatLabel
@@ -398,18 +415,6 @@ export class HomePricingPlans {
    * @readonly
    */
   protected readonly addSeatLabel: string = $localize`:@@home.pricing.seats.add:Add a member`;
-
-  /**
-   * Property featureListClass
-   *
-   * @description
-   * Classes of a plan card's feature list, under a separating line.
-   *
-   * @type {string}
-   * @readonly
-   */
-  protected readonly featureListClass: string =
-    'm-0 flex list-none flex-col gap-2.25 border-t border-line p-0 pt-4.5 text-sm';
   // #endregion
 
   // #region Methods
@@ -519,6 +524,7 @@ export class HomePricingPlans {
           ];
         }
         case 'feature':
+        case 'product':
           return [{ id: item.id, label: item.label }];
       }
     });

@@ -42,14 +42,19 @@ describe('HomeFaq', () => {
     expect(faq.querySelectorAll('h2')).toHaveLength(1);
   });
 
-  it('invites the visitor to write to the team from the help page', async () => {
+  it('leads other questions to the help and to its contact form', async () => {
     const faq: HTMLElement = await renderedFaq();
-    const link: HTMLAnchorElement | null = faq.querySelector('p a');
+    const links: HTMLAnchorElement[] = Array.from(faq.querySelectorAll('p a'));
 
-    expect(link?.getAttribute('href')).toBe('/help');
-    expect(link?.closest('p')?.textContent.trim().replace(/\s+/gu, ' ')).toBe(
-      'Another question? Read the help, or ask the owner of your organization.',
+    expect(links[0]?.closest('p')?.textContent.trim().replace(/\s+/gu, ' ')).toBe(
+      'Another question? Read the help or contact the team.',
     );
+    expect(
+      links.map((link: HTMLAnchorElement) => [link.textContent.trim(), link.getAttribute('href')]),
+    ).toEqual([
+      ['Read the help', '/help'],
+      ['contact the team', '/help#contact'],
+    ]);
   });
 
   it('holds the accordion of questions', async () => {
@@ -57,6 +62,6 @@ describe('HomeFaq', () => {
 
     expect(
       faq.querySelectorAll('cw-home-faq-accordion cw-accordion-item h3 > button'),
-    ).toHaveLength(6);
+    ).toHaveLength(10);
   });
 });

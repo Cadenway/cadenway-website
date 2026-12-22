@@ -1,0 +1,9 @@
+<div
+  class="mx-auto h-[calc(var(--drawing-height)*var(--drawing-scale))] w-[calc(var(--drawing-fit)*var(--drawing-scale))] [--drawing-available:100cqw] [--drawing-fit:var(--drawing-narrow)] [--drawing-offset:var(--drawing-shift)] [--drawing-scale:min(1,max(var(--drawing-min),tan(atan2(var(--drawing-available),var(--drawing-fit)))))] min-[760px]:[--drawing-fit:var(--drawing-width)] min-[760px]:[--drawing-offset:0px]"
+>
+  <div
+    class="h-(--drawing-height) w-(--drawing-width) origin-top-left [transform:scale(var(--drawing-scale))_translateX(var(--drawing-offset))]"
+  >
+    <ng-content />
+  </div>
+</div>

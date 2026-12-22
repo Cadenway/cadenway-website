@@ -98,10 +98,10 @@ server {
     return 301 /fr/$is_args$args;
   }
 
-  # The views demo's lazy stylesheet keeps the same name in every build: Angular does not hash a
-  # style bundle it does not inject. It is revalidated by ETag, never cached for a year. This block
+  # The lazy bricks' stylesheet keeps the same name in every build: Angular does not hash a style
+  # bundle it does not inject. It is revalidated by ETag, never cached for a year. This block
   # must stay before the locale blocks below, the first matching regex wins.
-  location ~* ^/(?:en|fr)/views-bricks\.css$ {
+  location ~* ^/(?:en|fr)/lazy-bricks\.css$ {
     add_header Cache-Control 'no-cache';
     try_files $uri =404;
   }

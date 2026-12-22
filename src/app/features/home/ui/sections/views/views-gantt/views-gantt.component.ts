@@ -1,308 +1,246 @@
-import { Component, DestroyRef, inject, signal, type WritableSignal } from '@angular/core';
+import { Component, inject, LOCALE_ID } from '@angular/core';
+import { CwAvatar } from '@cadenway/ui/components/avatar';
 import { CwStatusIcon } from '@cadenway/ui/components/status-icon';
+import { NgIcon, provideIcons } from '@ng-icons/core';
 import {
-  CwTimeline,
-  type CwTimelineItem,
-  type CwTimelineLabels,
-  CwTimelineNameDef,
-  type CwTimelineRange,
-  type CwTimelineScale,
-  provideCwTimelineLabels,
-} from '@cadenway/ui/components/timeline';
+  phosphorArrowsOutLineHorizontalBold,
+  phosphorCaretDownBold,
+  phosphorCaretLeftBold,
+  phosphorCaretRightBold,
+  phosphorFlowArrowBold,
+  phosphorMagnifyingGlassMinusBold,
+  phosphorMagnifyingGlassPlusBold,
+} from '@ng-icons/phosphor-icons/bold';
+import { phosphorCaretRightFill } from '@ng-icons/phosphor-icons/fill';
 
-import { BrowserEnvironment } from '@core/browser';
-
+import { SAMPLE_STATUS_LABELS } from '../../../../constants/sample-workspace/sample-workspace.constants';
+import { HomeAppWindow } from '../../../components/app-window/app-window.component';
+import { HomeSpaceHeader } from '../../../components/space-header/space-header.component';
 import {
-  demoDay,
-  HOME_VIEWS_GANTT_FIRST_DAY,
-  HOME_VIEWS_GANTT_ITEMS,
-  HOME_VIEWS_GANTT_LAST_DAY,
-  HOME_VIEWS_TODAY_DAY,
-} from '../views.constants';
-
-/**
- * Constant MILLISECONDS_PER_DAY
- *
- * @description
- * Length of a day, to count the days a bar covers.
- *
- * @type {number}
- */
-const MILLISECONDS_PER_DAY: number = 86_400_000;
-
-/**
- * Constant NAME_WIDTH
- *
- * @description
- * Width of the name column in pixels, where the task key and the title hold on one line.
- *
- * @type {number}
- */
-const NAME_WIDTH: number = 240;
-
-/**
- * Constant PHONE_NAME_WIDTH
- *
- * @description
- * Width of the name column on a phone, in pixels: the key is hidden and every demo title holds
- * in full on the two lines a 36 px timeline row fits, leaving the bars the rest of the window.
- *
- * @type {number}
- */
-const PHONE_NAME_WIDTH: number = 168;
-
-/**
- * Constant NARROW_QUERY
- *
- * @description
- * Media query of the phone layout of the demo window, where the name column narrows.
- *
- * @type {string}
- */
-const NARROW_QUERY: string = '(max-width: 760px)';
-
-/**
- * Function daysCovered
- *
- * @description
- * Counts the days from a first to a last day, both included; rounding absorbs a daylight saving
- * change between two local midnights.
- *
- * @param {Date} start - First day.
- * @param {Date} end - Last day.
- * @returns {number} The number of days, 1 for a single day.
- */
-function daysCovered(start: Date, end: Date): number {
-  return Math.round((end.getTime() - start.getTime()) / MILLISECONDS_PER_DAY) + 1;
-}
-
-/**
- * Function scheduleText
- *
- * @description
- * Writes the dates a bar covers in words, such as "from Wednesday, November 4 to Thursday,
- * November 12", or the day alone for a milestone. The timeline reads it in each bar's accessible
- * name, since the bars only place the dates.
- *
- * @param {Date} start - First day.
- * @param {Date} end - Last day.
- * @param {string} locale - Locale of the dates, the one the section provides.
- * @returns {string} The dates in words.
- */
-function scheduleText(start: Date, end: Date, locale: string): string {
-  const format: Intl.DateTimeFormat = new Intl.DateTimeFormat(locale, {
-    weekday: 'long',
-    month: 'long',
-    day: 'numeric',
-  });
-  const first: string = format.format(start);
-  const last: string = format.format(end);
-  return daysCovered(start, end) === 1
-    ? last
-    : $localize`:@@home.views.gantt.schedule:from ${first}:start: to ${last}:end:`;
-}
-
-/**
- * Function moveText
- *
- * @description
- * Writes the dates and the length of a bar while it moves. The demo is read-only, so the text is
- * never shown; it is translated for completeness.
- *
- * @param {Date} start - First day.
- * @param {Date} end - Last day.
- * @param {string} locale - Locale of the dates.
- * @returns {string} The dates and the number of days.
- */
-function moveText(start: Date, end: Date, locale: string): string {
-  const format: Intl.DateTimeFormat = new Intl.DateTimeFormat(locale, {
-    month: 'short',
-    day: 'numeric',
-  });
-  const first: string = format.format(start);
-  const last: string = format.format(end);
-  const days: number = daysCovered(start, end);
-  return $localize`:@@home.views.gantt.move:${first}:start: → ${last}:end: · ${days}:days: d`;
-}
-
-/**
- * Function scaleName
- *
- * @description
- * Names a scale of the timeline.
- *
- * @param {CwTimelineScale} scale - The scale.
- * @returns {string} Its translated name.
- */
-function scaleName(scale: CwTimelineScale): string {
-  switch (scale) {
-    case 'day':
-      return $localize`:@@home.views.gantt.scale-day:Day`;
-    case 'week':
-      return $localize`:@@home.views.gantt.scale-week:Week`;
-    case 'month':
-      return $localize`:@@home.views.gantt.scale-month:Month`;
-  }
-}
-
-/**
- * Function ganttLabels
- *
- * @description
- * The texts of the demo Gantt in the build's language. The timeline is read-only, so the texts of
- * moving bars are never shown, but every text a visitor or a screen reader may meet has a
- * translation.
- *
- * @returns {Required<CwTimelineLabels>} The texts of the timeline.
- */
-function ganttLabels(): Required<CwTimelineLabels> {
-  return {
-    range: scheduleText,
-    move: moveText,
-    nameHeader: $localize`:@@home.views.gantt.task:Task`,
-    undatedLabel: $localize`:@@home.views.gantt.undated:No date`,
-    scheduleLabel: $localize`:@@home.views.gantt.schedule-button:Schedule`,
-    week: (week: number): string => $localize`:@@home.views.gantt.week:Week ${week}:week:`,
-    weekShort: (week: number): string => $localize`:@@home.views.gantt.week-short:W${week}:week:`,
-    late: (count: number): string => $localize`:@@home.views.gantt.late:${count}:count: d late`,
-    lateLong: (count: number): string =>
-      count > 1
-        ? $localize`:@@home.views.gantt.late-long:${count}:count: days late`
-        : $localize`:@@home.views.gantt.late-long-one:${count}:count: day late`,
-    conflict: (predecessor: string): string =>
-      $localize`:@@home.views.gantt.conflict:starts before the end of ${predecessor}:task:`,
-    conflictAnnounce: (successor: string, predecessor: string): string =>
-      $localize`:@@home.views.gantt.conflict-announce:Conflict: ${successor}:successor: starts before the end of ${predecessor}:predecessor:`,
-    milestone: (label: string, date: string): string =>
-      $localize`:@@home.views.gantt.milestone:Milestone ${label}:name:, ${date}:date:`,
-    moved: (name: string, range: string): string =>
-      $localize`:@@home.views.gantt.moved:${name}:name:: ${range}:range:`,
-    scale: (scale: CwTimelineScale): string => {
-      const word: string = scaleName(scale).toLocaleLowerCase();
-      return $localize`:@@home.views.gantt.scale-announce:Scale: ${word}:scale:`;
-    },
-    zoom: (percent: number): string =>
-      $localize`:@@home.views.gantt.zoom-announce:Zoom: ${percent}:percent:%`,
-    percent: (value: number): string => $localize`:@@home.views.gantt.percent:${value}:value:%`,
-    durationHeader: $localize`:@@home.views.gantt.duration-header:Duration`,
-    duration: (days: number): string => $localize`:@@home.views.gantt.duration:${days}:days: d`,
-    milestoneDuration: $localize`:@@home.views.gantt.milestone-duration:Milestone`,
-    undatedDuration: '—',
-    reveal: (name: string, range: string): string =>
-      $localize`:@@home.views.gantt.reveal:Show ${name}:name: (${range}:range:)`,
-    fitted: (count: number): string =>
-      count > 1
-        ? $localize`:@@home.views.gantt.fitted:View fitted to the ${count}:count: dated tasks`
-        : $localize`:@@home.views.gantt.fitted-one:View fitted to the dated task`,
-    loading: $localize`:@@home.views.gantt.loading:Loading the Gantt chart`,
-    empty: $localize`:@@home.views.gantt.empty:No task in this sprint.`,
-  };
-}
+  GANTT_DAY_WIDTH,
+  GANTT_DAYS,
+  GANTT_LINKS,
+  GANTT_MILESTONES,
+  GANTT_NARROW_SCROLL,
+  GANTT_PERIOD,
+  GANTT_ROWS,
+  GANTT_TODAY,
+  type GanttDay,
+  type GanttLink,
+  type GanttMonth,
+  type GanttRow,
+} from './views-gantt.constants';
 
 /**
  * Component HomeViewsGantt
  *
  * @description
- * The Gantt view of the views demo: the sprint's tasks as bars on a read-only `cw-timeline`, day
- * scale, from Monday November 2 to Sunday November 15, then the feature-freeze milestone. Today is
- * fixed to the demo's Tuesday, November 10. Each name cell shows the status icon, the task key and
- * the title; on a phone the column narrows, the key hides and the title wraps on two lines. The
- * timeline names every bar with its dates in words for assistive technology.
+ * Sprint 14 in the Gantt view, drawn at the application's real size: its window, 1440 by 820 px,
+ * the names of the tasks beside a scale of one column per day, their bars, the milestones, the
+ * current day and the dependencies. It goes inside a `cw-home-drawing` and holds no behavior.
  *
- * The section loads this component only when the visitor opens the Gantt tab, so the timeline brick
- * stays out of the page's first chunks.
+ * The bars and the lines grow each time the drawing goes from hidden to shown, so when its view is
+ * chosen: an animation starts when its element is displayed, and no script is needed.
+ *
+ * Below 760 px, where the caller shows a part of the window only, the column of names is narrower,
+ * without the codes and the durations, and the time scale is scrolled to the start of November, so
+ * this part holds the names, the current day and the first bars.
  */
 @Component({
   selector: 'cw-home-views-gantt',
-  imports: [CwStatusIcon, CwTimeline, CwTimelineNameDef],
-  providers: [provideCwTimelineLabels(ganttLabels)],
-  host: { class: 'block h-full' },
+  imports: [CwAvatar, CwStatusIcon, HomeAppWindow, HomeSpaceHeader, NgIcon],
+  providers: [
+    provideIcons({
+      phosphorArrowsOutLineHorizontalBold,
+      phosphorCaretDownBold,
+      phosphorCaretLeftBold,
+      phosphorCaretRightBold,
+      phosphorCaretRightFill,
+      phosphorFlowArrowBold,
+      phosphorMagnifyingGlassMinusBold,
+      phosphorMagnifyingGlassPlusBold,
+    }),
+  ],
+  host: {
+    class: 'block size-full [--gantt-names:288px] max-[760px]:[--gantt-names:176px]',
+    '[style.--gantt-scroll.px]': 'narrowScroll',
+  },
   templateUrl: './views-gantt.component.html',
 })
 export class HomeViewsGantt {
   // #region Properties
   /**
-   * Property items
+   * Property localeId
    *
    * @description
-   * Bars and milestone of the timeline.
+   * Locale id of the build, which writes the dates.
    *
-   * @type {readonly CwTimelineItem[]}
+   * @type {string}
    * @readonly
    */
-  protected readonly items: readonly CwTimelineItem[] = HOME_VIEWS_GANTT_ITEMS;
+  private readonly localeId: string = inject(LOCALE_ID);
 
   /**
-   * Property range
+   * Property period
    *
    * @description
-   * The two weeks the timeline shows.
+   * Period on screen, such as `Oct 26 – Nov 29, 2026`. `Intl` puts thin spaces around the
+   * dash, the application plain ones.
    *
-   * @type {CwTimelineRange}
+   * @type {string}
    * @readonly
    */
-  protected readonly range: CwTimelineRange = {
-    start: demoDay(HOME_VIEWS_GANTT_FIRST_DAY),
-    end: demoDay(HOME_VIEWS_GANTT_LAST_DAY),
-  };
+  protected readonly period: string = this.dateFormat({
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  })
+    .formatRange(Date.parse(GANTT_PERIOD.start), Date.parse(GANTT_PERIOD.end))
+    .replaceAll('\u2009', ' ');
+
+  /**
+   * Property months
+   *
+   * @description
+   * Months in view.
+   *
+   * @type {readonly GanttMonth[]}
+   * @readonly
+   */
+  protected readonly months: readonly GanttMonth[] = this.monthsInView();
+
+  /**
+   * Property days
+   *
+   * @description
+   * Days in view.
+   *
+   * @type {readonly GanttDay[]}
+   * @readonly
+   */
+  protected readonly days: readonly GanttDay[] = GANTT_DAYS;
+
+  /**
+   * Property weekdays
+   *
+   * @description
+   * Initial of each day in view.
+   *
+   * @type {readonly string[]}
+   * @readonly
+   */
+  protected readonly weekdays: readonly string[] = GANTT_DAYS.map((day: GanttDay) =>
+    this.dateFormat({ weekday: 'narrow' }).format(Date.parse(day.date)),
+  );
+
+  /**
+   * Property milestones
+   *
+   * @description
+   * Lines of the milestones.
+   *
+   * @type {readonly number[]}
+   * @readonly
+   */
+  protected readonly milestones: readonly number[] = GANTT_MILESTONES;
 
   /**
    * Property today
    *
    * @description
-   * The demo's today, marked on the timeline.
+   * Line of the current day.
    *
-   * @type {Date}
+   * @type {number}
    * @readonly
    */
-  protected readonly today: Date = demoDay(HOME_VIEWS_TODAY_DAY);
+  protected readonly today: number = GANTT_TODAY;
 
   /**
-   * Property nameColumnWidth
+   * Property rows
    *
    * @description
-   * Width of the name column in pixels: 240, or 168 on a phone, where titles wrap on two lines.
-   * Follows the viewport across the 760 px breakpoint, as when a phone rotates, in the
-   * browser only: the view is never prerendered.
+   * Tasks in view.
    *
-   * @type {WritableSignal<number>}
+   * @type {readonly GanttRow[]}
    * @readonly
    */
-  protected readonly nameColumnWidth: WritableSignal<number> = signal(NAME_WIDTH);
+  protected readonly rows: readonly GanttRow[] = GANTT_ROWS;
 
   /**
-   * Property ganttLabel
+   * Property links
    *
    * @description
-   * Accessible name of the timeline.
+   * Dependencies in view.
+   *
+   * @type {readonly GanttLink[]}
+   * @readonly
+   */
+  protected readonly links: readonly GanttLink[] = GANTT_LINKS;
+
+  /**
+   * Property narrowScroll
+   *
+   * @description
+   * How far the scale is scrolled below 760 px.
+   *
+   * @type {number}
+   * @readonly
+   */
+  protected readonly narrowScroll: number = -GANTT_NARROW_SCROLL;
+
+  /**
+   * Property triageLabel
+   *
+   * @description
+   * Name of the closed group.
    *
    * @type {string}
    * @readonly
    */
-  protected readonly ganttLabel: string = $localize`:@@home.views.gantt.label:Sprint 14 as a Gantt chart`;
-  // #endregion
+  protected readonly triageLabel: string = SAMPLE_STATUS_LABELS.triage;
 
-  // #region Constructor
   /**
-   * Constructor
+   * Property progressLabel
    *
    * @description
-   * Sizes the name column for the viewport and resizes it whenever the viewport crosses the phone
-   * breakpoint, until the view closes.
+   * Name of the open group.
    *
-   * @constructor
+   * @type {string}
+   * @readonly
    */
-  public constructor() {
-    const query: MediaQueryList | null = inject(BrowserEnvironment).mediaQuery(NARROW_QUERY);
-    if (query === null) return;
-    this.nameColumnWidth.set(query.matches ? PHONE_NAME_WIDTH : NAME_WIDTH);
-    const listener: (event: MediaQueryListEvent) => void = (event) => {
-      this.nameColumnWidth.set(event.matches ? PHONE_NAME_WIDTH : NAME_WIDTH);
-    };
-    query.addEventListener('change', listener);
-    inject(DestroyRef).onDestroy(() => {
-      query.removeEventListener('change', listener);
-    });
+  protected readonly progressLabel: string = SAMPLE_STATUS_LABELS.progress;
+  // #endregion
+
+  // #region Methods
+  /**
+   * Method dateFormat
+   *
+   * @description
+   * Formatter of plain dates in the page's language, in UTC so no time zone moves a day.
+   *
+   * @param {Intl.DateTimeFormatOptions} options - What to write of the date.
+   * @returns {Intl.DateTimeFormat} The formatter.
+   */
+  private dateFormat(options: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
+    return new Intl.DateTimeFormat(this.localeId, { ...options, timeZone: 'UTC' });
+  }
+
+  /**
+   * Method monthsInView
+   *
+   * @description
+   * Groups the days in view by month.
+   *
+   * @returns {readonly GanttMonth[]} The months, in order.
+   */
+  private monthsInView(): readonly GanttMonth[] {
+    const format: Intl.DateTimeFormat = this.dateFormat({ month: 'long', year: 'numeric' });
+    const widths: Map<string, number> = new Map<string, number>();
+    for (const day of GANTT_DAYS) {
+      const label: string = format.format(Date.parse(day.date));
+      widths.set(label, (widths.get(label) ?? 0) + GANTT_DAY_WIDTH);
+    }
+    return Array.from(widths, ([label, width]: [string, number]) => ({ label, width }));
   }
   // #endregion
 }

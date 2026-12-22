@@ -1,6 +1,11 @@
 import { expect, type Page, type Route, test } from '@playwright/test';
 
-import { DESKTOP_RELEASE_BASE, desktopManifest } from './desktop-feed';
+import {
+  answerNoDesktopUpdate,
+  DESKTOP_RELEASE_BASE,
+  desktopManifest,
+  expectInstallersToFit,
+} from './desktop-feed';
 
 const LATEST = 'https://github.com/Cadenway/cadenway-desktop/releases/latest';
 const BASE = DESKTOP_RELEASE_BASE;
@@ -45,10 +50,13 @@ test.describe('without JavaScript', () => {
     const section = page.locator('section#download');
 
     await expect(section.getByRole('heading', { level: 2 })).toHaveText(
-      'Cadenway on your computer',
+      'Cadenway on your computer.',
     );
-    await expect(section).toContainText('The desktop application opens your workspace');
+    await expect(section).toContainText('Your workspace in its own window');
     await expect(section.getByRole('heading', { level: 3 })).toHaveText([
+      'System notifications',
+      'Unread badge',
+      'Global shortcut',
       'macOS',
       'Windows',
       'Linux',
@@ -223,4 +231,9 @@ test('back on the home page through the router, the feed is read only once the s
     `${BASE}cadenway-desktop-production-1.2.0-windows-x86_64-setup.exe`,
   );
   expect(requested).toHaveLength(1);
+});
+
+test('the installers take the place kept for them', async ({ page }) => {
+  await answerNoDesktopUpdate(page);
+  await expectInstallersToFit(page);
 });

@@ -12,11 +12,10 @@ import { BrowserEnvironment } from '../browser-environment/browser-environment.s
  * Service LazyBrickStyles
  *
  * @description
- * Loads, once, the stylesheet of the bricks kept out of the initial one (`src/views-bricks.css`):
- * the sheet, switch and dialog of the shell's accessibility settings and cookie preferences, and
- * the board, calendar, Gantt and workload of the home page's views demo. It is the site's only
- * loader of that sheet. A panel or view drawn by those bricks waits for `load()` before it shows,
- * so it never shows unstyled; `ready` tells a view that gave up that a later attempt succeeded.
+ * Loads, once, the stylesheet of the bricks kept out of the initial one (`src/lazy-bricks.css`):
+ * the dialog and switch of the shell's accessibility settings and cookie preferences. It is the
+ * site's only loader of that sheet. A panel drawn by those bricks waits for `load()` before it
+ * shows, so it never shows unstyled.
  *
  * During prerender `load()` resolves at once and adds nothing. A wait lasts at most
  * `LAZY_BRICK_STYLES_TIMEOUT`: past it, or when the sheet fails, `load()` resolves false and the
@@ -78,8 +77,7 @@ export class LazyBrickStyles {
    * Property ready
    *
    * @description
-   * Whether the stylesheet has loaded, whoever asked for it: a view that drew its failure can draw
-   * itself as soon as a later attempt, its own or a panel's, succeeds. False during prerender.
+   * Whether the stylesheet has loaded, whoever asked for it. False during prerender.
    *
    * @type {Signal<boolean>}
    * @readonly

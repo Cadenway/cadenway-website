@@ -47,13 +47,38 @@ describe('HomeDownload', () => {
     expect(section?.id).toBe('download');
     expect(headings).toHaveLength(1);
     expect(section?.getAttribute('aria-labelledby')).toBe(headings[0]?.id);
-    expect(headings[0]?.textContent.trim()).toBe('Cadenway on your computer');
+    expect(headings[0]?.textContent.trim()).toBe('Cadenway on your computer.');
     expect(host.querySelector('p')?.textContent.trim().replace(/\s+/gu, ' ')).toBe(
-      'The desktop application opens your workspace in its own window, with system notifications, an unread badge and a global shortcut.',
+      'Your workspace in its own window, with the same account as on the web.',
     );
   });
 
-  it('holds the system cards with a button per installer', async () => {
+  it('lists what the desktop application adds, each with a drawing kept out of the reading order', async () => {
+    const host: HTMLElement = await downloadSection();
+    const list: HTMLElement | null = host.querySelector('[role="list"]');
+    const items: HTMLElement[] = Array.from(list?.querySelectorAll('[role="listitem"]') ?? []);
+
+    expect(list?.getAttribute('aria-label')).toBe('What the desktop app adds');
+    expect(items.map((item) => item.querySelector('h3')?.textContent.trim())).toEqual([
+      'System notifications',
+      'Unread badge',
+      'Global shortcut',
+    ]);
+    expect(
+      items.map((item) => {
+        const drawing: HTMLElement | null = item.querySelector('[data-drawing]');
+        return drawing?.getAttribute('aria-hidden') === 'true' && drawing.hasAttribute('inert');
+      }),
+    ).toEqual([true, true, true]);
+    expect(items[0]?.querySelector('[data-drawing]')?.textContent).toContain(
+      'Inès Robert mentioned you',
+    );
+    expect(
+      Array.from(items[2]?.querySelectorAll('kbd') ?? [], (key) => key.textContent.trim()),
+    ).toEqual(['Ctrl', 'Shift', 'Space']);
+  });
+
+  it('holds the systems with a button per installer', async () => {
     const host: HTMLElement = await downloadSection();
 
     expect(host.querySelectorAll('cw-home-download-links [data-system]')).toHaveLength(3);

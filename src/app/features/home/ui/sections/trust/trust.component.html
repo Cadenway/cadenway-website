@@ -1,0 +1,47 @@
+<section
+  id="security"
+  class="py-18 outline-none min-[760px]:py-30"
+  tabindex="-1"
+  aria-labelledby="home-trust-heading"
+>
+  @defer (hydrate never) {
+    <div class="mx-auto max-w-300 px-5 md:px-8">
+      <cw-home-section-heading>
+        <h2 id="home-trust-heading" i18n="@@home.trust.heading">Your data stays yours.</h2>
+        <p i18n="@@home.trust.lede">
+          Where it is hosted, how to get it back and who can access it.
+        </p>
+      </cw-home-section-heading>
+      <ul
+        class="site-reveal-stagger mt-9 grid min-[760px]:mt-16 min-[760px]:grid-cols-2 min-[760px]:gap-x-8 min-[760px]:gap-y-9 min-[1040px]:grid-cols-4 min-[1040px]:gap-x-10 [&>li]:flex [&>li]:flex-col [&>li]:items-center [&>li]:gap-2 [&>li]:border-t [&>li]:border-border [&>li]:py-5.5 [&>li]:text-center min-[760px]:[&>li]:pt-7 min-[760px]:[&>li]:pb-0 [&_h3]:text-[16px] [&_h3]:leading-[1.5] [&_h3]:font-semibold [&_h3]:tracking-[-0.015em] [&_ng-icon]:mb-1.5 [&_p]:max-w-[34ch] [&_p]:text-[14.5px] [&_p]:leading-[1.6] [&_p]:text-balance [&_p]:text-muted-foreground"
+      >
+        <li>
+          <ng-icon name="phosphorHardDrivesBold" size="1.25rem" aria-hidden="true" />
+          <h3 i18n="@@home.trust.hosting.title">Hosted at OVHcloud</h3>
+          <p i18n="@@home.trust.hosting.text">Your data, your files and their backups.</p>
+        </li>
+        <li>
+          <ng-icon name="phosphorFileCsvBold" size="1.25rem" aria-hidden="true" />
+          <h3 i18n="@@home.trust.export.title">CSV export</h3>
+          <p i18n="@@home.trust.export.text">
+            Every list exports to CSV, with the filters of the view.
+          </p>
+        </li>
+        <li>
+          <ng-icon name="phosphorShieldCheckBold" size="1.25rem" aria-hidden="true" />
+          <h3 i18n="@@home.trust.two-step.title">Two-step verification</h3>
+          <p i18n="@@home.trust.two-step.text">
+            From the {{ twoStepPlan }} plan up, you can require it for every member.
+          </p>
+        </li>
+        <li>
+          <ng-icon name="phosphorFingerprintBold" size="1.25rem" aria-hidden="true" />
+          <h3 i18n="@@home.trust.saml.title">SAML SSO and audit log</h3>
+          <p i18n="@@home.trust.saml.text">
+            {{ samlPlan }} plan: SAML SSO, two years of audit log and {{ uptime }} uptime.
+          </p>
+        </li>
+      </ul>
+    </div>
+  }
+</section>

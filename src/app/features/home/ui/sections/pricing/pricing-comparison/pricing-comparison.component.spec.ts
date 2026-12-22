@@ -2,9 +2,28 @@ import { registerLocaleData } from '@angular/common';
 import localeFr from '@angular/common/locales/fr';
 import { LOCALE_ID } from '@angular/core';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
-import { afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi, type MockInstance } from 'vitest';
 
 import { HomePricingComparison } from './pricing-comparison.component';
+
+/**
+ * Function fixtureIn
+ *
+ * @description
+ * Renders the comparison for a locale and waits for it to settle.
+ *
+ * @param {string} localeId - Locale id of the build.
+ * @returns {Promise<ComponentFixture<HomePricingComparison>>} The settled fixture.
+ */
+async function fixtureIn(
+  localeId: string = 'en-US',
+): Promise<ComponentFixture<HomePricingComparison>> {
+  TestBed.configureTestingModule({ providers: [{ provide: LOCALE_ID, useValue: localeId }] });
+  const fixture: ComponentFixture<HomePricingComparison> =
+    TestBed.createComponent(HomePricingComparison);
+  await fixture.whenStable();
+  return fixture;
+}
 
 /**
  * Function comparisonIn
@@ -16,11 +35,7 @@ import { HomePricingComparison } from './pricing-comparison.component';
  * @returns {Promise<HTMLElement>} The host element.
  */
 async function comparisonIn(localeId: string = 'en-US'): Promise<HTMLElement> {
-  TestBed.configureTestingModule({ providers: [{ provide: LOCALE_ID, useValue: localeId }] });
-  const fixture: ComponentFixture<HomePricingComparison> =
-    TestBed.createComponent(HomePricingComparison);
-  await fixture.whenStable();
-  return fixture.nativeElement as HTMLElement;
+  return (await fixtureIn(localeId)).nativeElement as HTMLElement;
 }
 
 /**
@@ -36,6 +51,21 @@ function text(element: Element): string {
   return element.textContent.replace(/[ \t\r\n]+/gu, ' ').trim();
 }
 
+/**
+ * Function spoken
+ *
+ * @description
+ * What a screen reader reads of an element: its text without the parts hidden from it.
+ *
+ * @param {Element} element - The element.
+ * @returns {string} The collapsed text.
+ */
+function spoken(element: Element): string {
+  const copy: Element = element.cloneNode(true) as Element;
+  for (const hidden of copy.querySelectorAll('[aria-hidden="true"]')) hidden.remove();
+  return text(copy);
+}
+
 describe('HomePricingComparison', () => {
   beforeAll(() => {
     registerLocaleData(localeFr);
@@ -43,39 +73,48 @@ describe('HomePricingComparison', () => {
 
   afterEach(() => {
     TestBed.resetTestingModule();
+    vi.restoreAllMocks();
   });
 
-  it('is the compare anchor, headed by the comparison title, in the named scroll region of the table brick', async () => {
+  it('is the compare anchor, a table named by the comparison title', async () => {
     const host: HTMLElement = await comparisonIn();
     const anchor: HTMLElement | null = host.querySelector('#compare');
     const heading: HTMLElement | null = anchor?.querySelector('h3') ?? null;
-    const region: HTMLElement | null = anchor?.querySelector('[role="region"]') ?? null;
+    const table: HTMLElement | null = anchor?.querySelector('table') ?? null;
 
     expect(heading?.textContent.trim()).toBe('Cadenway compared with Linear and ClickUp');
-    expect(region?.tagName).toBe('CW-TABLE-CONTAINER');
-    expect(region?.getAttribute('aria-labelledby')).toBe(heading?.id);
-    expect(region?.className).toContain('overflow-x-auto');
+    expect(table?.getAttribute('aria-labelledby')).toBe(heading?.id);
   });
 
-  it('is one table body of rows with a column per product and no group header', async () => {
+  it('keeps the table roles its grid layout would lose, with one column per product', async () => {
     const host: HTMLElement = await comparisonIn();
-    const table: HTMLElement | null = host.querySelector('table');
 
-    expect(table?.getAttribute('aria-label')).toBe('Comparison of Cadenway, Linear and ClickUp');
-    expect(Array.from(host.querySelectorAll('thead th'), text)).toEqual([
+    expect(host.querySelector('table')?.getAttribute('role')).toBe('table');
+    expect(Array.from(host.querySelectorAll('[role="columnheader"]'), text)).toEqual([
       'Feature',
       'Cadenway',
       'Linear',
       'ClickUp',
     ]);
-    expect(host.querySelectorAll('tbody')).toHaveLength(1);
-    expect(host.querySelectorAll('[scope="rowgroup"], [colspan]')).toHaveLength(0);
-    expect(host.querySelectorAll('img, svg, ng-icon')).toHaveLength(0);
-    const rows: Element[] = Array.from(host.querySelectorAll('tbody > tr'));
-    expect(rows).toHaveLength(9);
+    const rows: Element[] = Array.from(host.querySelectorAll('tbody[role="rowgroup"] > tr'));
+    expect(rows).toHaveLength(11);
     for (const row of rows) {
-      expect(row.firstElementChild?.getAttribute('scope')).toBe('row');
-      expect(row.querySelectorAll('td')).toHaveLength(3);
+      expect(row.getAttribute('role')).toBe('row');
+      expect(row.firstElementChild?.getAttribute('role')).toBe('rowheader');
+      expect(row.querySelectorAll('td[role="cell"]')).toHaveLength(3);
+    }
+    for (const drawing of host.querySelectorAll('svg, ng-icon')) {
+      expect(drawing.closest('[aria-hidden="true"]')).not.toBeNull();
+    }
+  });
+
+  it('names the product in each cell for the enlarged text, where the cells stack', async () => {
+    const host: HTMLElement = await comparisonIn();
+
+    for (const row of host.querySelectorAll('tbody > tr')) {
+      expect(
+        Array.from(row.querySelectorAll('td > [aria-hidden="true"]:first-child'), text),
+      ).toEqual(['Cadenway', 'Linear', 'ClickUp']);
     }
   });
 
@@ -84,90 +123,141 @@ describe('HomePricingComparison', () => {
 
     expect(
       Array.from(host.querySelectorAll('tbody > tr'), (row: Element) =>
-        Array.from(row.children, text),
+        Array.from(row.children, spoken),
       ),
     ).toEqual([
       [
-        'Entry paid plan, per member per month, billed yearly',
-        'Team: €5',
-        'Basic: $10',
-        'Core: $9',
-      ],
-      ['Members on the free plan', 'Up to 10', 'Unlimited', 'Unlimited'],
-      ['Storage on the free plan', '5 GB', 'No total published (file uploads: 10 MB)', '60 MB'],
-      [
-        'Gantt and workload views on the free plan',
-        'Included',
-        'Timeline only, no workload view',
-        'Trial with a limited number of uses',
+        'Customizable onboarding journeys per project',
+        'Yes: Every plan',
+        'No: Not documented',
+        'Partly: Through templates',
       ],
       [
-        'Two-step verification required for the whole workspace',
-        'Team',
-        'Not offered in its documentation',
-        'Business',
+        'Time in each status',
+        'Yes: Every plan',
+        'Yes: Available, plan not stated',
+        'Partly: From Business',
       ],
       [
-        'Guests',
-        'Free from Team',
-        'Business and up, billed as members',
-        'Unlimited on Free Forever; on paid plans, unlimited read-only guests plus a plan-dependent number of guest seats',
+        'Work in progress limit per column',
+        'Yes: Every plan',
+        'No: Not documented',
+        'Partly: From Business',
       ],
-      ['SAML single sign-on', 'Enterprise', 'Enterprise', 'Enterprise'],
+      ['Members on the free plan', 'Partly: Up to 10', 'Yes: Unlimited', 'Yes: Unlimited'],
+      [
+        'Storage on the free plan',
+        'Yes: 5 GB',
+        'Partly: Not published, 10\u00a0MB per file',
+        'Partly: 60 MB',
+      ],
+      [
+        'Gantt and Workload views on the free plan',
+        'Yes: Included',
+        'No: Timeline only',
+        'No: Limited trial',
+      ],
+      ['Enforced two-step verification', 'Yes: Team', 'No: Not documented', 'Yes: Business'],
+      ['Guests', 'Yes: Free from Team', 'Partly: From Business, paid', 'Partly: Quota by plan'],
+      ['SAML SSO', 'Yes: Enterprise', 'Yes: Enterprise', 'Yes: Enterprise'],
       [
         'Audit log',
-        'Every plan, 90 days; 2 years on Enterprise',
-        'Enterprise, 90 days',
-        'Enterprise',
+        'Yes: Every plan (2 years on Enterprise)',
+        'Yes: Enterprise',
+        'Yes: Enterprise',
       ],
       [
         'Uptime commitment',
-        '99.9% on Enterprise',
-        'Enterprise (rate not published)',
-        '99.9% on Enterprise',
+        'Yes: 99.9% on Enterprise',
+        'Yes: Enterprise',
+        'Yes: 99.9% on Enterprise',
       ],
     ]);
   });
 
-  it('describes the table with the dated footnote and links to the sources', async () => {
+  it('draws each value with the mark its words say', async () => {
     const host: HTMLElement = await comparisonIn();
-    const footnote: HTMLElement | null = host.querySelector('#home-pricing-compare-footnote');
-    const links: HTMLAnchorElement[] = Array.from(host.querySelectorAll('#compare a'));
+    const tones: Readonly<Record<string, string>> = {
+      'Yes:': 'text-jade',
+      'No:': 'text-grenat',
+      'Partly:': 'text-muted-foreground',
+    };
 
-    expect(host.querySelector('table')?.getAttribute('aria-describedby')).toBe(footnote?.id);
-    expect(text(footnote ?? host)).toBe(
-      'Public prices and plan pages of each vendor, read on December 11, 2026. Linear and ClickUp prices are in US dollars as published; Cadenway prices exclude VAT. Linear and ClickUp are trademarks of their respective owners.',
-    );
-    expect(
-      links.map((link: HTMLAnchorElement) => [text(link), link.getAttribute('href'), link.rel]),
-    ).toEqual([
-      ['Linear pricing', 'https://linear.app/pricing', 'external noopener'],
-      ['Linear documentation', 'https://linear.app/docs', 'external noopener'],
-      ['ClickUp pricing', 'https://clickup.com/pricing', 'external noopener'],
-      ['ClickUp Enterprise plan', 'https://clickup.com/plans/enterprise', 'external noopener'],
-    ]);
+    for (const cell of host.querySelectorAll('tbody td')) {
+      const word: string = text(cell.querySelector('.sr-only') ?? cell);
+      expect(cell.querySelector('ng-icon')?.classList).toContain(tones[word]);
+    }
   });
 
-  it('writes amounts, percentages and the date for the French build', async () => {
+  it('writes the figures for the French build', async () => {
     const host: HTMLElement = await comparisonIn('fr');
-    const cells: string[][] = Array.from(host.querySelectorAll('tbody > tr'), (row: Element) =>
-      Array.from(row.querySelectorAll('td'), text),
-    );
+    const uptime: Element | null = host.querySelector('tbody > tr:last-child');
 
-    expect(cells[0]?.[0]).toContain('5\u00a0€');
-    expect(cells[0]?.[1]).toContain('10\u00a0$');
-    expect(cells[8]?.[0]).toContain('99,9\u00a0%');
-    expect(text(host.querySelector('#home-pricing-compare-footnote') ?? host)).toContain(
-      '11 décembre 2026',
-    );
+    expect(Array.from(uptime?.querySelectorAll('td') ?? [], text)[0]).toContain('99,9\u00a0%');
   });
 
-  it('ends with the price note', async () => {
-    const host: HTMLElement = await comparisonIn();
-    const notes: string[] = Array.from(host.querySelectorAll(':scope > div:last-child p'), text);
+  it('folds the rows after the fifth on phones, except without script, until the visitor asks', async () => {
+    const scroll: MockInstance = vi.spyOn(window, 'scrollBy').mockReturnValue();
+    const fixture: ComponentFixture<HomePricingComparison> = await fixtureIn();
+    const host: HTMLElement = fixture.nativeElement as HTMLElement;
+    const button: HTMLButtonElement | null = host.querySelector('button');
+    const folded: () => boolean[] = () =>
+      Array.from(host.querySelectorAll('tbody > tr'), (row: Element) =>
+        row.classList.contains('max-[759px]:hidden'),
+      );
+    const lastSix: boolean[] = Array.from({ length: 11 }, (_: unknown, index: number) => index > 4);
 
-    expect(notes).toEqual([
-      'Prices exclude tax. Added seats are prorated; removed seats leave at the next renewal, without a credit. Guests, limited to the lists you share with them, do not count.',
-    ]);
+    expect(folded()).toEqual(lastSix);
+    expect(host.querySelectorAll('tbody > tr.max-\\[759px\\]\\:noscript\\:grid')).toHaveLength(6);
+    expect(button?.getAttribute('aria-controls')).toBe(host.querySelector('table')?.id);
+    expect(button?.getAttribute('aria-expanded')).toBe('false');
+    expect(text(button ?? host)).toBe('Show all 11 criteria');
+
+    button?.click();
+    await fixture.whenStable();
+    expect(folded()).not.toContain(true);
+    expect(button?.getAttribute('aria-expanded')).toBe('true');
+    expect(text(button ?? host)).toBe('Collapse the comparison');
+    expect(scroll).not.toHaveBeenCalled();
+
+    button?.click();
+    await fixture.whenStable();
+    expect(folded()).toEqual(lastSix);
+    expect(button?.getAttribute('aria-expanded')).toBe('false');
+    expect(text(button ?? host)).toBe('Show all 11 criteria');
+  });
+
+  it('scrolls by as much as the button moved when the rows fold', async () => {
+    const scroll: MockInstance = vi.spyOn(window, 'scrollBy').mockReturnValue();
+    const fixture: ComponentFixture<HomePricingComparison> = await fixtureIn();
+    const button: HTMLButtonElement | null = (fixture.nativeElement as HTMLElement).querySelector(
+      'button',
+    );
+    button?.click();
+    await fixture.whenStable();
+    vi.spyOn(Element.prototype, 'getBoundingClientRect')
+      .mockReturnValueOnce(new DOMRect(0, 600, 100, 36))
+      .mockReturnValue(new DOMRect(0, 150, 100, 36));
+
+    button?.click();
+    await fixture.whenStable();
+
+    expect(scroll).toHaveBeenCalledExactlyOnceWith({ top: -450, behavior: 'instant' });
+  });
+
+  it('stays unfolded for a visitor who comes back from another page of the site', async () => {
+    vi.spyOn(window, 'scrollBy').mockReturnValue();
+    const first: ComponentFixture<HomePricingComparison> = await fixtureIn();
+    (first.nativeElement as HTMLElement).querySelector('button')?.click();
+    await first.whenStable();
+    first.destroy();
+
+    const second: ComponentFixture<HomePricingComparison> =
+      TestBed.createComponent(HomePricingComparison);
+    await second.whenStable();
+    const host: HTMLElement = second.nativeElement as HTMLElement;
+
+    expect(host.querySelector('button')?.getAttribute('aria-expanded')).toBe('true');
+    expect(host.querySelector('tbody > tr.max-\\[759px\\]\\:hidden')).toBeNull();
   });
 });

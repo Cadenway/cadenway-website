@@ -1,0 +1,30 @@
+<span class="text-base font-semibold" i18n="@@home.platform.workload.sprint"
+  >Sprint 15 workload</span
+>
+@for (person of people; track person.name) {
+  <span class="group/person flex flex-col gap-1.5" [attr.data-level]="person.level">
+    <span class="flex items-center gap-2 text-sm">
+      <cw-avatar size="xs" [name]="person.name" />
+      <span class="min-w-0 truncate font-medium">{{ person.name }}</span>
+      @if (person.note; as note) {
+        <span
+          class="text-xs whitespace-nowrap text-muted-foreground group-data-[level=over]/person:text-destructive"
+          >{{ note }}</span
+        >
+      }
+      <span class="ml-auto whitespace-nowrap text-muted-foreground tabular-nums"
+        >{{ person.tasks }} / {{ capacity }}</span
+      >
+    </span>
+    <span class="block h-1.5 overflow-hidden rounded-full bg-track"
+      ><span
+        class="block h-full max-w-full origin-left rounded-full bg-foreground group-data-seen/drawing:animate-grow-x group-data-seen/drawing:[animation-delay:calc(var(--workload-step)*80ms+300ms)] group-data-waiting/drawing:scale-x-0 group-data-[level=high]/person:bg-balise group-data-[level=over]/person:bg-grenat"
+        [style.--workload-step]="$index"
+        [style.width.%]="(person.tasks / capacity) * 100"
+      ></span
+    ></span>
+  </span>
+}
+<span class="text-xs text-muted-foreground" i18n="@@home.platform.workload.capacity"
+  >Tasks already assigned, for a capacity of {{ capacity }}.</span
+>

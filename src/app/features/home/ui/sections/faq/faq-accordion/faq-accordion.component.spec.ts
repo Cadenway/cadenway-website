@@ -1,9 +1,11 @@
 import { registerLocaleData } from '@angular/common';
 import localeFr from '@angular/common/locales/fr';
-import { LOCALE_ID } from '@angular/core';
+import { LOCALE_ID, signal } from '@angular/core';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
+import { Router } from '@angular/router';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
+import { UnfoldedParts } from '../../../../state/unfolded-parts/unfolded-parts.service';
 import { HomeFaqAccordion } from './faq-accordion.component';
 import { HOME_FAQ_ENTRIES } from './faq-accordion.constants';
 
@@ -71,18 +73,31 @@ async function settled(fixture: ComponentFixture<HomeFaqAccordion>): Promise<voi
 }
 
 /**
- * Function expanded
+ * Function openIndexes
  *
  * @description
- * Whether each question of the accordion is open, in page order.
+ * Positions of the open questions, in page order.
  *
  * @param {ComponentFixture<HomeFaqAccordion>} fixture - The accordion fixture.
- * @returns {boolean[]} One flag per question.
+ * @returns {number[]} The index of each open question.
  */
-function expanded(fixture: ComponentFixture<HomeFaqAccordion>): boolean[] {
-  return items(fixture).map(
-    (item: HTMLElement) => trigger(item).getAttribute('aria-expanded') === 'true',
+function openIndexes(fixture: ComponentFixture<HomeFaqAccordion>): number[] {
+  return items(fixture).flatMap((item: HTMLElement, index: number) =>
+    trigger(item).getAttribute('aria-expanded') === 'true' ? [index] : [],
   );
+}
+
+/**
+ * Function allBut
+ *
+ * @description
+ * Positions of every question except the given ones.
+ *
+ * @param {number[]} closed - Index of each closed question.
+ * @returns {number[]} The other indexes, in page order.
+ */
+function allBut(...closed: number[]): number[] {
+  return Array.from(HOME_FAQ_ENTRIES.keys()).filter((index: number) => !closed.includes(index));
 }
 
 /**
@@ -120,7 +135,11 @@ describe('HomeFaqAccordion', () => {
       'How are members counted?',
       'Can I import my existing projects?',
       'What happens if we reach a limit?',
+      'Is there a desktop app?',
       'Monthly or yearly, what’s the difference?',
+      'How do we get our data back if we leave?',
+      'How long does it take to move to Cadenway?',
+      'Where is our data hosted?',
       'Can I stop whenever I want?',
     ]);
     expect(questions).toHaveLength(HOME_FAQ_ENTRIES.length);
@@ -141,13 +160,11 @@ describe('HomeFaqAccordion', () => {
     await settled(fixture);
     const questions: HTMLElement[] = items(fixture);
 
-    expect(expanded(fixture)).toEqual([true, true, true, true, true, true]);
-    expect(
-      questions.map((item: HTMLElement) =>
-        item.querySelector('cw-accordion-content')?.hasAttribute('inert'),
-      ),
-    ).toEqual([false, false, false, false, false, false]);
-    for (const item of questions) expect(answerText(item)).not.toBe('');
+    expect(openIndexes(fixture)).toEqual(allBut());
+    for (const item of questions) {
+      expect(item.querySelector('cw-accordion-content')?.hasAttribute('inert')).toBe(false);
+      expect(answerText(item)).not.toBe('');
+    }
   });
 
   it('closes the answers below the viewport, except the first and the one the address names', async () => {
@@ -158,7 +175,7 @@ describe('HomeFaqAccordion', () => {
     const fixture: ComponentFixture<HomeFaqAccordion> = await accordionIn();
     await settled(fixture);
 
-    expect(expanded(fixture)).toEqual([true, false, false, false, false, true]);
+    expect(openIndexes(fixture)).toEqual([0, 9]);
     const closed: Element | null | undefined =
       items(fixture)[1]?.querySelector('cw-accordion-content');
     expect(closed?.getAttribute('data-state')).toBe('closed');
@@ -166,6 +183,87 @@ describe('HomeFaqAccordion', () => {
       closed?.getAttribute('hidden') === 'until-found' || closed?.hasAttribute('inert') === true,
       'a closed answer is searchable until found, or inert where the browser cannot search it',
     ).toBe(true);
+  });
+
+  it.each([
+    { hash: '', open: [0] },
+    { hash: '#home-faq-cancel', open: [0, 9] },
+  ])(
+    'starts with the first answer and the one the address names after another page ("$hash")',
+    async ({ hash, open }: { hash: string; open: number[] }) => {
+      window.location.hash = hash;
+      TestBed.configureTestingModule({
+        providers: [
+          {
+            provide: Router,
+            useValue: { lastSuccessfulNavigation: signal({ previousNavigation: {} }) },
+          },
+        ],
+      });
+      const fixture: ComponentFixture<HomeFaqAccordion> = await accordionIn();
+      expect(openIndexes(fixture)).toEqual(open);
+
+      await settled(fixture);
+      expect(openIndexes(fixture)).toEqual(open);
+    },
+  );
+
+  it('opens again the answers a visitor who comes back had left open', async () => {
+    TestBed.configureTestingModule({
+      providers: [
+        {
+          provide: Router,
+          useValue: { lastSuccessfulNavigation: signal({ previousNavigation: {} }) },
+        },
+      ],
+    });
+    const first: ComponentFixture<HomeFaqAccordion> = await accordionIn();
+    trigger(items(first)[4] ?? document.body).click();
+    await first.whenStable();
+    first.destroy();
+
+    const second: ComponentFixture<HomeFaqAccordion> = TestBed.createComponent(HomeFaqAccordion);
+    await settled(second);
+
+    expect(openIndexes(second)).toEqual([4]);
+  });
+
+  it.each([
+    { trigger: 'popstate', open: [] },
+    { trigger: 'imperative', open: [9] },
+  ])(
+    'leaves the question of the address closed on a step back, not after a link ($trigger)',
+    async ({ trigger: cause, open }: { trigger: string; open: number[] }) => {
+      window.location.hash = '#home-faq-cancel';
+      TestBed.configureTestingModule({
+        providers: [
+          {
+            provide: Router,
+            useValue: {
+              lastSuccessfulNavigation: signal({ previousNavigation: {}, trigger: cause }),
+            },
+          },
+        ],
+      });
+      TestBed.inject(UnfoldedParts).answers.set([]);
+
+      const fixture: ComponentFixture<HomeFaqAccordion> = TestBed.createComponent(HomeFaqAccordion);
+      await settled(fixture);
+
+      expect(openIndexes(fixture)).toEqual(open);
+    },
+  );
+
+  it('forgets the answers of a prerendered page left before they were closed', async () => {
+    const early: ComponentFixture<HomeFaqAccordion> = await accordionIn();
+    expect(openIndexes(early)).toEqual(allBut());
+    early.destroy();
+    expect(TestBed.inject(UnfoldedParts).answers()).toBeNull();
+
+    const late: ComponentFixture<HomeFaqAccordion> = TestBed.createComponent(HomeFaqAccordion);
+    await settled(late);
+    late.destroy();
+    expect(TestBed.inject(UnfoldedParts).answers()).toHaveLength(HOME_FAQ_ENTRIES.length);
   });
 
   it('opens one answer at a time and closes it on a second click', async () => {
@@ -178,11 +276,11 @@ describe('HomeFaqAccordion', () => {
 
     trigger(third).click();
     await fixture.whenStable();
-    expect(expanded(fixture)).toEqual([false, false, true, false, false, false]);
+    expect(openIndexes(fixture)).toEqual([2]);
 
     trigger(third).click();
     await fixture.whenStable();
-    expect(expanded(fixture)).toEqual([false, false, false, false, false, false]);
+    expect(openIndexes(fixture)).toEqual([]);
   });
 
   it('closes only the clicked answer while several are open, then opens one alone', async () => {
@@ -191,11 +289,11 @@ describe('HomeFaqAccordion', () => {
 
     trigger(third).click();
     await fixture.whenStable();
-    expect(expanded(fixture)).toEqual([true, true, false, true, true, true]);
+    expect(openIndexes(fixture)).toEqual(allBut(2));
 
     trigger(third).click();
     await fixture.whenStable();
-    expect(expanded(fixture)).toEqual([false, false, true, false, false, false]);
+    expect(openIndexes(fixture)).toEqual([2]);
   });
 
   it('opens an answer the browser search reveals and leaves the open one open', async () => {
@@ -210,29 +308,29 @@ describe('HomeFaqAccordion', () => {
     limits?.dispatchEvent(new Event('beforematch', { bubbles: true }));
     await fixture.whenStable();
 
-    expect(expanded(fixture)).toEqual([true, false, false, true, false, false]);
+    expect(openIndexes(fixture)).toEqual([0, 3]);
 
     await settled(fixture);
-    expect(expanded(fixture)).toEqual([true, false, false, true, false, false]);
+    expect(openIndexes(fixture)).toEqual([0, 3]);
   });
 
   it.each([
-    { clicks: [1], open: [true, false, true, true, true, true] },
-    { clicks: [1, 1], open: [false, true, false, false, false, false] },
-    { clicks: [1, 1, 1], open: [false, false, false, false, false, false] },
-    { clicks: [2, 4], open: [true, true, false, true, false, true] },
+    { clicks: [1], open: allBut(1) },
+    { clicks: [1, 1], open: [1] },
+    { clicks: [1, 1, 1], open: [] },
+    { clicks: [2, 4], open: allBut(2, 4) },
   ])(
     'applies clicks made in a row before the view updates, each on the previous result ($clicks)',
-    async ({ clicks, open }: { clicks: number[]; open: boolean[] }) => {
+    async ({ clicks, open }: { clicks: number[]; open: number[] }) => {
       const fixture: ComponentFixture<HomeFaqAccordion> = await accordionIn();
       const all: HTMLElement[] = items(fixture);
 
       for (const index of clicks) trigger(all[index]).click();
       await fixture.whenStable();
 
-      expect(expanded(fixture)).toEqual(open);
+      expect(openIndexes(fixture)).toEqual(open);
       await settled(fixture);
-      expect(expanded(fixture)).toEqual(open);
+      expect(openIndexes(fixture)).toEqual(open);
     },
   );
 
@@ -242,16 +340,20 @@ describe('HomeFaqAccordion', () => {
     expect(answers).toEqual([
       'Yes, with no time limit and no credit card, up to 10 members and 5 GB of storage. All views and documents are included.',
       'Each active member takes a seat. Guests, limited to the lists you share with them, don’t count. On Team, seats are added on demand and billed pro rata.',
-      'Yes: a Trello export (JSON), a Jira export (CSV, all fields, English headers) or any CSV file with a header row and a task name column, up to 5,000 tasks per import. Cadenway matches the statuses and people it recognizes, and any other status becomes To do; comments and checklists come along from Trello, comments from Jira.',
-      'Owners and administrators get an alert at 80%, and the gauges in Organization › Quotas also flag the 90% mark. At 100%, only the action concerned is refused, such as adding an attachment: nothing is deleted.',
-      'Yearly billing comes to €5 per member per month instead of €6, that is two months free. You choose when you pay.',
+      'Yes: Trello (JSON), Jira (CSV) or any CSV file, up to 5,000 tasks per import. Unknown statuses become To do.',
+      'An alert warns the owners and administrators at 80%. At 100%, only the action concerned is refused: nothing is deleted.',
+      'Yes, for macOS and Windows, and in beta for Linux. Same account and same data as the web version.',
+      'Yearly billing comes to €5 per member per month instead of €6, that is two months free. You choose when you pay. Prices exclude tax.',
+      'Every list exports to CSV, with the filters of the view.',
+      'The import is done in one go. Then allow about three weeks, at your own pace.',
+      'On the infrastructure of OVHcloud, a French hosting provider.',
       'Yes, with no commitment. The return to Free, possible once your organization fits within its limits, takes effect at renewal, and your tasks remain exportable as CSV.',
     ]);
   });
 
   it('formats the Team prices for the locale of the build', async () => {
     const fixture: ComponentFixture<HomeFaqAccordion> = await accordionIn('fr');
-    const answer: string = answerText(items(fixture)[4] ?? document.body);
+    const answer: string = answerText(items(fixture)[5] ?? document.body);
 
     expect(answer).toContain('5 € per member per month instead of 6 €');
   });

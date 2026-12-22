@@ -25,9 +25,16 @@ test.describe('without JavaScript', () => {
 
     const faq = page.locator('section#faq');
     await expect(faq.getByRole('heading', { level: 2 })).toHaveText(fr('home.faq.title'));
-    const lede = fr('home.faq.lede');
-    const linkText = /\{\$START_LINK\}(.*)\{\$CLOSE_LINK\}/u.exec(lede)?.[1] ?? lede;
-    await expect(faq.getByRole('link', { name: linkText })).toHaveAttribute('href', '/fr/help');
+    const more = fr('home.faq.more');
+    for (const { marker, href } of [
+      { marker: 'LINK', href: '/fr/help' },
+      { marker: 'LINK_1', href: '/fr/help#contact' },
+    ]) {
+      const name =
+        new RegExp(`\\{\\$START_${marker}\\}(.*?)\\{\\$CLOSE_LINK\\}`, 'u').exec(more)?.[1] ??
+        `missing ${marker}`;
+      await expect(faq.getByRole('link', { name })).toHaveAttribute('href', href);
+    }
 
     await expect(faq.locator('cw-accordion-item h3 > button')).toHaveText([
       fr('home.faq.free-plan.question').replace(
@@ -37,7 +44,11 @@ test.describe('without JavaScript', () => {
       fr('home.faq.seats.question'),
       fr('home.faq.import.question'),
       fr('home.faq.limits.question'),
+      fr('home.faq.desktop.question'),
       fr('home.faq.billing-interval.question'),
+      fr('home.faq.export.question'),
+      fr('home.faq.switching.question'),
+      fr('home.faq.hosting.question'),
       fr('home.faq.cancel.question'),
     ]);
     const answers = faq.locator('[id^="home-faq-answer-"]');
@@ -48,7 +59,8 @@ test.describe('without JavaScript', () => {
     );
     await expect(answers.nth(2)).toHaveText(fr('home.faq.import.answer'));
     await expect(answers.nth(3)).toHaveText(fr('home.faq.limits.answer'));
-    for (const index of [0, 1, 2, 3, 4, 5]) await expect(answers.nth(index)).toBeVisible();
+    await expect(answers).toHaveCount(10);
+    for (const answer of await answers.all()) await expect(answer).toBeVisible();
   });
 
   test('the French final call reads the free member limit and links within /fr/', async ({
@@ -61,12 +73,14 @@ test.describe('without JavaScript', () => {
     await expect(closing.locator('p')).toHaveText(
       fr('home.closing.lede').replace('{$INTERPOLATION}', '10'),
     );
-    await expect(
-      closing.getByRole('link', { name: fr('home.closing.create-workspace') }),
-    ).toHaveAttribute('href', `${webappOrigin}/fr/signup`);
-    await expect(
-      closing.getByRole('link', { name: fr('home.closing.compare-tools') }),
-    ).toHaveAttribute('href', '/fr/#compare');
+    await expect(closing.getByRole('link', { name: fr('home.hero.browser') })).toHaveAttribute(
+      'href',
+      `${webappOrigin}/fr/signup`,
+    );
+    await expect(closing.locator('cw-home-desktop-call a')).toHaveAttribute(
+      'href',
+      '/fr/#download',
+    );
   });
 });
 

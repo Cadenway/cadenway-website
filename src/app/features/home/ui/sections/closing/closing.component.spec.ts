@@ -46,28 +46,36 @@ describe('HomeClosing', () => {
     const section: HTMLElement | null = closing.querySelector('section');
     const heading: HTMLElement | null = closing.querySelector('h2');
 
+    expect(section?.id).toBe('start');
     expect(section?.getAttribute('aria-labelledby')).toBe(heading?.id);
     expect(heading?.textContent.trim()).toBe('Try it on your next sprint.');
     expect(closing.querySelector('p')?.textContent.trim().replace(/\s+/gu, ' ')).toBe(
-      'Import a Trello, Jira or CSV export, invite the team and work through a sprint in Cadenway. Free up to 10 members.',
+      'Import from Trello, Jira or CSV, invite the team and start a sprint. Free for up to 10 members.',
     );
   });
 
   it.each([
     ['en-US', 'http://app.cadenway.localhost/en/signup'],
     ['fr', 'http://app.cadenway.localhost/fr/signup'],
-  ])('leads the call to action to the sign-up screen in %s', async (localeId, href) => {
+  ])('leads the browser call to the sign-up screen in %s', async (localeId, href) => {
     const closing: HTMLElement = await closingIn(localeId);
     const cta: HTMLAnchorElement | null = closing.querySelector('a[href$="/signup"]');
 
     expect(cta?.getAttribute('href')).toBe(href);
-    expect(cta?.textContent.trim()).toBe('Create a free workspace');
+    expect(cta?.textContent.trim()).toBe('Start in the browser');
   });
 
-  it('links to the comparison with Linear and ClickUp of the home page', async () => {
+  it('leads the main call to the Download section', async () => {
     const closing: HTMLElement = await closingIn();
-    const link: HTMLAnchorElement | null = closing.querySelector('a[href="/#compare"]');
+    const link: HTMLAnchorElement | null = closing.querySelector('a[href="/#download"]');
 
-    expect(link?.textContent.trim()).toBe('Compare with Linear and ClickUp');
+    expect(link?.textContent.trim()).toMatch(/^Download /u);
+  });
+
+  it('shows the status icon as decoration', async () => {
+    const closing: HTMLElement = await closingIn();
+
+    expect(closing.querySelectorAll('cw-status-icon')).toHaveLength(2);
+    expect(closing.querySelector('cw-status-icon')?.closest('[aria-hidden="true"]')).not.toBeNull();
   });
 });

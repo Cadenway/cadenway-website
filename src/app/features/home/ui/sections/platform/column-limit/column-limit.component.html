@@ -1,0 +1,9 @@
+<cw-home-board-column onTile status="progress" [count]="count" [limit]="limit">
+  @for (task of tasks; track task.id) {
+    <cw-home-task-card
+      class="group-data-seen/drawing:animate-rise group-data-seen/drawing:[animation-delay:calc(var(--column-step)*120ms+200ms)] group-data-waiting/drawing:opacity-0"
+      [style.--column-step]="$index"
+      [task]="task"
+    />
+  }
+</cw-home-board-column>

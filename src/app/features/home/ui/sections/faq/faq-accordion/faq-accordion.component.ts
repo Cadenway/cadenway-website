@@ -11,6 +11,7 @@ import {
   viewChild,
   type WritableSignal,
 } from '@angular/core';
+import { type Navigation, Router } from '@angular/router';
 import {
   CwAccordion,
   CwAccordionContent,
@@ -24,6 +25,7 @@ import {
   PLAN_CATALOG,
   type PlanPrice,
 } from '../../../../constants/plan-catalog/plan-catalog.constants';
+import { UnfoldedParts } from '../../../../state/unfolded-parts/unfolded-parts.service';
 import { HOME_FAQ_ENTRIES, type HomeFaqEntryId } from './faq-accordion.constants';
 
 /**
@@ -60,6 +62,11 @@ const SCROLL_SETTLE_MS: number = 150;
  * fragment: a text fragment's match is then in view and stays open, and only answers below the
  * viewport close, which moves nothing on screen. A visitor who opens or closes a question before
  * that moment keeps the state they chose.
+ *
+ * A page the router renders in the browser, after another page of the site, has none of these
+ * needs. It starts with the answers that were open when the visitor left it (`UnfoldedParts`), which
+ * keeps the height of the page a history step returns to, or with the first one on a first visit. A
+ * link also opens the one the address names; a history step leaves it as the visitor did.
  *
  * From then on one question is open at a time: opening a question closes the others, and a second
  * click closes it. The brick keeps a closed answer `hidden="until-found"` where the browser
@@ -148,29 +155,62 @@ export class HomeFaqAccordion {
   private searchReveal: boolean = false;
 
   /**
-   * Property chosen
+   * Property navigation
    *
    * @description
-   * Whether the visitor has opened or closed a question, after which the first collapse no longer
-   * applies.
+   * The navigation that led to the page.
+   *
+   * @type {Navigation | null}
+   * @readonly
+   */
+  private readonly navigation: Navigation | null = inject(Router).lastSuccessfulNavigation();
+
+  /**
+   * Property prerendered
+   *
+   * @description
+   * Whether the component is part of the first page load, prerendered or hydrating, rather than of
+   * a page the router renders in the browser after another one.
+   *
+   * @type {boolean}
+   * @readonly
+   */
+  private readonly prerendered: boolean = !this.navigation?.previousNavigation;
+
+  /**
+   * Property settled
+   *
+   * @description
+   * Whether the open questions are the ones the visitor is meant to find: the prerendered page has
+   * closed its answers, or the visitor has opened or closed one before that. The first collapse then
+   * no longer applies, and the open questions are worth keeping for the visitor's return.
    *
    * @type {boolean}
    */
-  private chosen: boolean = false;
+  private settled: boolean = !this.prerendered;
+
+  /**
+   * Property unfolded
+   *
+   * @description
+   * What the visitor had unfolded when they left the page.
+   *
+   * @type {UnfoldedParts}
+   * @readonly
+   */
+  private readonly unfolded: UnfoldedParts = inject(UnfoldedParts);
 
   /**
    * Property openEntries
    *
    * @description
-   * The open questions: all of them in the prerendered page, then at most the ones the visitor may
-   * be reading, then the single question the visitor opened.
+   * The open questions: the ones the page starts with, then at most the ones the visitor may be
+   * reading, then the single question the visitor opened.
    *
    * @type {WritableSignal<string[]>}
    * @readonly
    */
-  protected readonly openEntries: WritableSignal<string[]> = signal<string[]>([
-    ...HOME_FAQ_ENTRIES,
-  ]);
+  protected readonly openEntries: WritableSignal<string[]> = signal<string[]>(this.opening());
 
   /**
    * Property accordion
@@ -277,8 +317,9 @@ export class HomeFaqAccordion {
    * Constructor
    *
    * @description
-   * Closes the answers the visitor is not reading once the scroll position settles after the
-   * first render in the browser; the server render keeps them all open.
+   * Closes the answers of the prerendered page the visitor is not reading once the scroll position
+   * settles after the first render in the browser; the server render keeps them all open. When the
+   * page closes, the open answers are kept for the visitor's return, unless it closes before that.
    *
    * @constructor
    */
@@ -294,6 +335,9 @@ export class HomeFaqAccordion {
         element.removeEventListener('beforematch', flagSearchReveal, { capture: true });
       });
       this.collapseOnceSettled(null);
+    });
+    destroyRef.onDestroy(() => {
+      if (this.settled) this.unfolded.answers.set(this.openEntries());
     });
   }
   // #endregion
@@ -324,7 +368,7 @@ export class HomeFaqAccordion {
       ...next.filter((entry: string) => !current.includes(entry)),
     ];
     if (toggled.length === 0) return;
-    this.chosen = true;
+    this.settled = true;
     const revealed: boolean = this.searchReveal;
     this.searchReveal = false;
     const state: string[] = toggled.reduce(
@@ -351,7 +395,7 @@ export class HomeFaqAccordion {
    */
   private collapseOnceSettled(previous: number | null): void {
     const window: Window | null = this.browser.window;
-    if (this.chosen || window === null) return;
+    if (this.settled || window === null) return;
     if (window.scrollY === previous) {
       this.collapse();
       return;
@@ -366,21 +410,59 @@ export class HomeFaqAccordion {
    * Method collapse
    *
    * @description
-   * Closes, once, every answer but the first, the one the address's fragment names and those not
-   * entirely below the viewport. Does nothing after a choice of the visitor or outside a browser.
+   * Closes, once, every open answer but the first, the one the address's fragment names and those
+   * not entirely below the viewport. Does nothing after a choice of the visitor or outside a
+   * browser.
    */
   private collapse(): void {
     const window: Window | null = this.browser.window;
-    if (this.chosen || window === null) return;
-    const named: string | undefined = /^#home-faq-(?:question-|answer-)?([a-z-]+)$/u.exec(
-      window.location.hash,
-    )?.[1];
-    this.openEntries.set(
-      HOME_FAQ_ENTRIES.filter(
-        (entry: HomeFaqEntryId, index: number) =>
-          index === 0 || entry === named || !this.isBelowViewport(entry, window.innerHeight),
+    if (this.settled || window === null) return;
+    this.settled = true;
+    const named: string | undefined = this.named();
+    this.openEntries.update((open: string[]) =>
+      open.filter(
+        (entry: string) =>
+          entry === HOME_FAQ_ENTRIES[0] ||
+          entry === named ||
+          !this.isBelowViewport(entry, window.innerHeight),
       ),
     );
+  }
+
+  /**
+   * Method opening
+   *
+   * @description
+   * Reads the questions the page starts with: all of them when it is prerendered, otherwise the
+   * ones the visitor left open, or the first one on a first visit, and the one the address names. A
+   * history step finds the ones the visitor left open and nothing else: they may have closed the
+   * question of the address since.
+   *
+   * @returns {HomeFaqEntryId[]} The questions, in page order.
+   */
+  private opening(): HomeFaqEntryId[] {
+    if (this.prerendered) return [...HOME_FAQ_ENTRIES];
+    const left: readonly string[] | null = this.unfolded.answers();
+    const named: string | undefined =
+      left !== null && this.navigation?.trigger === 'popstate' ? undefined : this.named();
+    return HOME_FAQ_ENTRIES.filter(
+      (entry: HomeFaqEntryId, index: number) =>
+        entry === named || (left?.includes(entry) ?? index === 0),
+    );
+  }
+
+  /**
+   * Method named
+   *
+   * @description
+   * Reads the question the address's fragment names, by its item, question or answer id.
+   *
+   * @returns {string | undefined} The question, `undefined` without one or outside a browser.
+   */
+  private named(): string | undefined {
+    return /^#home-faq-(?:question-|answer-)?([a-z-]+)$/u.exec(
+      this.browser.window?.location.hash ?? '',
+    )?.[1];
   }
 
   /**
@@ -389,11 +471,11 @@ export class HomeFaqAccordion {
    * @description
    * Whether the answer of a question starts below the bottom of the viewport.
    *
-   * @param {HomeFaqEntryId} entry - The question.
+   * @param {string} entry - The question.
    * @param {number} viewportHeight - Height of the viewport, in CSS pixels.
    * @returns {boolean} True when the whole answer is below the viewport.
    */
-  private isBelowViewport(entry: HomeFaqEntryId, viewportHeight: number): boolean {
+  private isBelowViewport(entry: string, viewportHeight: number): boolean {
     const answer: Element | null = this.host.nativeElement.querySelector(
       `#home-faq-${entry} cw-accordion-content`,
     );

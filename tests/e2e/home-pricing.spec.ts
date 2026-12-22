@@ -19,12 +19,16 @@ test.describe('without JavaScript', () => {
 
     const section = page.locator('section#pricing');
     await expect(section).toHaveAttribute('aria-labelledby', 'home-pricing-title');
-    await expect(section.getByRole('heading', { level: 2 })).toHaveText('Pricing');
+    await expect(section.getByRole('heading', { level: 2 })).toHaveText(
+      'One price per member, no paid add-ons.',
+    );
     await expect(
-      section.getByText('The Free plan costs nothing for up to 10 members, with no time limit.'),
+      section.getByText(
+        'Free for up to 10 members, with no time limit. Beyond that, one price per member, every view included.',
+      ),
     ).toBeVisible();
 
-    const billing = section.getByRole('radiogroup', { name: 'Billing' });
+    const billing = section.getByRole('radiogroup', { name: 'Billing period' });
     await expect(billing.getByRole('radio', { name: 'Monthly' })).toHaveAttribute(
       'aria-checked',
       'false',
@@ -34,13 +38,16 @@ test.describe('without JavaScript', () => {
       'true',
     );
 
+    await expect(section.getByText('2 months free with yearly billing')).toBeVisible();
+
     const team = section.locator('article[aria-labelledby="home-pricing-plan-team"]');
     await expect(team.locator('b')).toHaveText('€5');
-    await expect(team.getByText('Billed €60 per member per year.')).toBeVisible();
+    await expect(team.getByText('per member per month')).toBeVisible();
     await expect(team.getByRole('spinbutton', { name: 'Members' })).toHaveValue('12');
     await expect(team.locator('#home-pricing-seats-total')).toHaveText(
-      '12 members: €720 per year, i.e. €60 per month.',
+      '12 members · €720 per year',
     );
+    await expect(section.getByText('Prices exclude tax.')).toBeVisible();
 
     await expect(section.getByRole('link', { name: 'Create a workspace' })).toHaveAttribute(
       'href',
@@ -56,7 +63,7 @@ test.describe('without JavaScript', () => {
     );
   });
 
-  test('the prerendered comparison sets Cadenway against Linear and ClickUp, with its sources', async ({
+  test('the prerendered comparison sets Cadenway against Linear and ClickUp, row by row', async ({
     page,
   }) => {
     await page.goto('./');
@@ -64,47 +71,34 @@ test.describe('without JavaScript', () => {
     const comparison = page.locator('#compare');
     const title = 'Cadenway compared with Linear and ClickUp';
     await expect(comparison.getByRole('heading', { level: 3 })).toHaveText(title);
-    await expect(
-      comparison.getByRole('region', { name: title }),
-      'the prerendered region stays keyboard-scrollable until the table brick measures it',
-    ).toHaveAttribute('tabindex', '0');
-    const table = comparison.getByRole('table', {
-      name: 'Comparison of Cadenway, Linear and ClickUp',
-    });
+    const table = comparison.getByRole('table', { name: title });
     await expect(table.getByRole('columnheader')).toHaveText([
       'Feature',
       'Cadenway',
       'Linear',
       'ClickUp',
     ]);
-    await expect(table.getByRole('row')).toHaveCount(10);
+    await expect(table.getByRole('row')).toHaveCount(12);
     await expect(table.locator('[scope="rowgroup"]')).toHaveCount(0);
-    await expect(table.locator('img, svg')).toHaveCount(0);
     await expect(
-      table.getByRole('row', { name: /^Entry paid plan/u }).getByRole('cell'),
-    ).toHaveText(['Team: €5', 'Basic: $10', 'Core: $9']);
-    await expect(table.getByRole('row', { name: /^Audit log/u }).getByRole('cell')).toHaveText([
-      'Every plan, 90 days; 2 years on Enterprise',
-      'Enterprise, 90 days',
-      'Enterprise',
-    ]);
-    await expect(table).toHaveAccessibleDescription(
-      /^Public prices and plan pages of each vendor, read on December 11, 2026\./u,
-    );
-    await expect(comparison.getByRole('link', { name: 'Linear pricing' })).toHaveAttribute(
-      'href',
-      'https://linear.app/pricing',
-    );
-    await expect(comparison.getByRole('link', { name: 'ClickUp Enterprise plan' })).toHaveAttribute(
-      'href',
-      'https://clickup.com/plans/enterprise',
-    );
-    await expect(comparison.getByRole('link')).toHaveCount(4);
-    await expect(
-      page.getByText(
-        'Prices exclude tax. Added seats are prorated; removed seats leave at the next renewal, without a credit. Guests, limited to the lists you share with them, do not count.',
-      ),
-    ).toBeVisible();
+      table.locator('img, svg:not([aria-hidden="true"] svg, [aria-hidden="true"])'),
+    ).toHaveCount(0);
+    // Read by accessible name: each cell also holds its product's name, for the enlarged text only.
+    for (const { criterion, values } of [
+      {
+        criterion: /^Storage on the free plan/u,
+        values: ['Yes: 5 GB', 'Partly: Not published, 10 MB per file', 'Partly: 60 MB'],
+      },
+      {
+        criterion: /^Audit log/u,
+        values: ['Yes: Every plan (2 years on Enterprise)', 'Yes: Enterprise', 'Yes: Enterprise'],
+      },
+    ]) {
+      const cells = table.getByRole('row', { name: criterion }).getByRole('cell');
+      for (const [index, value] of values.entries()) {
+        await expect(cells.nth(index)).toHaveAccessibleName(value);
+      }
+    }
   });
 
   test('the plan cards list what sets each plan apart, with green check marks', async ({
@@ -116,7 +110,12 @@ test.describe('without JavaScript', () => {
     await expect(free.locator('li')).toHaveText([
       '10 members',
       '5 GB of storage',
-      'All views and documents',
+      'Every view, with Gantt and Workload',
+      'Documents and wikis',
+      'Onboarding journeys per project',
+      'Time in each status',
+      'Work in progress limit per column',
+      'Audit log',
     ]);
     const check = free.locator('li ng-icon').first();
     const jade = await page.evaluate(() =>
@@ -149,7 +148,7 @@ test.describe('without JavaScript', () => {
       'href',
       '/en/#pricing',
     );
-    await expect(footer.getByRole('link', { name: 'Security' })).toHaveAttribute(
+    await expect(footer.getByRole('link', { name: 'Comparison' })).toHaveAttribute(
       'href',
       '/en/#compare',
     );
@@ -171,42 +170,95 @@ test('the billing switch and the seat calculator update the Team price and total
     'true',
   );
   await expect(team.locator('b')).toHaveText('€6');
-  await expect(total).toHaveText('12 members: €72 per month.');
+  await expect(total).toHaveText('12 members · €72 per month');
 
   await team.getByRole('button', { name: 'Add a member' }).click();
-  await expect(total).toHaveText('13 members: €78 per month.');
+  await expect(field).toHaveValue('13');
+  await expect(total).toHaveText('13 members · €78 per month');
   await field.press('ArrowDown');
   await field.press('ArrowDown');
-  await expect(total).toHaveText('11 members: €66 per month.');
+  await expect(field).toHaveValue('11');
+  await expect(total).toHaveText('11 members · €66 per month');
+
+  await field.fill('1');
+  await field.press('Enter');
+  await expect(total).toHaveText('1 member · €6 per month');
 
   await field.fill('9999');
   await field.press('Enter');
   await expect(field).toHaveValue('5000');
-  await expect(total).toHaveText('5,000 members: €30,000 per month.');
+  await expect(total).toHaveText('5,000 members · €30,000 per month');
 
   await section.getByRole('radio', { name: /Yearly/u }).click();
-  await expect(total).toHaveText('5,000 members: €300,000 per year, i.e. €25,000 per month.');
+  await expect(total).toHaveText('5,000 members · €300,000 per year');
 });
 
-test('the comparison scrolls inside a region that becomes focusable on a narrow screen', async ({
+test('on a phone, the comparison shows its first rows until asked for all, without scrolling sideways', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('./#compare');
-  const region = page
-    .locator('#compare')
-    .getByRole('region', { name: 'Cadenway compared with Linear and ClickUp' });
+  const comparison = page.locator('#compare');
+  const rows = comparison.getByRole('table').getByRole('rowheader').filter({ visible: true });
+  const unfold = comparison.getByRole('button', { name: 'Show all 11 criteria' });
 
+  await expect(rows).toHaveCount(5);
+  await expect(unfold).toHaveAttribute('aria-expanded', 'false');
+  await unfold.click();
+
+  const fold = comparison.getByRole('button', { name: 'Collapse the comparison' });
+  await expect(fold).toHaveAttribute('aria-expanded', 'true');
+  await expect(rows).toHaveCount(11);
   expect(
-    await region.evaluate((element: Element) => element.scrollWidth > element.clientWidth),
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
+    ),
   ).toBe(true);
-  await expect(region, 'the table brick makes an overflowing region focusable').toHaveAttribute(
-    'tabindex',
-    '0',
-  );
-  await region.focus();
-  await expect(region).toBeFocused();
+
+  await fold.scrollIntoViewIfNeeded();
+  const top = async (): Promise<number> => (await fold.or(unfold).boundingBox())?.y ?? 0;
+  const before: number = await top();
+  await fold.click();
+  await expect(rows).toHaveCount(5);
+  await expect
+    .poll(async () => Math.abs((await top()) - before), 'the button stays under the finger')
+    .toBeLessThanOrEqual(2);
 });
+
+for (const { name, settings } of [
+  { name: 'at the largest text size', settings: { textSize: 130 } },
+  { name: 'with the readable font', settings: { readableFont: true } },
+]) {
+  test(`on a phone ${name}, each comparison cell shows its product under the criterion`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 360, height: 800 });
+    await page.addInitScript((stored: string) => {
+      localStorage.setItem('cadenway-accessibility', stored);
+    }, JSON.stringify(settings));
+    await page.goto('./#compare');
+
+    const row = page.getByRole('row', { name: /^Storage on the free plan/u });
+    const cells = row.getByRole('cell');
+    for (const [index, product] of ['Cadenway', 'Linear', 'ClickUp'].entries()) {
+      await expect(cells.nth(index).getByText(product, { exact: true })).toBeVisible();
+    }
+    // Measured in one step, as the page may still be scrolling to its anchor.
+    const places = await row.evaluate((element: Element) =>
+      Array.from(element.querySelectorAll('td'), (cell) => {
+        const { left, top } = cell.getBoundingClientRect();
+        return { left, below: top - element.getBoundingClientRect().top };
+      }),
+    );
+    expect(new Set(places.map(({ left }) => left)).size).toBe(1);
+    expect(places[1]?.below ?? 0).toBeGreaterThan(places[0]?.below ?? 0);
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
+      ),
+    ).toBe(true);
+  });
+}
 
 test('members typed before the plans hydrate are priced once they do', async ({ page }) => {
   await page.goto('./#pricing');
@@ -221,7 +273,7 @@ test('members typed before the plans hydrate are priced once they do', async ({ 
 
   await expect(field).toHaveValue('40');
   await expect(team.locator('#home-pricing-seats-total')).toHaveText(
-    '40 members: €2,400 per year, i.e. €200 per month.',
+    '40 members · €2,400 per year',
   );
 });
 
@@ -253,7 +305,7 @@ test('an arrow key on the billing switch before the plans hydrate selects Monthl
   await expect(yearly).toHaveAttribute('aria-checked', 'false');
   await expect(monthly).toBeFocused();
   await expect(team.locator('b')).toHaveText('€6');
-  await expect(team.locator('#home-pricing-seats-total')).toHaveText('12 members: €72 per month.');
+  await expect(team.locator('#home-pricing-seats-total')).toHaveText('12 members · €72 per month');
   expect(errors).toEqual([]);
 });
 
@@ -284,7 +336,7 @@ test('an arrow key on the billing switch before the page boots selects Monthly a
   await expect(yearly).toHaveAttribute('aria-checked', 'false');
   await expect(monthly).toBeFocused();
   await expect(team.locator('b')).toHaveText('€6');
-  await expect(team.locator('#home-pricing-seats-total')).toHaveText('12 members: €72 per month.');
+  await expect(team.locator('#home-pricing-seats-total')).toHaveText('12 members · €72 per month');
   expect(errors).toEqual([]);
 });
 
@@ -346,7 +398,7 @@ test('an arrow key pressed before the page boots reprices without taking the foc
 
   await expect(monthly).toHaveAttribute('aria-checked', 'true');
   await expect(team.locator('b')).toHaveText('€6');
-  await expect(team.locator('#home-pricing-seats-total')).toHaveText('12 members: €72 per month.');
+  await expect(team.locator('#home-pricing-seats-total')).toHaveText('12 members · €72 per month');
   await expect(members).toBeFocused();
   expect(errors).toEqual([]);
 });
@@ -356,6 +408,18 @@ test('a click on Monthly before the plans hydrate is replayed once', async ({ pa
     path: './#pricing',
     control: '#pricing [role="radiogroup"] button:first-child',
     attribute: 'aria-checked',
+    value: 'true',
+  });
+});
+
+test('a tap on "Show all 11 criteria" before the comparison hydrates is replayed once', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expectClickReplayedOnHydration(page, {
+    path: './#compare',
+    control: '#compare button[aria-expanded]',
+    attribute: 'aria-expanded',
     value: 'true',
   });
 });

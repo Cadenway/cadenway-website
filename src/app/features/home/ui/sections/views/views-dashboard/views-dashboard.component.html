@@ -1,0 +1,168 @@
+<span class="flex items-start gap-3">
+  <span class="flex min-w-0 flex-1 flex-col gap-1">
+    <span class="text-2xl font-semibold tracking-tight" i18n="@@home.views.dashboard.title"
+      >Team dashboard</span
+    >
+    <span class="text-muted-foreground" i18n="@@home.views.dashboard.subtitle"
+      >All spaces · data as of Sunday, November 8</span
+    >
+  </span>
+  <span
+    class="flex h-8 shrink-0 items-stretch rounded-lg bg-muted p-0.5 font-medium whitespace-nowrap text-muted-foreground dark:border dark:border-border"
+  >
+    <span
+      class="flex items-center rounded-md border border-border bg-background px-2.5 text-foreground dark:bg-secondary"
+      i18n="@@home.views.dashboard.weeks-8"
+      >8 weeks</span
+    >
+    <span
+      class="flex items-center border border-transparent px-2.5"
+      i18n="@@home.views.dashboard.weeks-12"
+      >12 weeks</span
+    >
+  </span>
+</span>
+
+<span class="grid grid-cols-2 rounded-xl border border-border bg-card min-[760px]:grid-cols-4">
+  @for (figure of figures; track figure.label) {
+    <span
+      class="flex flex-col gap-1 border-border p-4 text-xs text-muted-foreground even:border-l nth-[n+3]:border-t min-[760px]:not-first:border-l min-[760px]:nth-[n+3]:border-t-0"
+    >
+      {{ figure.label }}
+      <span
+        class="text-2xl font-semibold tracking-tight text-foreground data-negative:text-grenat-text"
+        [attr.data-negative]="figure.negative ? '' : null"
+        >{{ figure.value }}</span
+      >
+      {{ figure.scope }}
+    </span>
+  }
+</span>
+
+<span class="grid gap-5 min-[760px]:grid-cols-[minmax(0,1fr)_22rem]">
+  <span class="flex min-w-0 flex-col gap-5">
+    <span class="flex flex-col gap-3 rounded-xl border border-border bg-card p-4">
+      <span class="flex items-center gap-2">
+        <span class="text-base font-semibold" i18n="@@home.views.dashboard.chart"
+          >Tasks completed per week</span
+        >
+        <span class="ml-auto flex h-7 items-center gap-1.5 px-2 font-medium"
+          ><ng-icon name="phosphorTableBold" size="16px" /><span
+            i18n="@@home.views.dashboard.show-table"
+            >Show the table</span
+          ></span
+        >
+      </span>
+      <span class="flex gap-2 pt-5 text-xs text-muted-foreground">
+        <span class="flex h-48 flex-col justify-between pb-5 text-right">
+          @for (mark of marks; track mark) {
+            <span class="-translate-y-2">{{ mark }}</span>
+          }
+        </span>
+        <span class="relative flex h-48 min-w-0 flex-1 gap-1.5">
+          <span class="absolute inset-x-0 top-0 bottom-5 flex flex-col justify-between">
+            <span class="border-t border-border"></span>
+            <span class="border-t border-border"></span>
+            <span class="border-t border-line-strong"></span>
+          </span>
+          @for (week of weeks; track week.label) {
+            <span class="relative flex min-w-0 flex-1 flex-col items-center gap-1">
+              <span class="flex w-full flex-1 items-end justify-center">
+                <span class="relative w-full max-w-9" [style.height.%]="weekShare(week)">
+                  @if (week.labelled) {
+                    <span
+                      class="absolute inset-x-0 -top-5 text-center font-medium text-foreground"
+                      >{{ week.completed }}</span
+                    >
+                  }
+                  <span
+                    class="block size-full origin-bottom animate-grow-y rounded-t-md bg-chart-1 data-current:bg-chart-1/45"
+                    [style.animation-delay.ms]="200 + $index * 70"
+                    [attr.data-current]="week.current ? '' : null"
+                  ></span>
+                </span>
+              </span>
+              {{ week.label }}
+            </span>
+          }
+        </span>
+      </span>
+      <span class="text-xs text-muted-foreground" i18n="@@home.views.dashboard.current-week"
+        >The last, lighter bar is the current week.</span
+      >
+    </span>
+
+    <span class="flex flex-col gap-2">
+      <span class="text-base font-semibold" i18n="@@home.views.dashboard.late">Late</span>
+      <span class="flex flex-col divide-y divide-border rounded-lg border border-border">
+        @for (task of late; track task.title) {
+          <span class="flex items-center gap-2.5 px-3 py-2">
+            <cw-status-icon [status]="task.status" />
+            <span class="min-w-0 flex-1 truncate font-medium">{{ task.title }}</span>
+            <span class="hidden w-36 shrink-0 text-xs text-muted-foreground min-[760px]:block">{{
+              sprint
+            }}</span>
+            <span class="flex w-12 shrink-0 justify-end -space-x-1">
+              @for (person of task.people; track person) {
+                <cw-avatar [name]="person" size="sm" ring="background" />
+              }
+            </span>
+            <span class="flex w-24 shrink-0 items-center gap-1 text-xs text-grenat-text"
+              ><ng-icon name="phosphorWarningCircleFill" size="14px" class="text-destructive" />{{
+                dueLabel(task)
+              }}</span
+            >
+          </span>
+        }
+      </span>
+    </span>
+  </span>
+
+  <span class="flex min-w-0 flex-col gap-5">
+    <span class="flex flex-col gap-4 rounded-xl border border-border bg-card p-4">
+      <span class="text-base font-semibold" i18n="@@home.views.dashboard.workload"
+        >Workload per person</span
+      >
+      @for (load of workload; track load.person) {
+        <span class="flex flex-col gap-1.5">
+          <span class="flex items-center gap-2">
+            <cw-avatar [name]="load.person" size="xs" />
+            <span class="truncate font-medium">{{ load.person }}</span>
+            <span class="text-xs text-destructive" i18n="@@home.views.dashboard.overloaded"
+              >Overloaded</span
+            >
+            <span class="ml-auto text-muted-foreground">{{ load.open }} / {{ capacity }}</span>
+          </span>
+          <span class="h-1.5 overflow-hidden rounded-full bg-track"
+            ><span
+              class="block h-full origin-left animate-grow-x rounded-full bg-grenat"
+              [style.animation-delay.ms]="300 + $index * 80"
+            ></span
+          ></span>
+        </span>
+      }
+      <span class="text-xs text-muted-foreground" i18n="@@home.views.dashboard.capacity"
+        >Open tasks assigned, against a capacity of {{ capacity }} per sprint.</span
+      >
+    </span>
+
+    <span class="flex flex-col gap-3 rounded-xl border border-border bg-card p-4">
+      <span class="text-base font-semibold" i18n="@@home.views.dashboard.statuses">By status</span>
+      @for (line of statuses; track line.status) {
+        <span class="grid grid-cols-[7.5rem_minmax(0,1fr)_2rem] items-center gap-2">
+          <span class="flex items-center gap-2"
+            ><cw-status-icon [status]="line.status" />{{ statusLabels[line.status] }}</span
+          >
+          <span class="h-1.5 overflow-hidden rounded-full bg-track"
+            ><span
+              class="block h-full origin-left animate-grow-x rounded-full bg-foreground"
+              [style.width.%]="statusShare(line)"
+              [style.animation-delay.ms]="620 + $index * 80"
+            ></span
+          ></span>
+          <span class="text-right text-muted-foreground">{{ line.count }}</span>
+        </span>
+      }
+    </span>
+  </span>
+</span>

@@ -1,0 +1,98 @@
+<section
+  id="templates"
+  class="py-18 outline-none min-[760px]:py-30"
+  tabindex="-1"
+  aria-labelledby="home-templates-heading"
+>
+  <div class="mx-auto max-w-300 px-5 md:px-8">
+    @defer (hydrate never) {
+      <cw-home-section-heading>
+        <h2 id="home-templates-heading" i18n="@@home.templates.heading">
+          Start from a template, not a blank page.
+        </h2>
+        <p i18n="@@home.templates.lede">
+          The lists and a few example tasks are already in place. Everything stays editable.
+        </p>
+      </cw-home-section-heading>
+    }
+    <cw-home-card-grid role="group" aria-labelledby="home-templates-heading">
+      <div class="group/drawing min-[760px]:col-span-3 min-[1040px]:col-span-2" cwInView>
+        @defer (hydrate never) {
+          <cw-home-detail-card tall>
+            <cw-home-drawing drawing [width]="412" [height]="286">
+              <cw-home-template-board [columns]="development" />
+            </cw-home-drawing>
+            <h3 i18n="@@home.templates.development.title">Software development</h3>
+            <p i18n="@@home.templates.development.text">
+              Backlog, sprint and bugs, with code review.
+            </p>
+            <a
+              class="group/link inline-flex items-center gap-1.5 self-start rounded-sm text-[14px] font-semibold focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none max-[760px]:-mb-2 max-[760px]:min-h-11 min-[760px]:self-center min-[760px]:pt-1.5"
+              [href]="signUpAddress"
+              i18n-aria-label="@@home.templates.development.link"
+              aria-label="Start from this template: Software development"
+              ><span i18n="@@home.templates.start">Start from this template</span
+              ><ng-icon
+                name="phosphorArrowRightBold"
+                size="13px"
+                class="shrink-0 text-primary transition-[translate] duration-250 ease-snap group-hover/link:translate-x-[3px]"
+                aria-hidden="true"
+            /></a>
+          </cw-home-detail-card>
+        }
+      </div>
+      <div class="group/drawing min-[760px]:col-span-3 min-[1040px]:col-span-2" cwInView>
+        @defer (hydrate never) {
+          <cw-home-detail-card tall>
+            <cw-home-drawing
+              drawing
+              class="max-[760px]:mr-1 max-[760px]:-ml-1"
+              [width]="395"
+              [height]="243"
+              [minScale]="0.62"
+            >
+              <cw-home-template-schedule />
+            </cw-home-drawing>
+            <h3 i18n="@@home.templates.marketing.title">Marketing</h3>
+            <p i18n="@@home.templates.marketing.text">Editorial calendar and campaigns.</p>
+            <a
+              class="group/link inline-flex items-center gap-1.5 self-start rounded-sm text-[14px] font-semibold focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none max-[760px]:-mb-2 max-[760px]:min-h-11 min-[760px]:self-center min-[760px]:pt-1.5"
+              [href]="signUpAddress"
+              i18n-aria-label="@@home.templates.marketing.link"
+              aria-label="Start from this template: Marketing"
+              ><span i18n="@@home.templates.start">Start from this template</span
+              ><ng-icon
+                name="phosphorArrowRightBold"
+                size="13px"
+                class="shrink-0 text-primary transition-[translate] duration-250 ease-snap group-hover/link:translate-x-[3px]"
+                aria-hidden="true"
+            /></a>
+          </cw-home-detail-card>
+        }
+      </div>
+      <div class="group/drawing min-[760px]:col-span-6 min-[1040px]:col-span-2" cwInView>
+        @defer (hydrate never) {
+          <cw-home-detail-card tall>
+            <cw-home-drawing drawing [width]="412" [height]="286">
+              <cw-home-template-board [columns]="agency" />
+            </cw-home-drawing>
+            <h3 i18n="@@home.templates.agency.title">Agency and clients</h3>
+            <p i18n="@@home.templates.agency.text">One project per client, centralized requests.</p>
+            <a
+              class="group/link inline-flex items-center gap-1.5 self-start rounded-sm text-[14px] font-semibold focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none max-[760px]:-mb-2 max-[760px]:min-h-11 min-[760px]:self-center min-[760px]:pt-1.5"
+              [href]="signUpAddress"
+              i18n-aria-label="@@home.templates.agency.link"
+              aria-label="Start from this template: Agency and clients"
+              ><span i18n="@@home.templates.start">Start from this template</span
+              ><ng-icon
+                name="phosphorArrowRightBold"
+                size="13px"
+                class="shrink-0 text-primary transition-[translate] duration-250 ease-snap group-hover/link:translate-x-[3px]"
+                aria-hidden="true"
+            /></a>
+          </cw-home-detail-card>
+        }
+      </div>
+    </cw-home-card-grid>
+  </div>
+</section>

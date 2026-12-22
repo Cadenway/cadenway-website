@@ -1,63 +1,118 @@
-<div id="compare" class="mt-18 scroll-mt-20 outline-none" tabindex="-1">
+<div id="compare" class="pt-18 outline-none min-[760px]:pt-24" tabindex="-1">
   <h3
     id="home-pricing-compare-title"
-    class="text-[21px] font-semibold tracking-[-0.02em]"
+    class="site-reveal text-center text-[24px] leading-normal font-semibold tracking-[-0.03em] text-balance"
     i18n="@@home.pricing.compare.title"
   >
     Cadenway compared with Linear and ClickUp
   </h3>
-  <cw-table-container class="mt-5" role="region" aria-labelledby="home-pricing-compare-title">
-    <table
-      cwTable
-      class="min-w-150 min-[760px]:min-w-180"
-      i18n-aria-label="@@home.pricing.compare.table"
-      aria-label="Comparison of Cadenway, Linear and ClickUp"
-      aria-describedby="home-pricing-compare-footnote"
-    >
-      <thead cwTableHeader>
-        <tr cwTableRow>
-          <th cwTableHead>
-            <span class="sr-only" i18n="@@home.pricing.compare.feature">Feature</span>
+  <table
+    id="home-pricing-compare-table"
+    role="table"
+    class="site-reveal mt-6 block w-full text-left text-sm min-[760px]:text-base"
+    aria-labelledby="home-pricing-compare-title"
+  >
+    <thead role="rowgroup" class="block max-[759px]:in-data-enlarged:sr-only">
+      <tr
+        role="row"
+        class="grid grid-cols-[repeat(3,minmax(0,1fr))] border-b border-line min-[760px]:grid-cols-[minmax(0,1.3fr)_repeat(3,minmax(0,1fr))]"
+      >
+        <th role="columnheader" scope="col" class="max-[759px]:sr-only">
+          <span class="sr-only" i18n="@@home.pricing.compare.feature">Feature</span>
+        </th>
+        @for (column of products; track column.product) {
+          <th
+            role="columnheader"
+            scope="col"
+            [class]="
+              'flex min-h-10 items-center gap-1.5 px-2 py-2.5 leading-[1.4] font-semibold min-[760px]:min-h-11.5 min-[760px]:gap-2 min-[760px]:px-4 min-[760px]:py-3 ' +
+              (column.logo === null
+                ? 'relative rounded-xl bg-primary/5 min-[760px]:rounded-t-[10px] min-[760px]:rounded-b-none min-[760px]:after:absolute min-[760px]:after:inset-x-0 min-[760px]:after:-bottom-px min-[760px]:after:h-px min-[760px]:after:bg-primary/11'
+                : '')
+            "
+          >
+            @if (column.logo === null) {
+              <cw-logo [size]="16" decorative class="max-[359px]:hidden" />
+            } @else {
+              <svg
+                viewBox="0 0 24 24"
+                fill="currentColor"
+                class="size-4 shrink-0 max-[359px]:hidden"
+                aria-hidden="true"
+              >
+                <path [attr.d]="column.logo" />
+              </svg>
+            }
+            {{ column.name }}
           </th>
-          @for (column of products; track column.product) {
-            <th cwTableHead scope="col">{{ column.name }}</th>
+        }
+      </tr>
+    </thead>
+    <tbody role="rowgroup" class="block">
+      @for (row of rows; track row.id) {
+        <tr
+          role="row"
+          [class]="
+            'grid grid-cols-[repeat(3,minmax(0,1fr))] border-b border-line max-[759px]:in-data-enlarged:grid-cols-1 max-[759px]:in-data-enlarged:pb-3 min-[760px]:grid-cols-[minmax(0,1.3fr)_repeat(3,minmax(0,1fr))]' +
+            (row.folded && !expanded() ? ' max-[759px]:hidden max-[759px]:noscript:grid' : '')
+          "
+        >
+          <th
+            role="rowheader"
+            scope="row"
+            class="col-span-full flex items-center pt-4 pb-1.5 leading-[1.4] font-medium min-[760px]:col-span-1 min-[760px]:min-h-12.5 min-[760px]:py-3 min-[760px]:pr-4 min-[760px]:font-normal min-[760px]:text-muted-foreground"
+          >
+            {{ row.label }}
+          </th>
+          @for (cell of row.cells; track cell.product) {
+            <td
+              role="cell"
+              [class]="
+                'flex items-start gap-1.5 px-2 pt-1.5 pb-3.5 leading-[1.4] max-[359px]:flex-col max-[359px]:gap-1 max-[759px]:in-data-enlarged:flex-row max-[759px]:in-data-enlarged:flex-wrap max-[759px]:in-data-enlarged:gap-x-2 max-[759px]:in-data-enlarged:py-2 max-[359px]:in-data-enlarged:flex-row min-[760px]:items-center min-[760px]:gap-2 min-[760px]:px-4 min-[760px]:py-3 ' +
+                (cell.product === 'cadenway'
+                  ? 'relative rounded-t-xl bg-primary/5 font-medium max-[759px]:in-data-enlarged:rounded-xl min-[760px]:rounded-none min-[760px]:after:absolute min-[760px]:after:inset-x-0 min-[760px]:after:-bottom-px min-[760px]:after:h-px min-[760px]:after:bg-primary/11'
+                  : '')
+              "
+            >
+              <span
+                class="hidden basis-full font-semibold max-[759px]:in-data-enlarged:block"
+                aria-hidden="true"
+                >{{ products[$index].name }}</span
+              >
+              <ng-icon
+                [name]="cell.mark.icon"
+                [class]="
+                  'mt-0.75 shrink-0 [--ng-icon__size:12px] min-[760px]:mt-0 min-[760px]:[--ng-icon__size:15px] ' +
+                  cell.mark.tone
+                "
+                aria-hidden="true"
+              />
+              <span class="max-[759px]:in-data-enlarged:min-w-0 max-[759px]:in-data-enlarged:flex-1"
+                ><span class="sr-only">{{ cell.mark.label }}</span> {{ cell.text }}</span
+              >
+            </td>
           }
         </tr>
-      </thead>
-      <tbody cwTableBody>
-        @for (row of rows; track row.id) {
-          <tr cwTableRow>
-            <th cwTableHead scope="row">
-              <span class="block max-w-64 py-2 whitespace-normal">{{ row.label }}</span>
-            </th>
-            @for (cell of row.cells; track cell.product) {
-              <td cwTableCell [class.font-medium]="cell.product === 'cadenway'">
-                {{ cell.text }}
-              </td>
-            }
-          </tr>
-        }
-      </tbody>
-    </table>
-  </cw-table-container>
-  <p id="home-pricing-compare-footnote" class="mt-4 text-[13px] text-muted-foreground">
-    {{ footnote }}
-  </p>
-  <p class="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-muted-foreground">
-    <span i18n="@@home.pricing.compare.sources">Sources:</span>
-    @for (source of sources; track source.id) {
-      <a
-        class="rounded-sm font-medium text-primary underline-offset-3 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-        rel="external noopener"
-        [href]="source.href"
-        >{{ source.label }}</a
+      }
+    </tbody>
+  </table>
+  <button
+    #foldButton
+    cwButton
+    type="button"
+    variant="outline"
+    size="lg"
+    class="mt-5 w-full min-[760px]:hidden noscript:hidden"
+    aria-controls="home-pricing-compare-table"
+    [attr.aria-expanded]="expanded()"
+    (click)="toggle()"
+  >
+    @if (expanded()) {
+      <ng-container i18n="@@home.pricing.compare.fold">Collapse the comparison</ng-container>
+    } @else {
+      <ng-container i18n="@@home.pricing.compare.unfold"
+        >Show all {{ rows.length }} criteria</ng-container
       >
     }
-  </p>
-</div>
-<div class="mt-7 flex flex-col gap-1.5 text-sm text-muted-foreground">
-  <p i18n="@@home.pricing.note">
-    Prices exclude tax. Added seats are prorated; removed seats leave at the next renewal, without a
-    credit. Guests, limited to the lists you share with them, do not count.
-  </p>
+  </button>
 </div>

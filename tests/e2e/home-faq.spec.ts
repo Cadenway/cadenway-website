@@ -19,6 +19,10 @@ test.describe('without JavaScript', () => {
       'href',
       '/en/help',
     );
+    await expect(faq.getByRole('link', { name: 'contact the team' })).toHaveAttribute(
+      'href',
+      '/en/help#contact',
+    );
 
     const questions = faq.locator('cw-accordion-item h3 > button');
     await expect(questions).toHaveText([
@@ -26,25 +30,32 @@ test.describe('without JavaScript', () => {
       'How are members counted?',
       'Can I import my existing projects?',
       'What happens if we reach a limit?',
+      'Is there a desktop app?',
       'Monthly or yearly, what’s the difference?',
+      'How do we get our data back if we leave?',
+      'How long does it take to move to Cadenway?',
+      'Where is our data hosted?',
       'Can I stop whenever I want?',
     ]);
     const answers = faq.locator('[id^="home-faq-answer-"]');
-    await expect(answers).toHaveCount(6);
-    for (const index of [0, 1, 2, 3, 4, 5]) {
+    await expect(answers).toHaveCount(10);
+    for (const index of Array.from({ length: 10 }, (_, position) => position)) {
       await expect(questions.nth(index)).toHaveAttribute('aria-expanded', 'true');
       await expect(faq.locator('cw-accordion-content').nth(index)).not.toHaveAttribute('inert');
       await expect(answers.nth(index)).toBeVisible();
     }
     await expect(answers.nth(0)).toContainText('up to 10 members and 5 GB of storage');
-    await expect(answers.nth(4)).toContainText(
+    await expect(answers.nth(5)).toContainText(
       'Yearly billing comes to €5 per member per month instead of €6, that is two months free.',
     );
-    await expect(answers.nth(2)).toContainText('comments and checklists come along from Trello');
-    await expect(answers.nth(5)).toContainText('your tasks remain exportable as CSV');
+    await expect(answers.nth(5)).toContainText('Prices exclude tax.');
+    await expect(answers.nth(2)).toContainText(
+      'Trello (JSON), Jira (CSV) or any CSV file, up to 5,000 tasks per import.',
+    );
+    await expect(answers.nth(9)).toContainText('your tasks remain exportable as CSV');
   });
 
-  test('the prerendered final call links to sign-up and to the comparison with Linear and ClickUp', async ({
+  test('the prerendered final call links to the Download section and to sign-up', async ({
     page,
   }) => {
     await page.goto('./');
@@ -53,14 +64,15 @@ test.describe('without JavaScript', () => {
     await expect(closing.getByRole('heading', { level: 2 })).toHaveText(
       'Try it on your next sprint.',
     );
-    await expect(closing.getByText('Free up to 10 members.')).toBeVisible();
-    await expect(closing.getByRole('link', { name: 'Create a free workspace' })).toHaveAttribute(
+    await expect(closing.getByText(/Free for up to\s+10 members\./u)).toBeVisible();
+    await expect(closing.getByRole('link', { name: 'Start in the browser' })).toHaveAttribute(
       'href',
       `${webappOrigin}/en/signup`,
     );
-    await expect(
-      closing.getByRole('link', { name: 'Compare with Linear and ClickUp' }),
-    ).toHaveAttribute('href', '/en/#compare');
+    await expect(closing.locator('cw-home-desktop-call a')).toHaveAttribute(
+      'href',
+      '/en/#download',
+    );
   });
 });
 
@@ -71,6 +83,32 @@ test('the header links to the FAQ', async ({ page }) => {
     page.getByRole('navigation', { name: 'Sections' }).getByRole('link', { name: 'FAQ' }),
   ).toHaveAttribute('href', '/en/#faq');
 });
+
+/**
+ * Function openAt
+ *
+ * @description
+ * The open state of the ten questions when only those at the given indexes are open.
+ *
+ * @param {number[]} indexes - Indexes of the open questions.
+ * @returns {boolean[]} One flag per question, in page order.
+ */
+function openAt(...indexes: number[]): boolean[] {
+  return Array.from({ length: 10 }, (_, index) => indexes.includes(index));
+}
+
+/**
+ * Function allOpenBut
+ *
+ * @description
+ * The open state of the ten questions when only those at the given indexes are closed.
+ *
+ * @param {number[]} indexes - Indexes of the closed questions.
+ * @returns {boolean[]} One flag per question, in page order.
+ */
+function allOpenBut(...indexes: number[]): boolean[] {
+  return openAt(...indexes).map((open) => !open);
+}
 
 /**
  * Function faqCollapsed
@@ -96,8 +134,8 @@ test('once hydrated, the FAQ keeps the first answer open and closes the others',
   await faqCollapsed(page);
 
   const triggers = page.locator('section#faq cw-accordion-item h3 > button');
-  await expect(triggers).toHaveCount(6);
-  for (const [index, open] of [true, false, false, false, false, false].entries()) {
+  await expect(triggers).toHaveCount(10);
+  for (const [index, open] of openAt(0).entries()) {
     await expect(triggers.nth(index)).toHaveAttribute('aria-expanded', String(open));
   }
 });
@@ -255,10 +293,10 @@ test('a click on a question before the scripts run is replayed once', async ({ p
 // Clicks made before the scripts run, on question indexes, and the open answers they leave: the
 // prerendered page starts with every answer open.
 const QUEUED_CLICKS: readonly { clicks: readonly number[]; open: readonly boolean[] }[] = [
-  { clicks: [1], open: [true, false, true, true, true, true] },
-  { clicks: [1, 1], open: [false, true, false, false, false, false] },
-  { clicks: [1, 1, 1], open: [false, false, false, false, false, false] },
-  { clicks: [2, 4], open: [true, true, false, true, false, true] },
+  { clicks: [1], open: allOpenBut(1) },
+  { clicks: [1, 1], open: openAt(1) },
+  { clicks: [1, 1, 1], open: openAt() },
+  { clicks: [2, 4], open: allOpenBut(2, 4) },
 ];
 
 for (const { clicks, open } of QUEUED_CLICKS) {
@@ -268,7 +306,7 @@ for (const { clicks, open } of QUEUED_CLICKS) {
     const scripts = await holdScripts(page);
     await page.goto('./', { waitUntil: 'commit' });
     const questions = page.locator('section#faq cw-accordion-item h3 > button');
-    await expect(questions).toHaveCount(6);
+    await expect(questions).toHaveCount(10);
     await page.waitForFunction(
       () => (window as unknown as { _ejsas?: Record<string, unknown> })._ejsas !== undefined,
     );

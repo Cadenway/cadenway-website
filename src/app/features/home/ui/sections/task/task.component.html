@@ -1,0 +1,78 @@
+<section
+  id="task"
+  class="py-18 outline-none min-[760px]:py-30"
+  tabindex="-1"
+  aria-labelledby="home-task-heading"
+>
+  <div class="mx-auto max-w-300 px-5 md:px-8">
+    @defer (hydrate never) {
+      <cw-home-section-heading>
+        <h2 id="home-task-heading" i18n="@@home.task.heading">The task moves with the code.</h2>
+        <p i18n="@@home.task.lede">
+          A branch, a pull request, a merge: the status follows, with GitHub or GitLab, by the rules
+          you choose.
+        </p>
+      </cw-home-section-heading>
+    }
+  </div>
+  <div class="site-story site-reveal group/story mt-8 min-[760px]:mt-14" [attr.data-step]="step()">
+    <div class="site-story-track">
+      @for (item of steps; track item.key) {
+        <span
+          #mark
+          class="site-story-mark"
+          aria-hidden="true"
+          [style.--story-position]="$index"
+        ></span>
+      }
+      <div class="site-story-stage mx-auto max-w-300 px-5 md:px-8">
+        <ol
+          class="mb-3 grid grid-cols-4 gap-x-2.5 max-[760px]:in-data-enlarged:grid-cols-2 max-[760px]:in-data-enlarged:gap-y-4 min-[760px]:mb-9 min-[760px]:gap-x-6"
+        >
+          @for (item of steps; track item.key; let index = $index) {
+            <li>
+              <button
+                type="button"
+                class="flex min-h-11 w-full cursor-pointer flex-col items-center gap-1.5 rounded-lg pb-1 text-center text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-6 focus-visible:outline-ring aria-[current=step]:text-foreground"
+                [attr.aria-current]="item.key === step() ? 'step' : null"
+                (click)="choose(index)"
+              >
+                <span
+                  class="mb-2 h-0.5 w-full overflow-hidden rounded-full bg-line-strong min-[760px]:mb-3.5"
+                >
+                  <span
+                    class="site-story-fill block h-full origin-left bg-foreground"
+                    [class.scale-x-0]="index > position()"
+                    [style.--story-position]="index"
+                  ></span>
+                </span>
+                <span
+                  class="flex flex-col items-center gap-1 text-[13px] leading-[1.5] font-semibold tracking-[-0.015em] min-[760px]:flex-row min-[760px]:gap-2 min-[760px]:text-[15.5px]"
+                >
+                  <cw-status-icon [status]="item.key" />{{ item.label }}
+                </span>
+                <span class="hidden text-[14px] leading-[1.5] min-[760px]:block">{{
+                  item.event
+                }}</span>
+              </button>
+            </li>
+          }
+        </ol>
+        <p
+          class="mb-3.5 text-center text-[14px] leading-[1.5] text-muted-foreground min-[760px]:hidden"
+        >
+          {{ current().event }}
+        </p>
+        <p class="sr-only">{{ current().description }}</p>
+        <p class="sr-only" role="status">{{ announcement() }}</p>
+        <div class="site-story-box" aria-hidden="true" data-drawing inert>
+          <div class="site-story-picture">
+            @defer (hydrate never) {
+              <cw-home-task-panel />
+            }
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>

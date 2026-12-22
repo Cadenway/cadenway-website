@@ -3,7 +3,12 @@ import { resolve } from 'node:path';
 
 import { expect, type Route, test } from '@playwright/test';
 
-import { DESKTOP_RELEASE_BASE, desktopManifest } from './desktop-feed';
+import {
+  answerNoDesktopUpdate,
+  DESKTOP_RELEASE_BASE,
+  desktopManifest,
+  expectInstallersToFit,
+} from './desktop-feed';
 
 // The French wording is read from the catalog that holds it, so no French text lives in the specs.
 const catalog = JSON.parse(
@@ -57,4 +62,10 @@ test('the French section names the offered version', async ({ page }) => {
     'href',
     `${BASE}cadenway-desktop-production-1.2.0-linux-x86_64.rpm`,
   );
+});
+
+// The French texts are longer than the English ones: both must fill the same number of lines.
+test('the French installers take the place kept for them', async ({ page }) => {
+  await answerNoDesktopUpdate(page);
+  await expectInstallersToFit(page);
 });
